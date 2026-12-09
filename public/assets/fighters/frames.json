@@ -1,0 +1,266 @@
+{
+  "maki": {
+    "name": "Maki",
+    "sheet": "/assets/fighters/maki-poses.png",
+    "portrait": "/assets/fighters/maki-portrait.png",
+    "sheetWidth": 1536,
+    "sheetHeight": 1024,
+    "portraitWidth": 1024,
+    "portraitHeight": 1536,
+    "sourceScale": 0.6,
+    "frames": {
+      "idle": {
+        "x": 48,
+        "y": 43,
+        "width": 402,
+        "height": 444,
+        "originX": 0.39055,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "attack": {
+        "x": 494,
+        "y": 62,
+        "width": 539,
+        "height": 414,
+        "originX": 0.39147,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "windup": {
+        "x": 1084,
+        "y": 7,
+        "width": 397,
+        "height": 480,
+        "originX": 0.39295,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "low": {
+        "x": 13,
+        "y": 618,
+        "width": 501,
+        "height": 394,
+        "originX": 0.40319,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "special": {
+        "x": 576,
+        "y": 506,
+        "width": 418,
+        "height": 399,
+        "originX": 0.39234,
+        "originY": 1,
+        "offsetY": -55
+      },
+      "guard": {
+        "x": 1073,
+        "y": 575,
+        "width": 404,
+        "height": 437,
+        "originX": 0.41337,
+        "originY": 1,
+        "offsetY": 0
+      }
+    }
+  },
+  "mikasa": {
+    "name": "Mikasa",
+    "sheet": "/assets/fighters/mikasa-poses.png",
+    "portrait": "/assets/fighters/mikasa-portrait.png",
+    "sheetWidth": 1536,
+    "sheetHeight": 1024,
+    "portraitWidth": 1024,
+    "portraitHeight": 1536,
+    "sourceScale": 0.6,
+    "frames": {
+      "idle": {
+        "x": 66,
+        "y": 13,
+        "width": 364,
+        "height": 463,
+        "originX": 0.50549,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "attack": {
+        "x": 507,
+        "y": 71,
+        "width": 411,
+        "height": 397,
+        "originX": 0.61557,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "windup": {
+        "x": 1018,
+        "y": 33,
+        "width": 512,
+        "height": 369,
+        "originX": 0.55078,
+        "originY": 1,
+        "offsetY": -55
+      },
+      "low": {
+        "x": 35,
+        "y": 624,
+        "width": 390,
+        "height": 368,
+        "originX": 0.60256,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "special": {
+        "x": 542,
+        "y": 505,
+        "width": 459,
+        "height": 494,
+        "originX": 0.44227,
+        "originY": 1,
+        "offsetY": -55
+      },
+      "guard": {
+        "x": 1119,
+        "y": 547,
+        "width": 319,
+        "height": 457,
+        "originX": 0.48903,
+        "originY": 1,
+        "offsetY": 0
+      }
+    }
+  },
+  "kurapika": {
+    "name": "Kurapika",
+    "sheet": "/assets/fighters/kurapika-poses.png",
+    "portrait": "/assets/fighters/kurapika-portrait.png",
+    "sheetWidth": 1536,
+    "sheetHeight": 1024,
+    "portraitWidth": 1024,
+    "portraitHeight": 1536,
+    "sourceScale": 0.6,
+    "frames": {
+      "idle": {
+        "x": 114,
+        "y": 19,
+        "width": 257,
+        "height": 468,
+        "originX": 0.37354,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "attack": {
+        "x": 437,
+        "y": 98,
+        "width": 571,
+        "height": 379,
+        "originX": 0.37303,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "windup": {
+        "x": 1104,
+        "y": 14,
+        "width": 378,
+        "height": 476,
+        "originX": 0.34656,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "low": {
+        "x": 37,
+        "y": 646,
+        "width": 447,
+        "height": 361,
+        "originX": 0.43177,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "special": {
+        "x": 518,
+        "y": 530,
+        "width": 481,
+        "height": 412,
+        "originX": 0.27443,
+        "originY": 1,
+        "offsetY": -55
+      },
+      "guard": {
+        "x": 1015,
+        "y": 595,
+        "width": 432,
+        "height": 401,
+        "originX": 0.50926,
+        "originY": 1,
+        "offsetY": 0
+      }
+    }
+  },
+  "mitsuri": {
+    "name": "Mitsuri",
+    "sheet": "/assets/fighters/mitsuri-poses.png",
+    "portrait": "/assets/fighters/mitsuri-portrait.png",
+    "sheetWidth": 1536,
+    "sheetHeight": 1024,
+    "portraitWidth": 1024,
+    "portraitHeight": 1536,
+    "sourceScale": 0.6,
+    "frames": {
+      "idle": {
+        "x": 89,
+        "y": 6,
+        "width": 306,
+        "height": 477,
+        "originX": 0.36275,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "attack": {
+        "x": 421,
+        "y": 118,
+        "width": 647,
+        "height": 350,
+        "originX": 0.35394,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "windup": {
+        "x": 1081,
+        "y": 15,
+        "width": 402,
+        "height": 468,
+        "originX": 0.37065,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "low": {
+        "x": 35,
+        "y": 637,
+        "width": 488,
+        "height": 332,
+        "originX": 0.44057,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "special": {
+        "x": 545,
+        "y": 530,
+        "width": 449,
+        "height": 390,
+        "originX": 0.41203,
+        "originY": 1,
+        "offsetY": -55
+      },
+      "guard": {
+        "x": 1077,
+        "y": 588,
+        "width": 429,
+        "height": 400,
+        "originX": 0.40326,
+        "originY": 1,
+        "offsetY": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+# Character assets
+
+The character images were supplied by the user in `/Users/diddikarthik/Desktop/Pixel Characters`.
+
+The eight PNG files in `public/assets/fighters/` are byte-for-byte copies of the originals. No image generation, background removal, cropping, resampling, or other pixel modification was performed. The originals already contain alpha transparency. Their hidden RGB channels include a smoky backdrop, which some image viewers display despite alpha transparency.
+
+Each action sheet is 1536 × 1024 RGBA and contains six distinct poses, not a uniform animation strip. Some weapons cross a nominal 512 × 512 grid. `frames.json` therefore defines custom frame rectangles with three pixels of padding around each connected character silhouette. The rectangles are for runtime texture views; the underlying images remain unchanged.
+
+Pose names, in reading order: `idle`, `attack` (horizontal strike), `windup` (overhead or aerial pose), `low` (low strike), `special` (airborne strike), `guard` (ready or defensive pose). These are animation associations selected for this game rather than labels in the source artwork. Feet sit at `originY: 1`; `originX` estimates the fighter body axis to avoid centering on long weapons. `offsetY` is in source pixels and lifts airborne poses. Apply a single source scale across poses to preserve crouching and jumping proportions.
+
+Characters: Maki, Mikasa, Kurapika, Mitsuri. Each portrait is 1024 × 1536 RGBA. The source directories contain no license or attribution documents. No generated-asset prompts exist because no images were generated or edited.

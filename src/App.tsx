@@ -1,0 +1,941 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import Arena, { animateAttack, arenaBus } from "./Arena";
+import { BattleClient } from "./client";
+import {
+  FIGHTERS,
+  fighterName,
+  accuracy,
+  wpm,
+  type Fighter,
+  type GameEvent,
+  type Snapshot,
+} from "../shared/game";
+import { readLocal, saveMatch, writeLocal, type History } from "./storage";
+import { playSound } from "./audio";
+
+const TAGS: Record<Fighter, string> = {
+  maki: "CURSED PRECISION",
+  mikasa: "SILENT STRIKER",
+  kurapika: "CHAIN OF FOCUS",
+  mitsuri: "LOVE & LETHALITY",
+};
+export default function App() {
+  const client = useRef<BattleClient | null>(null);
+  if (!client.current) client.current = new BattleClient();
+  const game = client.current;
+  const [state, setState] = useState<Snapshot>(game.state),
+    [fighter, setFighter] = useState<Fighter>(() =>
+      readLocal("fighter", "maki"),
+    ),
+    [name, setName] = useState<string>(() => readLocal("name", "Challenger")),
+    [mode, setMode] = useState<"practice" | "friends">(() =>
+      new URLSearchParams(location.search).has("room") ? "friends" : "practice",
+    ),
+    [botSpeed, setBotSpeed] = useState(35),
+    [status, setStatus] = useState("local"),
+    [sound, setSound] = useState(() => readLocal("sound", true)),
+    [modal, setModal] = useState<"rules" | "history" | "profile" | null>(null),
+    [toast, setToast] = useState(""),
+    [busy, setBusy] = useState(false),
+    [code, setCode] = useState(
+      () => new URLSearchParams(location.search).get("room") ?? "",
+    ),
+    [buffer, setBuffer] = useState(""),
+    [wordIndex, setWordIndex] = useState(0),
+    [focused, setFocused] = useState(false),
+    [clock, setClock] = useState(Date.now()),
+    [comboFlash, setComboFlash] = useState("");
+  const dialog = useRef<HTMLElement>(null);
+  const input = useRef<HTMLInputElement>(null),
+    round = useRef(0),
+    seq = useRef(0),
+    typed = useRef(""),
+    index = useRef(0),
+    soundRef = useRef(sound),
+    seen = useRef(new Set<string>()),
+    reconnecting = useRef(false),
+    toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  soundRef.current = sound;
+  function notify(message: string) {
+    setToast(message);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 5000);
+  }
+  useEffect(() => {
+    game.onState = (s) => {
+      if (s.round !== round.current || reconnecting.current) {
+        const p = s.players.find((p) => p.id === game.me);
+        round.current = s.round;
+        seq.current = p?.lastSeq ?? 0;
+        typed.current = p?.buffer ?? "";
+        index.current = p?.wordIndex ?? 0;
+        setBuffer(typed.current);
+        setWordIndex(index.current);
+        reconnecting.current = false;
+        arenaBus.dispatchEvent(new Event("reset"));
+      }
+      setState(s);
+    };
+    game.onEvent = (event: GameEvent) => {
+      if (seen.current.has(event.id)) return;
+      seen.current.add(event.id);
+      if (seen.current.size > 2000) seen.current.clear();
+      if (event.type === "attack") {
+        animateAttack(event.playerId === game.me ? 0 : 1, event);
+        playSound(event.special ? "special" : "hit", soundRef.current);
+        if (event.playerId === game.me && (event.combo ?? 0) >= 3) {
+          setComboFlash(
+            event.special ? "LIMIT BREAK" : `${event.combo} WORD COMBO`,
+          );
+          setTimeout(() => setComboFlash(""), 1000);
+        }
+      }
+      if (event.type === "phase" && event.phase === "fighting")
+        playSound("start", soundRef.current);
+    };
+    game.onStatus = (s) => {
+      setStatus(s);
+      if (s === "reconnecting") reconnecting.current = true;
+    };
+    game.onError = notify;
+    const timer = setInterval(() => setClock(Date.now() + game.offset), 50);
+    void game.reconnect().then((ok) => {
+      if (ok) setMode("friends");
+    });
+    return () => {
+      clearInterval(timer);
+      clearTimeout(toastTimer.current);
+      void game.stop();
+    };
+  }, [game]);
+  useEffect(() => {
+    writeLocal("fighter", fighter);
+    writeLocal("name", name);
+    writeLocal("sound", sound);
+    if (!game.engine && !game.room && state.phase === "waiting")
+      game.preview(fighter, name);
+  }, [fighter, name, sound]);
+  useEffect(() => {
+    if (state.phase === "fighting" && !modal) input.current?.focus();
+  }, [state.phase, modal]);
+  useEffect(() => {
+    if (!modal) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusable = () =>
+      Array.from(
+        dialog.current?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), input:not(:disabled), a[href]",
+        ) ?? [],
+      );
+    focusable()[0]?.focus();
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModal(null);
+      if (e.key === "Tab") {
+        const nodes = focusable(),
+          first = nodes[0],
+          last = nodes[nodes.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", key);
+    return () => {
+      document.body.style.overflow = old;
+      document.removeEventListener("keydown", key);
+      previous?.focus();
+    };
+  }, [modal]);
+  const self = state.players.find((p) => p.id === game.me) ?? state.players[0],
+    opponent = state.players.find((p) => p.id !== self?.id),
+    active = ["countdown", "fighting", "roundEnd"].includes(state.phase),
+    online = state.mode === "friends" && !!game.room,
+    elapsed = Math.max(0, Math.min(clock, state.endsAt) - state.startsAt),
+    speed = wpm(self, elapsed),
+    acc = accuracy(self),
+    expected = state.words[wordIndex] ?? "strike",
+    remaining =
+      state.phase === "waiting"
+        ? 60
+        : Math.min(60, Math.max(0, Math.ceil((state.endsAt - clock) / 1000)));
+  useEffect(() => {
+    if (state.phase === "matchEnd" && self)
+      saveMatch(state, self.id, wpm(self, elapsed), accuracy(self));
+  }, [state.phase, state.id, state.winner]);
+  function typeKey(key: string) {
+    if (state.phase !== "fighting" || modal || (online && status !== "online"))
+      return;
+    if (key === "Backspace") {
+      typed.current = typed.current.slice(0, -1);
+      setBuffer(typed.current);
+      game.input({ round: round.current, seq: ++seq.current, kind: "delete" });
+      return;
+    }
+    if (key === " " || key === "Enter") {
+      if (typed.current !== expected) {
+        playSound("error", sound);
+        return;
+      }
+      animateAttack(0, undefined, true);
+      typed.current = "";
+      index.current++;
+      setBuffer("");
+      setWordIndex(index.current);
+      game.input({ round: round.current, seq: ++seq.current, kind: "submit" });
+      return;
+    }
+    if (/^[a-zA-Z]$/.test(key) && typed.current.length < 30) {
+      const char = key.toLowerCase();
+      playSound(
+        char === expected[typed.current.length] ? "key" : "error",
+        sound,
+      );
+      typed.current += char;
+      setBuffer(typed.current);
+      game.input({
+        round: round.current,
+        seq: ++seq.current,
+        kind: "insert",
+        char,
+      });
+    }
+  }
+  function handleKey(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return;
+    if (
+      e.key === "Backspace" ||
+      e.key === " " ||
+      e.key === "Enter" ||
+      /^[a-zA-Z]$/.test(e.key)
+    ) {
+      e.preventDefault();
+      typeKey(e.key);
+    }
+  }
+  function handleInput(e: React.ChangeEvent<HTMLInputElement>) {
+    const value = e.target.value.toLowerCase().slice(0, 40),
+      previous = typed.current;
+    let common = 0;
+    while (
+      common < previous.length &&
+      common < value.length &&
+      previous[common] === value[common]
+    )
+      common++;
+    for (let i = previous.length; i > common; i--) typeKey("Backspace");
+    for (const char of value.slice(common)) typeKey(char);
+    setBuffer(typed.current);
+  }
+  async function start() {
+    setBusy(true);
+    try {
+      round.current = -1;
+      await game.practice(fighter, name, botSpeed);
+      input.current?.focus();
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function connect(create: boolean) {
+    setBusy(true);
+    try {
+      round.current = -1;
+      await game.online(create, code, fighter, name);
+      setMode("friends");
+    } catch {
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function leave() {
+    await game.stop();
+    round.current = 0;
+    seq.current = 0;
+    typed.current = "";
+    index.current = 0;
+    setBuffer("");
+    setWordIndex(0);
+    game.me = "you";
+    setStatus("local");
+    game.preview(fighter, name);
+    arenaBus.dispatchEvent(new Event("reset"));
+  }
+  async function copyInvite() {
+    const link = new URL(import.meta.env.VITE_PUBLIC_GAME_URL || location.href);
+    link.search = "";
+    link.searchParams.set("room", game.room!.roomId);
+    try {
+      await navigator.clipboard.writeText(link.href);
+      notify("Invite link copied. Send it to your opponent.");
+    } catch {
+      notify(`Room code: ${game.room!.roomId}`);
+    }
+  }
+  const chosen = online ? (self?.fighter ?? fighter) : fighter;
+  const title =
+    state.phase === "countdown"
+      ? `${Math.min(3, Math.max(1, Math.ceil((state.startsAt - clock) / 1000)))}`
+      : state.phase === "fighting"
+        ? ""
+        : state.phase === "waiting"
+          ? online
+            ? "THE CHALLENGE IS SET"
+            : "MAKE EVERY KEY COUNT"
+          : state.winner === self?.id
+            ? state.phase === "matchEnd"
+              ? "VICTORY"
+              : "ROUND WON"
+            : state.winner
+              ? state.phase === "matchEnd"
+                ? "DEFEAT"
+                : "ROUND LOST"
+              : "DRAW";
+  const history = useMemo(
+    () => readLocal<History[]>("history", []),
+    [modal, state.id, state.phase],
+  );
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="/" aria-label="Keyclash home">
+          <span className="brand-mark">
+            K<span>╱</span>
+          </span>
+          KEYCLASH<span className="brand-label">TYPE TO FIGHT</span>
+        </a>
+        <nav>
+          <button onClick={() => setModal("rules")}>
+            How to play <span className="keycap">?</span>
+          </button>
+          <button onClick={() => setModal("history")}>Battle log</button>
+          <button
+            className="sound-button"
+            aria-label={sound ? "Mute sound" : "Enable sound"}
+            onClick={() => setSound(!sound)}
+          >
+            {sound ? "♫" : "♪"}
+            <span>{sound ? "ON" : "OFF"}</span>
+          </button>
+          <button
+            className="profile-button"
+            onClick={() => setModal("profile")}
+          >
+            <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
+            <span>{name}</span>
+          </button>
+        </nav>
+      </header>
+      <main>
+        <div className="page-heading">
+          <div>
+            <div className="eyebrow">
+              <span className="tiny-cross">✦</span> THE KEYBOARD IS YOUR WEAPON
+            </div>
+            <h1>
+              TYPE. STRIKE. <span>REPEAT.</span>
+            </h1>
+          </div>
+          <div className="heading-note">
+            Fast fingers. Clean combos.
+            <br />
+            One opponent. No excuses.
+          </div>
+        </div>
+        <div className="game-layout">
+          <section className="battle-column" aria-label="Battle arena">
+            <div className="arena-toolbar">
+              <div className="arena-tabs" role="tablist" aria-label="Game mode">
+                <button
+                  role="tab"
+                  aria-selected={mode === "practice"}
+                  className={mode === "practice" ? "selected" : ""}
+                  disabled={active || online}
+                  onClick={() => setMode("practice")}
+                >
+                  ◈ Practice
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={mode === "friends"}
+                  className={mode === "friends" ? "selected" : ""}
+                  disabled={active || online}
+                  onClick={() => setMode("friends")}
+                >
+                  ⚔ Challenge a friend
+                </button>
+              </div>
+              <div
+                className={`connection ${status === "offline" ? "bad" : ""}`}
+              >
+                <span />
+                {online
+                  ? status === "online"
+                    ? `${game.ping} MS · ONLINE`
+                    : status.toUpperCase()
+                  : "LOCAL PRACTICE"}
+              </div>
+            </div>
+            <div className="arena-shell">
+              <div className="arena-hud">
+                <div className="player-hud">
+                  <div className="player-name">
+                    <span className="player-number">P1</span>
+                    <strong>{self?.name ?? name}</strong>
+                    <span className="round-dots">
+                      {[0, 1].map((i) => (
+                        <i
+                          key={i}
+                          className={i < (self?.wins ?? 0) ? "won" : ""}
+                        />
+                      ))}
+                    </span>
+                  </div>
+                  <div className="health-track">
+                    <div style={{ width: `${self?.hp ?? 100}%` }} />
+                  </div>
+                  <div className="hud-bottom">
+                    <span>{fighterName(self?.fighter ?? fighter)}</span>
+                    <span>{self?.hp ?? 100} HP</span>
+                  </div>
+                </div>
+                <div className="timer">
+                  <strong>{remaining.toString().padStart(2, "0")}</strong>
+                  <span>ROUND {state.round || 1}</span>
+                </div>
+                <div className="player-hud opponent">
+                  <div className="player-name">
+                    <span className="round-dots">
+                      {[0, 1].map((i) => (
+                        <i
+                          key={i}
+                          className={i < (opponent?.wins ?? 0) ? "won" : ""}
+                        />
+                      ))}
+                    </span>
+                    <strong>{opponent?.name ?? "Waiting for player"}</strong>
+                    <span className="player-number">
+                      {online ? "P2" : "CPU"}
+                    </span>
+                  </div>
+                  <div className="health-track">
+                    <div style={{ width: `${opponent?.hp ?? 100}%` }} />
+                  </div>
+                  <div className="hud-bottom">
+                    <span>{opponent?.hp ?? 100} HP</span>
+                    <span>{fighterName(opponent?.fighter ?? "mikasa")}</span>
+                  </div>
+                </div>
+              </div>
+              <Arena
+                left={self?.fighter ?? fighter}
+                right={opponent?.fighter ?? "mikasa"}
+              />
+              {title && (
+                <div
+                  className={`arena-message ${state.phase === "countdown" ? "counting" : ""} ${["roundEnd", "matchEnd"].includes(state.phase) ? "result" : ""}`}
+                >
+                  <div className="message-kicker">
+                    {state.phase === "waiting"
+                      ? "WELCOME TO THE ARENA"
+                      : state.phase === "countdown"
+                        ? "GET READY"
+                        : state.reason.toUpperCase()}
+                  </div>
+                  <strong>{title}</strong>
+                  <span>
+                    {state.phase === "waiting"
+                      ? online
+                        ? "Both players must be ready to begin."
+                        : "Pick your fighter. Your first battle starts below."
+                      : state.phase === "countdown"
+                        ? "FINGERS ON THE KEYS"
+                        : state.phase === "roundEnd"
+                          ? "Next round starts shortly."
+                          : `${self?.wins ?? 0} — ${opponent?.wins ?? 0} · BEST OF THREE`}
+                  </span>
+                  {state.phase === "matchEnd" && (
+                    <button
+                      className="primary small"
+                      disabled={online && !opponent?.connected}
+                      onClick={() => {
+                        if (online) {
+                          game.rematch();
+                          notify(
+                            "Rematch requested. Waiting for your opponent.",
+                          );
+                        } else game.rematch();
+                      }}
+                    >
+                      Rematch
+                    </button>
+                  )}
+                </div>
+              )}
+              {comboFlash && (
+                <div className="combo-popup">
+                  {comboFlash}
+                  <span>KEEP THE PRESSURE ON</span>
+                </div>
+              )}
+              {online && status !== "online" && (
+                <div className="disconnect-banner">
+                  {status === "reconnecting"
+                    ? "Connection lost. Reconnecting…"
+                    : "You’re disconnected. Leave the arena to start again."}
+                </div>
+              )}
+            </div>
+            <div
+              className="typing-panel"
+              onClick={() => input.current?.focus()}
+            >
+              <div className="typing-top">
+                <span>
+                  <span className="orange">⌨</span>{" "}
+                  {state.phase === "fighting"
+                    ? "TYPE THE WORD. PRESS SPACE."
+                    : "YOUR NEXT MOVE STARTS HERE"}
+                </span>
+                <span className="combo-count">
+                  {self?.clean ?? 0}
+                  <small> CLEAN STREAK</small>
+                </span>
+              </div>
+              <div
+                className={`word-track ${state.phase !== "fighting" ? "inactive" : ""}`}
+              >
+                <span className="sr-only">Current word: {expected}.</span>
+                <div className="current-word" aria-hidden="true">
+                  {expected.split("").map((letter, i) => (
+                    <span
+                      key={i}
+                      className={`${i < buffer.length ? (buffer[i] === letter ? "correct" : "incorrect") : ""} ${i === buffer.length ? "cursor" : ""}`}
+                    >
+                      {letter}
+                    </span>
+                  ))}
+                  {buffer.slice(expected.length) && (
+                    <span className="incorrect">
+                      {buffer.slice(expected.length)}
+                    </span>
+                  )}
+                  {buffer.length === expected.length && (
+                    <span className="word-ready">↵</span>
+                  )}
+                </div>
+                <div className="upcoming">
+                  {state.words
+                    .slice(wordIndex + 1, wordIndex + 4)
+                    .map((word, i) => (
+                      <span key={`${word}-${i}`}>{word}</span>
+                    ))}
+                </div>
+                <input
+                  ref={input}
+                  className="typing-capture"
+                  value={buffer}
+                  onChange={handleInput}
+                  onKeyDown={handleKey}
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  onPaste={(e) => {
+                    e.preventDefault();
+                    notify("No shortcuts. Type the word to attack.");
+                  }}
+                  aria-label="Type the highlighted word"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  disabled={
+                    state.phase !== "fighting" ||
+                    (online && status !== "online")
+                  }
+                />
+              </div>
+              <div className="typing-bottom">
+                <span>
+                  {state.phase === "fighting"
+                    ? focused
+                      ? "Keep typing. Every word lands a hit."
+                      : "Click here to focus your keyboard."
+                    : "Start a battle to put your typing to the test."}
+                </span>
+                <span>
+                  <kbd>SPACE</kbd> TO STRIKE <kbd>⌫</kbd> TO CORRECT
+                </span>
+              </div>
+            </div>
+            <div className="stats-strip">
+              <div>
+                <span>TYPING SPEED</span>
+                <strong>
+                  {speed}
+                  <small> WPM</small>
+                </strong>
+              </div>
+              <div>
+                <span>ACCURACY</span>
+                <strong>
+                  {acc}
+                  <small>%</small>
+                </strong>
+              </div>
+              <div>
+                <span>WORDS LANDED</span>
+                <strong>{self?.words ?? 0}</strong>
+              </div>
+              <div className="limit-stat">
+                <span>
+                  LIMIT BREAK <small>{self?.meter ?? 0}/40</small>
+                </span>
+                <div className="limit-track">
+                  <i style={{ width: `${((self?.meter ?? 0) / 40) * 100}%` }} />
+                </div>
+                <small>40 letters. One devastating hit.</small>
+              </div>
+            </div>
+          </section>
+          <aside className="setup-panel">
+            <div className="panel-heading">
+              <span className="eyebrow">BUILD YOUR CHALLENGE</span>
+              <span className="outline-icon">✧</span>
+            </div>
+            <h2>
+              Choose your fighter<span>.</span>
+            </h2>
+            <p>
+              Different energy. Same rules.
+              <br />
+              Your typing makes the difference.
+            </p>
+            <div className="fighter-grid">
+              {FIGHTERS.map((f) => (
+                <button
+                  key={f}
+                  disabled={active || online}
+                  className={`fighter-card ${chosen === f ? "active" : ""}`}
+                  onClick={() => setFighter(f)}
+                  aria-label={`Select ${fighterName(f)}`}
+                  aria-pressed={chosen === f}
+                >
+                  <img src={`/assets/fighters/${f}-portrait.png`} alt="" />
+                  <span>{fighterName(f)}</span>
+                  {chosen === f && <i>✓</i>}
+                </button>
+              ))}
+            </div>
+            <div className="fighter-tag">
+              <span>SELECTED / {fighterName(chosen).toUpperCase()}</span>
+              <strong>{TAGS[chosen]}</strong>
+            </div>
+            <div className="setup-divider" />
+            {mode === "practice" ? (
+              <>
+                <div className="mode-description">
+                  <span className="section-icon">◈</span>
+                  <div>
+                    <h3>Sharpen your skills</h3>
+                    <p>A worthy rival. Your own pace.</p>
+                  </div>
+                </div>
+                <div className="difficulty-label">
+                  <label htmlFor="bot-speed">CPU typing speed</label>
+                  <strong>
+                    {botSpeed} <small>WPM</small>
+                  </strong>
+                </div>
+                <input
+                  id="bot-speed"
+                  className="range"
+                  type="range"
+                  min="15"
+                  max="100"
+                  step="5"
+                  value={botSpeed}
+                  disabled={active}
+                  onChange={(e) => setBotSpeed(Number(e.target.value))}
+                />
+                <div className="range-labels">
+                  <span>WARM UP</span>
+                  <span>NO MERCY</span>
+                </div>
+                <button
+                  className="primary"
+                  disabled={busy || active}
+                  onClick={start}
+                >
+                  {busy
+                    ? "Preparing arena…"
+                    : state.phase === "matchEnd"
+                      ? "New practice match"
+                      : "Start battle"}{" "}
+                  <span>↵</span>
+                </button>
+              </>
+            ) : online ? (
+              <div className="room-panel">
+                <div className="eyebrow">PRIVATE ARENA</div>
+                <button
+                  className="room-code"
+                  onClick={copyInvite}
+                  title="Copy invitation"
+                >
+                  {game.room?.roomId}
+                  <span>COPY INVITE ⧉</span>
+                </button>
+                <p>
+                  {opponent
+                    ? "Your rival has arrived."
+                    : "Send the invite to a friend."}
+                </p>
+                <div className="ready-list">
+                  {state.players.map((p) => (
+                    <div key={p.id}>
+                      <span>{p.name}</span>
+                      <strong>
+                        {!p.connected
+                          ? "OFFLINE"
+                          : p.ready
+                            ? "READY"
+                            : "WAITING"}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+                {state.phase === "waiting" && (
+                  <button
+                    className="primary"
+                    disabled={self?.ready}
+                    onClick={() => game.ready()}
+                  >
+                    {self?.ready ? "Waiting for opponent…" : "Ready to fight"}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="mode-description">
+                  <span className="section-icon">⚔</span>
+                  <div>
+                    <h3>Settle it with words</h3>
+                    <p>A private arena for you and a friend.</p>
+                  </div>
+                </div>
+                <button
+                  className="primary"
+                  onClick={() => connect(true)}
+                  disabled={busy}
+                >
+                  {busy ? "Connecting…" : "Create a room"}
+                  <span>＋</span>
+                </button>
+                <div className="or-divider">
+                  <span />
+                  OR JOIN A CHALLENGE
+                  <span />
+                </div>
+                <div className="join-row">
+                  <input
+                    aria-label="Room code"
+                    placeholder="ROOM CODE"
+                    value={code}
+                    maxLength={12}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && code) void connect(false);
+                    }}
+                  />
+                  <button
+                    disabled={busy || !code.trim()}
+                    onClick={() => connect(false)}
+                  >
+                    Join
+                  </button>
+                </div>
+              </>
+            )}
+            {(active || online || state.phase === "matchEnd") && (
+              <button className="leave-button" onClick={leave}>
+                Leave arena
+              </button>
+            )}
+            <div className="setup-footnote">
+              <span>⌁</span>{" "}
+              {online
+                ? "Server-confirmed hits. Instant typing."
+                : "No signup. No waiting. Just you and the keys."}
+            </div>
+          </aside>
+        </div>
+        <div className="bottom-strip">
+          <span>
+            <i /> BUILT FOR FAST FINGERS
+          </span>
+          <span>
+            TYPE CLEAN <b>✦</b> BUILD COMBOS <b>✦</b> CLAIM THE ROUND
+          </span>
+          <span>BEST OF 3 · 60 SECOND ROUNDS</span>
+        </div>
+      </main>
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+          <button
+            aria-label="Dismiss notification"
+            onClick={() => setToast("")}
+          >
+            ×
+          </button>
+        </div>
+      )}
+      {modal && (
+        <div className="modal-backdrop" onClick={() => setModal(null)}>
+          <section
+            ref={dialog}
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              modal === "rules"
+                ? "How to play"
+                : modal === "history"
+                  ? "Battle log"
+                  : "Player profile"
+            }
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="modal-close"
+              aria-label="Close dialog"
+              onClick={() => setModal(null)}
+            >
+              ×
+            </button>
+            {modal === "rules" ? (
+              <>
+                <div className="eyebrow">THE RULES OF ENGAGEMENT</div>
+                <h2>Your words land punches.</h2>
+                <div className="rule">
+                  <b>01</b>
+                  <div>
+                    <h3>Type. Then strike.</h3>
+                    <p>
+                      Type the highlighted word and press Space. Each letter
+                      deals one damage. Longer words mean stronger hits.
+                    </p>
+                  </div>
+                </div>
+                <div className="rule">
+                  <b>02</b>
+                  <div>
+                    <h3>Stay clean. Build pressure.</h3>
+                    <p>
+                      Three clean words unlock +1 damage per word. Mistakes
+                      break your streak. Backspace to correct them; getting hit
+                      never blocks typing.
+                    </p>
+                  </div>
+                </div>
+                <div className="rule">
+                  <b>03</b>
+                  <div>
+                    <h3>Break the limit.</h3>
+                    <p>
+                      Every 40 completed letters adds six bonus damage to your
+                      next hit. Win two rounds to take the match. Equal health
+                      or double knockouts draw the round.
+                    </p>
+                  </div>
+                </div>
+                <p className="muted">
+                  Practice is local. Friend battles use the arena server. Your
+                  profile and battle log stay on this device.
+                </p>
+                <button className="primary" onClick={() => setModal(null)}>
+                  Got it. Let’s fight.
+                </button>
+              </>
+            ) : modal === "profile" ? (
+              <>
+                <div className="eyebrow">YOUR CORNER OF THE ARENA</div>
+                <h2>Make a name for yourself.</h2>
+                <label className="profile-label" htmlFor="player-name">
+                  Fighter name
+                </label>
+                <input
+                  id="player-name"
+                  className="text-input"
+                  maxLength={18}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Challenger"
+                />
+                <p className="muted">
+                  Saved on this device. Changes apply to your next match.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    if (!name.trim()) setName("Challenger");
+                    setModal(null);
+                  }}
+                >
+                  Save profile
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="eyebrow">EVERY FIGHT TELLS A STORY</div>
+                <h2>
+                  Your battle log<span>.</span>
+                </h2>
+                {history.length ? (
+                  <div className="history-list">
+                    {history.map((m) => (
+                      <div className="history-row" key={m.id}>
+                        <strong className={m.won ? "win" : "loss"}>
+                          {m.won ? "WIN" : "LOSS"}
+                        </strong>
+                        <div>
+                          <b>vs {m.opponent}</b>
+                          <span>
+                            {new Date(m.date).toLocaleDateString()} ·{" "}
+                            {m.mode === "practice"
+                              ? "Practice"
+                              : "Friend battle"}
+                          </span>
+                        </div>
+                        <span>{m.score}</span>
+                        <span>
+                          {m.wpm} WPM
+                          <br />
+                          {m.accuracy}% ACC
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-log">
+                    <span>⚔</span>
+                    <h3>A clean slate.</h3>
+                    <p>Finish your first match to start your story.</p>
+                  </div>
+                )}
+                <p className="muted">
+                  Stored locally on this browser. No account or database
+                  required.
+                </p>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}

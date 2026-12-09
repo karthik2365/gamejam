@@ -1,0 +1,81 @@
+# Keyclash — Type to Fight
+
+A complete browser typing fighter using React, TypeScript, Vite, Phaser, and a Node.js/Colyseus multiplayer server. Uses the four original characters from your Desktop Pixel Characters folder. No database or account is required.
+
+## Play locally
+
+Requires Node.js 22.14 or newer.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. The web app runs on port 5173 and the arena server on port 2567. Practice runs entirely in the browser. Friend battles require the arena server.
+
+For a production build served together with the multiplayer server:
+
+```sh
+npm run build
+npm start
+```
+
+Open http://localhost:2567. This single origin serves both the website and WebSockets.
+
+## Play with friends
+
+Select **Challenge a friend**, create a room, and copy the invitation. Your friend selects a fighter and joins using the invitation or room code. Both players press **Ready to fight**. Rematches require both players to request them.
+
+Outside your local network, use a publicly hosted Node server or a temporary tunnel to port 2567. The temporary link prepared during this build depends on the running server and tunnel on this computer; it is not permanent hosting. Localhost links only work on this computer.
+
+For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS arena URL before `npm run build`. Add the frontend origin to the server's `ALLOWED_ORIGINS`. Set `VITE_PUBLIC_GAME_URL` to a publicly accessible game URL when the main frontend is private, so friend invitations point to the accessible game. When serving the production app from the arena itself, leave `VITE_GAME_SERVER_URL` unset to use the current origin.
+
+## Gameplay
+
+- Best of three, 100 health, 60-second rounds.
+- Type the highlighted word, then Space or Enter to attack. Backspace corrects errors. Paste is disabled in the game input.
+- Damage equals the word's letter count. Three consecutive clean words unlock +1 damage per subsequent clean word. Any typo resets the clean streak.
+- Every 40 completed letters triggers a limit break for +6 bonus damage on that hit.
+- Fighters have identical combat statistics. Their original six poses are animated using frame changes and tweens.
+- Attacks resolved within the same 50 ms combat window can trade. Double knockouts or equal health at timeout draw the round, which is replayed.
+- Getting hit never blocks typing. The bot uses the same rules and has an adjustable target typing speed.
+
+## Multiplayer and latency
+
+The browser applies typing feedback and attack wind-up immediately. Colyseus validates ordered input edits, calculates damage and combos, and confirms hits to both players. Browser-reported damage, health, timestamps, and WPM are never accepted as authority.
+
+Match state is published at most every 100 ms when changed; confirmed combat events are sent promptly. Both players use the server's word sequence and clock. Inputs carry a round ID, sequence number, and connection epoch. Duplicate inputs cannot cause duplicate hits. Reconnection changes the epoch so stale input cannot create offline attacks.
+
+Connections have a ten-second recovery window; the fight continues during disconnection. Refreshing a tab can restore its seat using a session-scoped reconnect token. Leaving intentionally forfeits an active match. A server restart interrupts in-memory matches.
+
+This is casual play. Browser code cannot prove that a physical human typed an input; do not introduce competitive rewards without additional abuse detection. Actual network delay remains, especially at round deadlines, which use server receive time.
+
+## Local data
+
+Player name, selected fighter, sound setting, and the last 100 completed match results are stored in this browser's localStorage under `keyclash:*`. Battle history is specific to this browser and origin. Clearing browser storage removes it.
+
+The arena server also saves its last 1,000 completed online match snapshots to `data/matches.json`, using atomic file replacement and match ID deduplication. `DATA_DIRECTORY` can select a persistent directory. No public endpoint exposes the result file. Practice results stay in the browser.
+
+No Supabase connection or credentials are used. A Keyclash organization was created at your request, but no project/database was created because of the account's free-project limit.
+
+## Verification
+
+```sh
+npm test
+npm run typecheck
+npm run build
+```
+
+Tests cover validated input, damage, duplicate messages, typos, combos, specials, double knockouts, round deadlines, forfeit, real two-client room synchronization, room isolation, and reconnect recovery. The integration test runs its own temporary server with 150 ms simulated round-trip latency and stores test data in a disposable temporary directory.
+
+For manual latency checks, run the development server with `SIMULATED_LATENCY_MS=200`. This option is ignored in production. Browser QA should include practice, both sides of a friend match, refresh recovery, mobile layout, local history, and audio controls.
+
+## Deploy the Node server
+
+The included Dockerfile serves the website and game from port 2567. Mount `/app/data` to preserve online match records. Set `ALLOWED_ORIGINS` to your frontend's exact HTTPS origin(s), separated by commas. Put HTTPS/WSS in front of the service and keep one Node process initially; in-memory rooms cannot be distributed across unrelated autoscaled instances without Colyseus's shared presence/driver setup.
+
+The separate Sites publication serves the frontend; its live multiplayer capability depends on the configured Node server remaining reachable. Practice remains usable without it.
+
+## Source layout
+
+`shared/game.ts`: combat rules used by the bot and server. `server/index.ts`: private rooms and local result persistence. `src/client.ts`: local/online transport and recovery. `src/Arena.tsx`: Phaser stage and fighter animation. `src/App.tsx`: typing, lobby, profile, history, and HUD. `public/assets/fighters/`: original artwork and exact frame rectangles.
