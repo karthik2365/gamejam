@@ -2229,3 +2229,167 @@ h3 {
     margin-top: 17px;
   }
 }
+
+/* Keep the word in the fight, attached to the local player's sprite. */
+.typing-panel.fighter-typing {
+  --prompt-width: 250px;
+  position: absolute;
+  z-index: 5;
+  width: var(--prompt-width);
+  left: clamp(
+    calc(var(--prompt-width) / 2 + 12px),
+    var(--fighter-x, 32.3%),
+    calc(100% - var(--prompt-width) / 2 - 12px)
+  );
+  top: clamp(40%, var(--fighter-y, 40%), 79%);
+  transform: translate(-50%, -100%);
+  padding: 11px 14px 10px;
+  border: 1px solid #c0926b80;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #1e1b2bf5, #121522f2);
+  box-shadow:
+    0 6px 22px #090a1566,
+    inset 0 1px #ffe3b80d;
+  cursor: text;
+}
+.fighter-typing::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: #171723;
+  border-right: 1px solid #c0926b80;
+  border-bottom: 1px solid #c0926b80;
+  transform: translateX(-50%) rotate(45deg);
+}
+.typing-panel.fighter-typing .word-caption {
+  margin: 0 0 8px;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+.typing-panel.fighter-typing .word-track {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  overflow: visible;
+}
+.fighter-typing .word-focus {
+  min-width: 0;
+}
+.typing-panel.fighter-typing .current-word {
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1.2;
+  letter-spacing: 0.025em;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.fighter-typing .word-progress {
+  margin-top: 9px;
+}
+.typing-panel.fighter-typing .current-word .cursor::before {
+  bottom: -4px;
+  height: 2px;
+}
+.fighter-word-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  min-height: 15px;
+  font: 9px var(--mono);
+  color: #c3b9ce;
+}
+.fighter-next-word {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  color: #a89ab4;
+}
+.fighter-next-word strong {
+  font-weight: 400;
+  font-size: 12px;
+  color: #e0d4e8;
+}
+.fighter-streak {
+  flex-shrink: 0;
+  color: #edbb88;
+}
+.typing-panel.fighter-typing .word-ready {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 10px;
+  letter-spacing: 0.6px;
+}
+.typing-panel.fighter-typing.is-ready {
+  border-color: #a5e6c5;
+  background: linear-gradient(145deg, #1a302cf5, #121e22f5);
+}
+.typing-panel.fighter-typing.has-error {
+  border-color: #f79aaf;
+}
+@media (max-width: 600px) {
+  .typing-panel.fighter-typing {
+    --prompt-width: 176px;
+    top: clamp(58%, var(--fighter-y, 58%), 78%);
+    padding: 8px 10px;
+    border-radius: 7px;
+  }
+  .typing-panel.fighter-typing .current-word {
+    font-size: 20px;
+  }
+  .typing-panel.fighter-typing .word-caption {
+    font-size: 8px;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+  }
+  .fighter-word-footer {
+    margin-top: 6px;
+    font-size: 8px;
+    gap: 5px;
+  }
+  .fighter-next-word strong {
+    font-size: 10px;
+  }
+  .fighter-typing .word-progress {
+    margin-top: 6px;
+  }
+  .typing-panel.fighter-typing .word-ready {
+    font-size: 8px;
+  }
+}
+@media (max-width: 600px) {
+  .typing-panel.fighter-typing {
+    top: clamp(49%, var(--fighter-y, 49%), 78%);
+  }
+  .typing-panel.fighter-typing .word-caption,
+  .fighter-typing .fighter-word-footer {
+    display: none;
+  }
+  .typing-panel.fighter-typing .current-word {
+    font-size: 18px;
+  }
+  .fighter-typing.is-ready .fighter-word-footer {
+    display: block;
+    position: absolute;
+    right: 9px;
+    top: 10px;
+    margin: 0;
+    min-height: 0;
+  }
+  .fighter-typing.is-ready .fighter-streak {
+    display: none;
+  }
+  .typing-panel.fighter-typing .word-ready {
+    font-size: 0;
+  }
+  .typing-panel.fighter-typing .word-ready::after {
+    content: "SPACE";
+    font-size: 8px;
+  }
+}

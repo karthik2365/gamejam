@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Phaser from "phaser";
 import {
   FIGHTERS,
@@ -29,11 +29,14 @@ type Frame = {
   offsetY: number;
   scale?: number;
 };
-type Atlas = Record<Fighter, {
-  sheet: string;
-  frames: Record<string, Frame>;
-  knockdown: { sheet: string; frame: Frame };
-}>;
+type Atlas = Record<
+  Fighter,
+  {
+    sheet: string;
+    frames: Record<string, Frame>;
+    knockdown: { sheet: string; frame: Frame };
+  }
+>;
 export const arenaBus = new EventTarget();
 export function animateAttack(
   side: number,
@@ -96,7 +99,8 @@ class ArenaScene extends Phaser.Scene {
           .get(f)
           .add(name, 0, frame.x, frame.y, frame.width, frame.height);
       const frame = this.atlas[f].knockdown.frame;
-      this.textures.get(`${f}-knockdown`)
+      this.textures
+        .get(`${f}-knockdown`)
         .add("knockdown", 0, frame.x, frame.y, frame.width, frame.height);
     }
     this.drawStage();
@@ -301,7 +305,10 @@ class ArenaScene extends Phaser.Scene {
     const a = this.actors[side];
     if (!a?.scene) return;
     const f = this.fighters[side],
-      frame = name === "knockdown" ? this.atlas[f].knockdown.frame : this.atlas[f].frames[name];
+      frame =
+        name === "knockdown"
+          ? this.atlas[f].knockdown.frame
+          : this.atlas[f].frames[name];
     a.setTexture(name === "knockdown" ? `${f}-knockdown` : f, name)
       .setOrigin(frame.originX, frame.originY)
       .setScale(0.48 * (frame.scale ?? 1))
@@ -342,12 +349,19 @@ class ArenaScene extends Phaser.Scene {
   }
   private baseline(side: number, pose: string) {
     const atlas = this.atlas[this.fighters[side]];
-    return 402 + (pose === "knockdown" ? atlas.knockdown.frame : atlas.frames[pose]).offsetY * 0.48;
+    return (
+      402 +
+      (pose === "knockdown" ? atlas.knockdown.frame : atlas.frames[pose])
+        .offsetY *
+        0.48
+    );
   }
   private showKnockdown() {
-    arenaBus.dispatchEvent(new CustomEvent("move-started", {
-      detail: { side: 0, move: "knockdown", preview: true },
-    }));
+    arenaBus.dispatchEvent(
+      new CustomEvent("move-started", {
+        detail: { side: 0, move: "knockdown", preview: true },
+      }),
+    );
     this.knockdown(0, -1);
   }
   private knockdown(side: number, dir: number) {
@@ -358,18 +372,30 @@ class ArenaScene extends Phaser.Scene {
     this.motionEnds[side] = this.time.now + 1050;
     this.pose(side, "guard");
     actor.setRotation(0).setAlpha(1);
-    this.tweens.add({ targets: actor,
-      x: this.bases[side] + dir * 22, y: 380,
-      duration: 100, ease: "Quad.easeOut" });
+    this.tweens.add({
+      targets: actor,
+      x: this.bases[side] + dir * 22,
+      y: 380,
+      duration: 100,
+      ease: "Quad.easeOut",
+    });
     this.later(side, 100, token, () => {
       this.pose(side, "knockdown");
-      this.tweens.add({ targets: actor,
+      this.tweens.add({
+        targets: actor,
         x: this.bases[side] + dir * 38,
         y: this.baseline(side, "knockdown"),
-        duration: 140, ease: "Bounce.easeOut" });
+        duration: 140,
+        ease: "Bounce.easeOut",
+      });
       const dust = this.add.ellipse(actor.x, 408, 145, 15, 0xd7c3b0, 0.28);
-      this.tweens.add({ targets: dust, scaleX: 1.5, alpha: 0, duration: 260,
-        onComplete: () => dust.destroy() });
+      this.tweens.add({
+        targets: dust,
+        scaleX: 1.5,
+        alpha: 0,
+        duration: 260,
+        onComplete: () => dust.destroy(),
+      });
     });
     this.later(side, 760, token, () => {
       this.pose(side, "low");
@@ -536,7 +562,10 @@ class ArenaScene extends Phaser.Scene {
       });
       // A fighter already attacking keeps that action: simultaneous hits can trade.
       const reaction = getHitReaction(move, main);
-      if (reaction === "knockdown" && this.motionKinds[targetSide] !== "attack") {
+      if (
+        reaction === "knockdown" &&
+        this.motionKinds[targetSide] !== "attack"
+      ) {
         this.knockdown(targetSide, dir);
       } else if (reaction && !this.busy[targetSide]) {
         const token = this.cancelMotion(targetSide);
@@ -703,16 +732,28 @@ class ArenaScene extends Phaser.Scene {
         .setScale(Math.max(0.45, 1 - lift / 230), 1)
         .setAlpha(0.65 - Math.min(0.35, lift / 300));
     });
+    const actor = this.actors[0];
+    if (actor?.scene)
+      arenaBus.dispatchEvent(
+        new CustomEvent("typing-anchor", {
+          detail: {
+            x: (actor.x / 960) * 100,
+            y: ((actor.getBounds().top - 14) / 480) * 100,
+          },
+        }),
+      );
   }
 }
 export default function Arena({
   left,
   right,
   onReady,
+  typingPrompt,
 }: {
   left: Fighter;
   right: Fighter;
   onReady: (ready: boolean) => void;
+  typingPrompt: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
@@ -733,6 +774,13 @@ export default function Arena({
     };
     arenaBus.addEventListener("loaded", update);
     arenaBus.addEventListener("load-progress", progressListener);
+    // Keep the prompt attached to the sprite without React renders per frame.
+    const followFighter = (e: Event) => {
+      const { x, y } = (e as CustomEvent<{ x: number; y: number }>).detail;
+      ref.current?.style.setProperty("--fighter-x", `${x}%`);
+      ref.current?.style.setProperty("--fighter-y", `${y}%`);
+    };
+    arenaBus.addEventListener("typing-anchor", followFighter);
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: ref.current,
@@ -749,6 +797,7 @@ export default function Arena({
     return () => {
       arenaBus.removeEventListener("loaded", update);
       arenaBus.removeEventListener("load-progress", progressListener);
+      arenaBus.removeEventListener("typing-anchor", followFighter);
       game.destroy(true);
     };
   }, []);
@@ -761,9 +810,10 @@ export default function Arena({
     <div
       ref={ref}
       className="phaser-arena"
-      role="img"
+      role="group"
       aria-label={`${left} and ${right} in the Nightfall Rooftop arena`}
     >
+      {loaded && typingPrompt}
       {!loaded && (
         <div className="arena-loading" role="status">
           <strong>PREPARING THE ARENA</strong>

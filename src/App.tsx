@@ -51,7 +51,9 @@ export default function App() {
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false),
     [arenaReady, setArenaReady] = useState(false),
-    [previewMove, setPreviewMove] = useState<AttackMove | "knockdown" | null>(null),
+    [previewMove, setPreviewMove] = useState<AttackMove | "knockdown" | null>(
+      null,
+    ),
     [code, setCode] = useState(
       () => new URLSearchParams(location.search).get("room") ?? "",
     ),
@@ -132,8 +134,9 @@ export default function App() {
     };
     arenaBus.addEventListener("impact", impactSound);
     const moveStarted = (e: Event) => {
-      const detail = (e as CustomEvent<{ move: AttackMove | "knockdown"; preview: boolean }>)
-        .detail;
+      const detail = (
+        e as CustomEvent<{ move: AttackMove | "knockdown"; preview: boolean }>
+      ).detail;
       if (detail.preview) setPreviewMove(detail.move);
     };
     arenaBus.addEventListener("move-started", moveStarted);
@@ -446,7 +449,7 @@ export default function App() {
                   : "LOCAL PRACTICE"}
               </div>
             </div>
-            <div className="arena-shell">
+            <div className="arena-shell" onClick={() => input.current?.focus()}>
               <div className="arena-hud">
                 <div className="player-hud">
                   <div className="player-name">
@@ -501,6 +504,80 @@ export default function App() {
                 left={self?.fighter ?? fighter}
                 right={opponent?.fighter ?? "mikasa"}
                 onReady={setArenaReady}
+                typingPrompt={
+                  state.phase === "fighting" ? (
+                    <div
+                      className={`typing-panel fighter-typing ${readyToStrike ? "is-ready" : ""} ${typingError ? "has-error" : ""}`}
+                      onClick={() => input.current?.focus()}
+                    >
+                      <span className="sr-only">Current word: {expected}.</span>
+                      <div className="word-caption" aria-hidden="true">
+                        {readyToStrike
+                          ? "READY TO STRIKE"
+                          : typingError
+                            ? "CORRECT THE RED LETTER"
+                            : focused
+                              ? "TYPE TO ATTACK"
+                              : "TAP TO TYPE"}
+                      </div>
+                      <div className="word-track">
+                        <div className="word-focus" aria-hidden="true">
+                          <div
+                            className="current-word"
+                            key={`${state.id}:${state.round}:${wordIndex}`}
+                          >
+                            {expected.split("").map((letter, i) => (
+                              <span
+                                key={i}
+                                className={`${i < buffer.length ? (buffer[i] === letter ? "correct" : "incorrect") : ""} ${i === buffer.length ? "cursor" : ""}`}
+                              >
+                                {letter}
+                              </span>
+                            ))}
+                            {buffer.slice(expected.length) && (
+                              <span className="incorrect">
+                                {buffer.slice(expected.length)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="word-progress">
+                            <i style={{ width: `${wordProgress}%` }} />
+                          </div>
+                        </div>
+                        <input
+                          ref={input}
+                          className="typing-capture"
+                          value={buffer}
+                          onChange={handleInput}
+                          onKeyDown={handleKey}
+                          onFocus={() => setFocused(true)}
+                          onBlur={() => setFocused(false)}
+                          onPaste={(e) => {
+                            e.preventDefault();
+                            notify("No shortcuts. Type the word to attack.");
+                          }}
+                          aria-label="Type the highlighted word"
+                          autoComplete="off"
+                          autoCapitalize="off"
+                          spellCheck={false}
+                          disabled={online && status !== "online"}
+                        />
+                      </div>
+                      <div className="fighter-word-footer" aria-hidden="true">
+                        {readyToStrike ? (
+                          <span className="word-ready">SPACE TO STRIKE</span>
+                        ) : (
+                          <span className="fighter-next-word">
+                            NEXT <strong>{state.words[wordIndex + 1]}</strong>
+                          </span>
+                        )}
+                        <span className="fighter-streak">
+                          {self?.clean ?? 0} STREAK
+                        </span>
+                      </div>
+                    </div>
+                  ) : null
+                }
               />
               {title && !(state.phase === "waiting" && previewMove) && (
                 <div
@@ -554,103 +631,6 @@ export default function App() {
                     : "You’re disconnected. Leave the arena to start again."}
                 </div>
               )}
-            </div>
-            <div
-              className={`typing-panel ${state.phase === "fighting" ? "is-active" : ""} ${readyToStrike ? "is-ready" : ""} ${typingError ? "has-error" : ""}`}
-              onClick={() => input.current?.focus()}
-            >
-              <div className="typing-top">
-                <span>
-                  <span className="orange">⌨</span>{" "}
-                  {state.phase === "fighting"
-                    ? "TYPE TO ATTACK"
-                    : "WARM UP YOUR KEYS"}
-                </span>
-                <span className="combo-count">
-                  {self?.clean ?? 0}
-                  <small> CLEAN STREAK</small>
-                </span>
-              </div>
-              <div
-                className={`word-track ${state.phase !== "fighting" ? "inactive" : ""}`}
-              >
-                <span className="sr-only">Current word: {expected}.</span>
-                <div className="word-focus" aria-hidden="true">
-                  <div className="word-caption">
-                    <i />
-                    {readyToStrike
-                      ? "READY TO STRIKE"
-                      : typingError
-                        ? "CORRECT THE RED LETTER"
-                        : "YOUR NEXT STRIKE"}
-                  </div>
-                  <div
-                    className="current-word"
-                    key={`${state.id}:${state.round}:${wordIndex}`}
-                  >
-                    {expected.split("").map((letter, i) => (
-                      <span
-                        key={i}
-                        className={`${i < buffer.length ? (buffer[i] === letter ? "correct" : "incorrect") : ""} ${i === buffer.length ? "cursor" : ""}`}
-                      >
-                        {letter}
-                      </span>
-                    ))}
-                    {buffer.slice(expected.length) && (
-                      <span className="incorrect">
-                        {buffer.slice(expected.length)}
-                      </span>
-                    )}
-                    {readyToStrike && <span className="word-ready">SPACE</span>}
-                  </div>
-                  <div className="word-progress">
-                    <i style={{ width: `${wordProgress}%` }} />
-                  </div>
-                </div>
-                <div className="word-queue">
-                  <span className="queue-label">UP NEXT</span>
-                  <div className="upcoming">
-                    {state.words
-                      .slice(wordIndex + 1, wordIndex + 4)
-                      .map((word, i) => (
-                        <span key={`${word}-${i}`}>{word}</span>
-                      ))}
-                  </div>
-                </div>
-                <input
-                  ref={input}
-                  className="typing-capture"
-                  value={buffer}
-                  onChange={handleInput}
-                  onKeyDown={handleKey}
-                  onFocus={() => setFocused(true)}
-                  onBlur={() => setFocused(false)}
-                  onPaste={(e) => {
-                    e.preventDefault();
-                    notify("No shortcuts. Type the word to attack.");
-                  }}
-                  aria-label="Type the highlighted word"
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  disabled={
-                    state.phase !== "fighting" ||
-                    (online && status !== "online")
-                  }
-                />
-              </div>
-              <div className="typing-bottom">
-                <span>
-                  {state.phase === "fighting"
-                    ? focused
-                      ? "Keep typing. Every word lands a hit."
-                      : "Click here to focus your keyboard."
-                    : "Start a battle to put your typing to the test."}
-                </span>
-                <span>
-                  <kbd>SPACE</kbd> TO STRIKE <kbd>⌫</kbd> TO CORRECT
-                </span>
-              </div>
             </div>
             <div className="stats-strip">
               <div>
