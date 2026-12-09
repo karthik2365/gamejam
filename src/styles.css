@@ -1806,3 +1806,35 @@ h3 {
     font-size: 11px;
   }
 }
+.arena-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: #1b1c30;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+  color: #f7ae72;
+}
+.arena-loading strong {
+  font: 700 27px var(--display);
+  letter-spacing: 1px;
+}
+.arena-loading span {
+  font: 11px var(--mono);
+  color: #c4b7c9;
+}
+.arena-loading > div {
+  width: 160px;
+  height: 3px;
+  background: #353044;
+  margin-top: 5px;
+}
+.arena-loading i {
+  display: block;
+  height: 100%;
+  background: #f7ae72;
+  transition: width 0.2s;
+}

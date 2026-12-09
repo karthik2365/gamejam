@@ -1,8 +1,8 @@
 {
   "maki": {
     "name": "Maki",
-    "sheet": "/assets/fighters/maki-poses.png",
-    "portrait": "/assets/fighters/maki-portrait.png",
+    "sheet": "/assets/fighters/maki-poses.webp",
+    "portrait": "/assets/fighters/maki-portrait.webp",
     "sheetWidth": 1536,
     "sheetHeight": 1024,
     "portraitWidth": 1024,
@@ -67,8 +67,8 @@
   },
   "mikasa": {
     "name": "Mikasa",
-    "sheet": "/assets/fighters/mikasa-poses.png",
-    "portrait": "/assets/fighters/mikasa-portrait.png",
+    "sheet": "/assets/fighters/mikasa-poses.webp",
+    "portrait": "/assets/fighters/mikasa-portrait.webp",
     "sheetWidth": 1536,
     "sheetHeight": 1024,
     "portraitWidth": 1024,
@@ -133,8 +133,8 @@
   },
   "kurapika": {
     "name": "Kurapika",
-    "sheet": "/assets/fighters/kurapika-poses.png",
-    "portrait": "/assets/fighters/kurapika-portrait.png",
+    "sheet": "/assets/fighters/kurapika-poses.webp",
+    "portrait": "/assets/fighters/kurapika-portrait.webp",
     "sheetWidth": 1536,
     "sheetHeight": 1024,
     "portraitWidth": 1024,
@@ -199,8 +199,8 @@
   },
   "mitsuri": {
     "name": "Mitsuri",
-    "sheet": "/assets/fighters/mitsuri-poses.png",
-    "portrait": "/assets/fighters/mitsuri-portrait.png",
+    "sheet": "/assets/fighters/mitsuri-poses.webp",
+    "portrait": "/assets/fighters/mitsuri-portrait.webp",
     "sheetWidth": 1536,
     "sheetHeight": 1024,
     "portraitWidth": 1024,

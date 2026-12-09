@@ -78,4 +78,4 @@ The separate Sites publication serves the frontend; its live multiplayer capabil
 
 ## Source layout
 
-`shared/game.ts`: combat rules used by the bot and server. `server/index.ts`: private rooms and local result persistence. `src/client.ts`: local/online transport and recovery. `src/Arena.tsx`: Phaser stage and fighter animation. `src/App.tsx`: typing, lobby, profile, history, and HUD. `public/assets/fighters/`: original artwork and exact frame rectangles.
+`shared/game.ts`: combat rules used by the bot and server. `server/index.ts`: private rooms and local result persistence. `src/client.ts`: local/online transport and recovery. `src/Arena.tsx`: Phaser stage and fighter animation. `src/App.tsx`: typing, lobby, profile, history, and HUD. `public/assets/fighters/`: lossless WebP delivery copies and exact frame rectangles. `original-assets/fighters/`: unchanged original PNG copies.

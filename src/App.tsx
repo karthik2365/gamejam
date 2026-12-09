@@ -37,6 +37,7 @@ export default function App() {
     [modal, setModal] = useState<"rules" | "history" | "profile" | null>(null),
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false),
+    [arenaReady, setArenaReady] = useState(false),
     [code, setCode] = useState(
       () => new URLSearchParams(location.search).get("room") ?? "",
     ),
@@ -435,6 +436,7 @@ export default function App() {
               <Arena
                 left={self?.fighter ?? fighter}
                 right={opponent?.fighter ?? "mikasa"}
+                onReady={setArenaReady}
               />
               {title && (
                 <div
@@ -624,7 +626,11 @@ export default function App() {
                   aria-label={`Select ${fighterName(f)}`}
                   aria-pressed={chosen === f}
                 >
-                  <img src={`/assets/fighters/${f}-portrait.png`} alt="" />
+                  <img
+                    src={`/assets/fighters/${f}-portrait.webp`}
+                    alt=""
+                    decoding="async"
+                  />
                   <span>{fighterName(f)}</span>
                   {chosen === f && <i>✓</i>}
                 </button>
@@ -667,14 +673,16 @@ export default function App() {
                 </div>
                 <button
                   className="primary"
-                  disabled={busy || active}
+                  disabled={busy || active || !arenaReady}
                   onClick={start}
                 >
-                  {busy
-                    ? "Preparing arena…"
-                    : state.phase === "matchEnd"
-                      ? "New practice match"
-                      : "Start battle"}{" "}
+                  {!arenaReady
+                    ? "Loading fighters…"
+                    : busy
+                      ? "Preparing arena…"
+                      : state.phase === "matchEnd"
+                        ? "New practice match"
+                        : "Start battle"}{" "}
                   <span>↵</span>
                 </button>
               </>
@@ -711,10 +719,14 @@ export default function App() {
                 {state.phase === "waiting" && (
                   <button
                     className="primary"
-                    disabled={self?.ready}
+                    disabled={self?.ready || !arenaReady}
                     onClick={() => game.ready()}
                   >
-                    {self?.ready ? "Waiting for opponent…" : "Ready to fight"}
+                    {!arenaReady
+                      ? "Loading fighters…"
+                      : self?.ready
+                        ? "Waiting for opponent…"
+                        : "Ready to fight"}
                   </button>
                 )}
               </div>
@@ -913,7 +925,7 @@ export default function App() {
                         </div>
                         <span>{m.score}</span>
                         <span>
-                          {m.wpm} WPM
+                          {m.wpm ?? 0} WPM
                           <br />
                           {m.accuracy}% ACC
                         </span>

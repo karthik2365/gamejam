@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
 import { FIGHTERS, type Fighter, type GameEvent } from "../shared/game";
 type Frame = {
@@ -34,9 +34,14 @@ class ArenaScene extends Phaser.Scene {
     super("arena");
   }
   preload() {
+    this.load.on("progress", (progress: number) =>
+      arenaBus.dispatchEvent(
+        new CustomEvent("load-progress", { detail: progress }),
+      ),
+    );
     this.load.json("atlas", "/assets/fighters/frames.json");
     FIGHTERS.forEach((f) =>
-      this.load.image(f, `/assets/fighters/${f}-poses.png`),
+      this.load.image(f, `/assets/fighters/${f}-poses.webp`),
     );
   }
   create() {
@@ -76,7 +81,13 @@ class ArenaScene extends Phaser.Scene {
       () => arenaBus.removeEventListener("attack", onAttack),
       () => arenaBus.removeEventListener("reset", onReset),
     ];
-    this.events.once("shutdown", () => this.unsubscribers.forEach((f) => f()));
+    const cleanup = () => {
+      this.unsubscribers.forEach((f) => f());
+      this.unsubscribers = [];
+      this.actors = [];
+    };
+    this.events.once("shutdown", cleanup);
+    this.events.once("destroy", cleanup);
     arenaBus.dispatchEvent(new Event("loaded"));
   }
   drawStage() {
@@ -189,7 +200,7 @@ class ArenaScene extends Phaser.Scene {
   }
   pose(side: number, name: string) {
     const a = this.actors[side];
-    if (!a) return;
+    if (!a?.scene) return;
     const f = this.fighters[side],
       frame = this.atlas[f].frames[name];
     a.setTexture(f, name)
@@ -318,15 +329,31 @@ class ArenaScene extends Phaser.Scene {
 export default function Arena({
   left,
   right,
+  onReady,
 }: {
   left: Fighter;
   right: Fighter;
+  onReady: (ready: boolean) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [progress, setProgress] = useState(0);
+  const [loaded, setLoaded] = useState(false);
   const selection = useRef([left, right]);
   selection.current = [left, right];
   useEffect(() => {
     if (!ref.current) return;
+    onReady(false);
+    const progressListener = (e: Event) =>
+      setProgress((e as CustomEvent).detail);
+    const update = () => {
+      setLoaded(true);
+      onReady(true);
+      arenaBus.dispatchEvent(
+        new CustomEvent("fighters", { detail: selection.current }),
+      );
+    };
+    arenaBus.addEventListener("loaded", update);
+    arenaBus.addEventListener("load-progress", progressListener);
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: ref.current,
@@ -340,13 +367,9 @@ export default function Arena({
       audio: { noAudio: true },
       banner: false,
     });
-    const update = () =>
-      arenaBus.dispatchEvent(
-        new CustomEvent("fighters", { detail: selection.current }),
-      );
-    arenaBus.addEventListener("loaded", update);
     return () => {
       arenaBus.removeEventListener("loaded", update);
+      arenaBus.removeEventListener("load-progress", progressListener);
       game.destroy(true);
     };
   }, []);
@@ -361,6 +384,16 @@ export default function Arena({
       className="phaser-arena"
       role="img"
       aria-label={`${left} and ${right} in the Nightfall Rooftop arena`}
-    />
+    >
+      {!loaded && (
+        <div className="arena-loading" role="status">
+          <strong>PREPARING THE ARENA</strong>
+          <span>Loading your fighters · {Math.round(progress * 100)}%</span>
+          <div>
+            <i style={{ width: `${progress * 100}%` }} />
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
