@@ -1,0 +1,164 @@
+import type { Fighter } from "./game";
+
+export const ATTACK_MOVES = [
+  "jab",
+  "thrust",
+  "sweep",
+  "overhead",
+  "launcher",
+  "finisher",
+] as const;
+export type AttackMove = (typeof ATTACK_MOVES)[number];
+export type Pose = "idle" | "attack" | "windup" | "low" | "special" | "guard";
+export type MotionStep = {
+  at: number;
+  pose: Pose;
+  advance: number;
+  lift?: number;
+  impact?: "main" | "echo";
+};
+export type MoveDefinition = {
+  title: string;
+  trigger: string;
+  anticipation: Pose;
+  steps: readonly MotionStep[];
+};
+
+export function getAttackMove(
+  length: number,
+  combo: number,
+  special: boolean,
+): AttackMove {
+  if (special) return "finisher";
+  if (combo >= 3 && combo % 3 === 0) return "launcher";
+  if (length >= 8) return "overhead";
+  if (length >= 7) return "sweep";
+  return length <= 4 ? "jab" : "thrust";
+}
+
+export const MOVES: Record<AttackMove, MoveDefinition> = {
+  jab: {
+    title: "Quick strike",
+    trigger: "3–4 letter words",
+    anticipation: "guard",
+    steps: [
+      { at: 0, pose: "guard", advance: -6 },
+      { at: 65, pose: "attack", advance: 95, impact: "main" },
+      { at: 155, pose: "guard", advance: 30 },
+      { at: 270, pose: "idle", advance: 0 },
+    ],
+  },
+  thrust: {
+    title: "Weapon thrust",
+    trigger: "5–6 letter words",
+    anticipation: "windup",
+    steps: [
+      { at: 0, pose: "windup", advance: -15 },
+      { at: 105, pose: "attack", advance: 125, impact: "main" },
+      { at: 240, pose: "guard", advance: 40 },
+      { at: 380, pose: "idle", advance: 0 },
+    ],
+  },
+  sweep: {
+    title: "Low sweep",
+    trigger: "7 letter words",
+    anticipation: "low",
+    steps: [
+      { at: 0, pose: "guard", advance: -12 },
+      { at: 115, pose: "low", advance: 115, impact: "main" },
+      { at: 260, pose: "guard", advance: 35 },
+      { at: 420, pose: "idle", advance: 0 },
+    ],
+  },
+  overhead: {
+    title: "Overhead cleave",
+    trigger: "8+ letter words",
+    anticipation: "windup",
+    steps: [
+      { at: 0, pose: "windup", advance: -15, lift: 15 },
+      { at: 160, pose: "windup", advance: 110, impact: "main" },
+      { at: 265, pose: "low", advance: 65 },
+      { at: 490, pose: "idle", advance: 0 },
+    ],
+  },
+  launcher: {
+    title: "Rising attack",
+    trigger: "Every 3rd clean word",
+    anticipation: "low",
+    steps: [
+      { at: 0, pose: "low", advance: -10 },
+      { at: 140, pose: "special", advance: 110, lift: 65, impact: "main" },
+      { at: 315, pose: "attack", advance: 60, lift: 25 },
+      { at: 540, pose: "idle", advance: 0 },
+    ],
+  },
+  finisher: {
+    title: "Limit breaker",
+    trigger: "Every 40 completed letters",
+    anticipation: "windup",
+    steps: [
+      { at: 0, pose: "guard", advance: -20 },
+      { at: 120, pose: "windup", advance: 5, lift: 20 },
+      { at: 275, pose: "special", advance: 145, lift: 85, impact: "main" },
+      { at: 455, pose: "attack", advance: 120, lift: 25, impact: "echo" },
+      { at: 635, pose: "low", advance: 60 },
+      { at: 850, pose: "idle", advance: 0 },
+    ],
+  },
+};
+
+export const FIGHTER_STYLES: Record<
+  Fighter,
+  { color: number; hex: string; names: Record<AttackMove, string> }
+> = {
+  maki: {
+    color: 0xade3a5,
+    hex: "#ade3a5",
+    names: {
+      jab: "Quick cut",
+      thrust: "Polearm drive",
+      sweep: "Low reaper",
+      overhead: "Overhead cleave",
+      launcher: "Rising edge",
+      finisher: "Cursed breaker",
+    },
+  },
+  mikasa: {
+    color: 0xffaa91,
+    hex: "#ffaa91",
+    names: {
+      jab: "Twin fang",
+      thrust: "Cross slash",
+      sweep: "Low cross",
+      overhead: "Sky cleave",
+      launcher: "Aerial cross",
+      finisher: "Twin blade storm",
+    },
+  },
+  kurapika: {
+    color: 0xffd67c,
+    hex: "#ffd67c",
+    names: {
+      jab: "Chain snap",
+      thrust: "Chain spear",
+      sweep: "Chain sweep",
+      overhead: "Chain hammer",
+      launcher: "Sky chain",
+      finisher: "Judgment chain",
+    },
+  },
+  mitsuri: {
+    color: 0xffa9cf,
+    hex: "#ffa9cf",
+    names: {
+      jab: "Ribbon flick",
+      thrust: "Love thrust",
+      sweep: "Petal sweep",
+      overhead: "Heart cleave",
+      launcher: "Petal rise",
+      finisher: "Love tempest",
+    },
+  },
+};
+export const getMoveName = (fighter: Fighter, move: AttackMove) =>
+  FIGHTER_STYLES[fighter].names[move];

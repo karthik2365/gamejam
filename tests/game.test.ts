@@ -131,6 +131,7 @@ test("special attack consumes meter and adds exactly six damage", () => {
   e.tick(1051);
   const hit = e.drainEvents().find((e) => e.type === "attack")!;
   assert.equal(hit.special, true);
+  assert.equal(hit.move, "finisher");
   assert.equal(hit.damage, 12);
   assert.equal(e.player("a")!.meter, 1);
 });
@@ -140,6 +141,10 @@ test("forfeit ends match and disconnected players cannot rematch", () => {
   e.forfeit("b");
   assert.equal(e.state.phase, "matchEnd");
   assert.equal(e.state.winner, "a");
+  assert.equal(
+    e.drainEvents().find((event) => event.phase === "matchEnd")?.winnerId,
+    "a",
+  );
   assert.equal(e.player("a")!.wins, 2);
   const id = e.state.id;
   e.rematch(2000);

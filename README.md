@@ -36,7 +36,11 @@ For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS ar
 - Type the highlighted word, then Space or Enter to attack. Backspace corrects errors. Paste is disabled in the game input.
 - Damage equals the word's letter count. Three consecutive clean words unlock +1 damage per subsequent clean word. Any typo resets the clean streak.
 - Every 40 completed letters triggers a limit break for +6 bonus damage on that hit.
-- Fighters have identical combat statistics. Their original six poses are animated using frame changes and tweens.
+- Fighters have identical combat statistics. Every original pose is used: idle, weapon strike, overhead wind-up, low sweep, aerial attack, and guard reaction.
+- Short words (3–4 letters) produce quick strikes; 5–6 letters produce thrusts; seven letters produce sweeps; eight or more produce overheads. Every third clean word overrides the normal move with a launcher; limit breaks override it with a multi-step finisher.
+- Each fighter has six named moves with weapon-specific trails and impact sounds. Maki uses blade arcs, Mikasa uses crossed slashes, Kurapika uses chain links, and Mitsuri uses ribbon trails. These visual variations keep damage rules identical.
+- The Move lab lets you preview any move or play all six in sequence without affecting health. Starting a match or switching fighters cancels old preview motions.
+- Hits trigger guard reactions; these are visual reactions, not damage-reducing blocks. Round endings show winner and knockdown poses. Typing stays available during attack and hit animations.
 - Attacks resolved within the same 50 ms combat window can trade. Double knockouts or equal health at timeout draw the round, which is replayed.
 - Getting hit never blocks typing. The bot uses the same rules and has an adjustable target typing speed.
 

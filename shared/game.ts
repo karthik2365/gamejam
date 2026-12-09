@@ -1,3 +1,4 @@
+import { getAttackMove, type AttackMove } from "./moves";
 export const FIGHTERS = ["maki", "mikasa", "kurapika", "mitsuri"] as const;
 export type Fighter = (typeof FIGHTERS)[number];
 export type Phase =
@@ -53,9 +54,11 @@ export type GameEvent = {
   targetId?: string;
   damage?: number;
   special?: boolean;
+  move?: AttackMove;
   combo?: number;
   word?: string;
   phase?: Phase;
+  winnerId?: string | null;
   message?: string;
 };
 const BANK =
@@ -81,6 +84,7 @@ export class BattleEngine {
     playerId: string;
     damage: number;
     special: boolean;
+    move: AttackMove;
     combo: number;
     word: string;
     id: string;
@@ -269,6 +273,7 @@ export class BattleEngine {
         playerId: id,
         damage,
         special,
+        move: getAttackMove(expected.length, p.clean, special),
         combo: p.clean,
         word: expected,
         id: `${this.state.id}:${this.state.round}:${id}:${input.seq}`,
@@ -339,7 +344,7 @@ export class BattleEngine {
     this.state.nextAt = now + this.breakDuration;
     this.attacks = [];
     this.changed();
-    this.event({ type: "phase", phase: this.state.phase });
+    this.event({ type: "phase", phase: this.state.phase, winnerId: winner });
   }
   connected(id: string, connected: boolean) {
     const p = this.player(id);
@@ -363,7 +368,11 @@ export class BattleEngine {
     this.state.phase = "matchEnd";
     this.attacks = [];
     this.changed();
-    this.event({ type: "phase", phase: "matchEnd" });
+    this.event({
+      type: "phase",
+      phase: "matchEnd",
+      winnerId: this.state.winner,
+    });
   }
   rematch(now: number) {
     if (

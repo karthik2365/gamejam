@@ -1,6 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import Phaser from "phaser";
-import { FIGHTERS, type Fighter, type GameEvent } from "../shared/game";
+import {
+  FIGHTERS,
+  type Fighter,
+  type GameEvent,
+  type Phase,
+} from "../shared/game";
+import {
+  ATTACK_MOVES,
+  FIGHTER_STYLES,
+  MOVES,
+  getAttackMove,
+  getMoveName,
+  type AttackMove,
+} from "../shared/moves";
+type AttackVisual = Pick<
+  GameEvent,
+  "move" | "word" | "special" | "damage" | "combo"
+>;
 type Frame = {
   x: number;
   y: number;
@@ -14,12 +31,22 @@ type Atlas = Record<Fighter, { sheet: string; frames: Record<string, Frame> }>;
 export const arenaBus = new EventTarget();
 export function animateAttack(
   side: number,
-  event?: GameEvent,
+  event?: AttackVisual,
   predicted = false,
+  preview = false,
 ) {
   arenaBus.dispatchEvent(
-    new CustomEvent("attack", { detail: { side, event, predicted } }),
+    new CustomEvent("attack", { detail: { side, event, predicted, preview } }),
   );
+}
+
+export function animatePhase(phase: Phase, winnerSide: number | null = null) {
+  arenaBus.dispatchEvent(
+    new CustomEvent("phase", { detail: { phase, winnerSide } }),
+  );
+}
+export function previewAllMoves() {
+  arenaBus.dispatchEvent(new Event("showcase"));
 }
 
 class ArenaScene extends Phaser.Scene {
@@ -30,6 +57,12 @@ class ArenaScene extends Phaser.Scene {
   busy = [false, false];
   poses = ["idle", "idle"];
   unsubscribers: (() => void)[] = [];
+  private motionTokens = [0, 0];
+  private timers: Phaser.Time.TimerEvent[][] = [[], []];
+  private motionEnds = [0, 0];
+  private shadows: Phaser.GameObjects.Ellipse[] = [];
+  private phaseVersion = 0;
+  private finished = false;
   constructor() {
     super("arena");
   }
@@ -52,8 +85,9 @@ class ArenaScene extends Phaser.Scene {
           .get(f)
           .add(name, 0, frame.x, frame.y, frame.width, frame.height);
     this.drawStage();
-    this.add.ellipse(310, 410, 165, 22, 0x090913, 0.65);
-    this.add.ellipse(650, 410, 165, 22, 0x090913, 0.65);
+    this.shadows = this.bases.map((x) =>
+      this.add.ellipse(x, 410, 165, 22, 0x090913, 0.65),
+    );
     this.actors = this.fighters.map((f, i) =>
       this.add
         .image(this.bases[i], 402, f, "idle")
@@ -62,28 +96,70 @@ class ArenaScene extends Phaser.Scene {
         .setFlipX(i === 1),
     );
     const onFighters = (e: Event) => {
-      this.fighters = (e as CustomEvent).detail;
-      this.actors.forEach((_, i) => this.pose(i, "idle"));
+      const next = (e as CustomEvent<Fighter[]>).detail;
+      if (next.some((f, i) => f !== this.fighters[i])) {
+        this.fighters = next;
+        this.resetActors();
+      }
     };
-    const onAttack = (e: Event) => this.attack((e as CustomEvent).detail);
-    const onReset = () =>
-      this.actors.forEach((a, i) => {
-        this.tweens.killTweensOf(a);
-        a.setPosition(this.bases[i], 402).setAlpha(1).clearTint();
-        this.busy[i] = false;
-        this.pose(i, "idle");
-      });
-    arenaBus.addEventListener("fighters", onFighters);
-    arenaBus.addEventListener("attack", onAttack);
-    arenaBus.addEventListener("reset", onReset);
-    this.unsubscribers = [
-      () => arenaBus.removeEventListener("fighters", onFighters),
-      () => arenaBus.removeEventListener("attack", onAttack),
-      () => arenaBus.removeEventListener("reset", onReset),
-    ];
+    const onAttack = (e: Event) => {
+      const detail = (e as CustomEvent).detail;
+      if (detail.preview) this.phaseVersion++;
+      this.attack(detail);
+    };
+    const onShowcase = () => {
+      this.resetActors();
+      const version = this.phaseVersion;
+      ATTACK_MOVES.forEach((move, i) =>
+        this.time.delayedCall(i * 1300, () => {
+          if (version === this.phaseVersion)
+            this.attack({
+              side: 0,
+              event: { move },
+              predicted: false,
+              preview: true,
+            });
+        }),
+      );
+    };
+    const onReset = () => this.resetActors();
+    const onPhase = (e: Event) => {
+      const { phase, winnerSide } = (
+        e as CustomEvent<{ phase: Phase; winnerSide: number | null }>
+      ).detail;
+      if (
+        phase === "waiting" ||
+        phase === "countdown" ||
+        phase === "fighting"
+      ) {
+        this.resetActors();
+      } else {
+        const version = this.phaseVersion;
+        const wait = Math.min(
+          1000,
+          Math.max(150, ...this.motionEnds.map((t) => t - this.time.now + 40)),
+        );
+        this.time.delayedCall(wait, () => {
+          if (version === this.phaseVersion) this.finishPose(winnerSide);
+        });
+      }
+    };
+    for (const [type, listener] of [
+      ["fighters", onFighters],
+      ["attack", onAttack],
+      ["reset", onReset],
+      ["phase", onPhase],
+      ["showcase", onShowcase],
+    ] as const) {
+      arenaBus.addEventListener(type, listener);
+      this.unsubscribers.push(() =>
+        arenaBus.removeEventListener(type, listener),
+      );
+    }
     const cleanup = () => {
       this.unsubscribers.forEach((f) => f());
       this.unsubscribers = [];
+      this.timers.flat().forEach((t) => t.remove());
       this.actors = [];
     };
     this.events.once("shutdown", cleanup);
@@ -208,121 +284,352 @@ class ArenaScene extends Phaser.Scene {
       .setFlipX(side === 1);
     this.poses[side] = name;
   }
+  private cancelMotion(side: number) {
+    this.motionTokens[side]++;
+    this.timers[side].forEach((t) => t.remove());
+    this.timers[side] = [];
+    const actor = this.actors[side];
+    if (actor?.scene) this.tweens.killTweensOf(actor);
+    return this.motionTokens[side];
+  }
+  private later(side: number, delay: number, token: number, fn: () => void) {
+    this.timers[side].push(
+      this.time.delayedCall(delay, () => {
+        if (this.actors[side]?.scene && token === this.motionTokens[side]) fn();
+      }),
+    );
+  }
+  private resetActors() {
+    this.phaseVersion++;
+    this.finished = false;
+    this.actors.forEach((actor, i) => {
+      this.cancelMotion(i);
+      actor
+        .setPosition(this.bases[i], 402)
+        .setScale(0.48)
+        .setRotation(0)
+        .setAlpha(1)
+        .clearTint();
+      this.pose(i, "idle");
+      this.busy[i] = false;
+      this.motionEnds[i] = 0;
+    });
+  }
+  private baseline(side: number, pose: string) {
+    return 402 + this.atlas[this.fighters[side]].frames[pose].offsetY * 0.48;
+  }
   attack({
     side,
     event,
     predicted,
+    preview,
   }: {
     side: number;
-    event?: GameEvent;
+    event?: AttackVisual;
     predicted: boolean;
+    preview: boolean;
   }) {
-    if (!this.actors[side]) return;
-    const a = this.actors[side],
+    const actor = this.actors[side];
+    if (!actor?.scene || this.finished) return;
+    const token = this.cancelMotion(side),
       dir = side === 0 ? 1 : -1;
-    this.tweens.killTweensOf(a);
+    const move =
+      event?.move ??
+      getAttackMove(
+        event?.word?.length ?? 5,
+        event?.combo ?? 1,
+        event?.special ?? false,
+      );
+    const definition = MOVES[move];
     this.busy[side] = true;
-    a.setY(402).setAlpha(1).clearTint();
+    actor.setAlpha(1).setRotation(0).setScale(0.48).clearTint();
     if (predicted) {
-      this.pose(side, "windup");
+      this.pose(side, definition.anticipation);
       this.tweens.add({
-        targets: a,
-        x: this.bases[side] + dir * 18,
-        duration: 100,
+        targets: actor,
+        x: this.bases[side] - dir * 12,
+        y: this.baseline(side, definition.anticipation),
+        duration: 85,
       });
-      this.time.delayedCall(600, () => {
-        if (this.poses[side] === "windup") {
+      this.later(side, 650, token, () => {
+        this.pose(side, "guard");
+        this.tweens.add({
+          targets: actor,
+          x: this.bases[side],
+          y: 402,
+          duration: 120,
+        });
+        this.later(side, 140, token, () => {
           this.pose(side, "idle");
-          a.setX(this.bases[side]);
           this.busy[side] = false;
-        }
+        });
       });
       return;
     }
-    this.pose(
-      side,
-      event?.special
-        ? "special"
-        : (event?.word?.length ?? 0) > 6
-          ? "low"
-          : "attack",
+    arenaBus.dispatchEvent(
+      new CustomEvent("move-started", { detail: { side, move, preview } }),
     );
-    a.setY(event?.special ? 367 : 402);
-    this.tweens.add({
-      targets: a,
-      x: this.bases[side] + dir * 105,
-      duration: 90,
-      yoyo: true,
-      hold: 95,
-      onComplete: () => {
-        a.setPosition(this.bases[side], 402);
-        this.pose(side, "idle");
-        this.busy[side] = false;
-      },
-    });
-    const target = this.actors[1 - side];
-    target.setTint(0xffaaa0);
-    this.tweens.add({
-      targets: target,
-      x: this.bases[1 - side] + dir * 12,
-      duration: 55,
-      yoyo: true,
-      repeat: 1,
-      onComplete: () => {
-        target.clearTint();
-        if (!this.busy[1 - side]) target.setX(this.bases[1 - side]);
-      },
-    });
-    const x = this.bases[1 - side] - dir * 35,
-      y = 285;
-    const burst = this.add.graphics();
-    burst.lineStyle(
-      event?.special ? 5 : 3,
-      event?.special ? 0xffe2a1 : 0xffb881,
-      1,
-    );
-    for (let i = 0; i < 10; i++) {
-      const angle = (i * Math.PI) / 5;
-      burst.lineBetween(
-        x + Math.cos(angle) * 12,
-        y + Math.sin(angle) * 12,
-        x + Math.cos(angle) * 48,
-        y + Math.sin(angle) * 48,
-      );
+    this.motionEnds[side] = this.time.now + definition.steps.at(-1)!.at + 90;
+    if (preview) this.moveLabel(side, move, "MOVE LAB");
+    for (const [i, step] of definition.steps.entries()) {
+      const apply = () => {
+        this.pose(side, step.pose);
+        const duration =
+          step.pose === "idle"
+            ? 90
+            : Math.min(
+                85,
+                (definition.steps[i + 1]?.at ?? step.at + 90) - step.at,
+              );
+        this.tweens.add({
+          targets: actor,
+          x: this.bases[side] + dir * step.advance,
+          y: this.baseline(side, step.pose) - (step.lift ?? 0),
+          duration,
+          ease: step.lift ? "Sine.easeOut" : "Quad.easeOut",
+        });
+        if (move === "finisher" || move === "launcher")
+          this.afterimage(side, FIGHTER_STYLES[this.fighters[side]].color);
+        if (step.impact)
+          this.later(side, duration, token, () =>
+            this.impact(side, move, event, step.impact === "main", preview),
+          );
+        if (i === definition.steps.length - 1)
+          this.later(side, duration, token, () => {
+            this.busy[side] = false;
+          });
+      };
+      if (step.at === 0) apply();
+      else this.later(side, step.at, token, apply);
     }
+  }
+  private afterimage(side: number, color: number) {
+    const actor = this.actors[side];
+    const ghost = this.add
+      .image(actor.x, actor.y, this.fighters[side], this.poses[side])
+      .setOrigin(actor.originX, actor.originY)
+      .setScale(0.48)
+      .setFlipX(side === 1)
+      .setTint(color)
+      .setAlpha(0.22);
+    // Place afterimages behind the fighters, above the stage.
+    this.children.moveBelow(ghost, actor);
     this.tweens.add({
-      targets: burst,
+      targets: ghost,
       alpha: 0,
-      duration: 260,
-      onComplete: () => burst.destroy(),
+      duration: 210,
+      onComplete: () => ghost.destroy(),
     });
+  }
+  private moveLabel(side: number, move: AttackMove, prefix = "") {
+    const style = FIGHTER_STYLES[this.fighters[side]];
     const label = this.add
       .text(
-        x,
-        y - 55,
-        event?.special ? "LIMIT BREAK" : `−${event?.damage ?? 5}`,
+        side === 0 ? 24 : 936,
+        114,
+        `${prefix ? prefix + " / " : ""}${getMoveName(this.fighters[side], move).toUpperCase()}`,
         {
           fontFamily: "monospace",
-          fontSize: event?.special ? "22px" : "28px",
+          fontSize: "14px",
           fontStyle: "bold",
-          color: "#ffe1b5",
-          stroke: "#16121e",
-          strokeThickness: 5,
+          color: style.hex,
+          stroke: "#171421",
+          strokeThickness: 4,
         },
       )
+      .setOrigin(side === 0 ? 0 : 1, 0);
+    this.tweens.add({
+      targets: label,
+      y: 102,
+      alpha: 0,
+      delay: 350,
+      duration: 420,
+      onComplete: () => label.destroy(),
+    });
+  }
+  private impact(
+    side: number,
+    move: AttackMove,
+    event: AttackVisual | undefined,
+    main: boolean,
+    preview: boolean,
+  ) {
+    const targetSide = 1 - side,
+      target = this.actors[targetSide],
+      dir = side === 0 ? 1 : -1;
+    const x = this.bases[targetSide] - dir * 35,
+      y = move === "sweep" ? 355 : move === "launcher" ? 255 : 285;
+    const style = FIGHTER_STYLES[this.fighters[side]];
+    this.slash(side, move, x, y);
+    if (target?.scene) {
+      target.setTint(main ? 0xffd2b6 : 0xfff5de);
+      this.time.delayedCall(100, () => {
+        if (target.scene) target.clearTint();
+      });
+      // A fighter already attacking keeps that action: simultaneous hits can trade.
+      if (!this.busy[targetSide]) {
+        const token = this.cancelMotion(targetSide);
+        this.busy[targetSide] = true;
+        this.pose(targetSide, "guard");
+        this.tweens.add({
+          targets: target,
+          x: this.bases[targetSide] + dir * (move === "finisher" ? 30 : 15),
+          duration: 75,
+          yoyo: true,
+          repeat: 1,
+        });
+        this.later(targetSide, 320, token, () => {
+          target.setPosition(this.bases[targetSide], 402);
+          this.pose(targetSide, "idle");
+          this.busy[targetSide] = false;
+        });
+      }
+    }
+    arenaBus.dispatchEvent(
+      new CustomEvent("impact", { detail: { move, main } }),
+    );
+    if (!main) return;
+    if (!preview) this.moveLabel(side, move);
+    const label = this.add
+      .text(x, y - 42, preview ? "" : `−${event?.damage ?? 0}`, {
+        fontFamily: "monospace",
+        fontSize: move === "finisher" ? "35px" : "27px",
+        fontStyle: "bold",
+        color: style.hex,
+        stroke: "#16121e",
+        strokeThickness: 5,
+      })
       .setOrigin(0.5);
     this.tweens.add({
       targets: label,
-      y: y - 95,
+      y: y - 80,
       alpha: 0,
-      duration: 650,
+      duration: 580,
       onComplete: () => label.destroy(),
     });
-    if (event?.special) this.cameras.main.shake(150, 0.006);
+    if (move === "finisher") this.cameras.main.shake(180, 0.006);
+    else if (move === "overhead") this.cameras.main.shake(75, 0.002);
+  }
+  private slash(side: number, move: AttackMove, x: number, y: number) {
+    const fighter = this.fighters[side],
+      style = FIGHTER_STYLES[fighter],
+      dir = side === 0 ? 1 : -1;
+    const g = this.add.graphics().setDepth(2);
+    g.lineStyle(move === "finisher" ? 5 : 3, style.color, 0.9);
+    if (move === "jab" || move === "thrust") {
+      for (let i = -1; i <= 1; i++)
+        g.lineBetween(x - dir * 75, y + i * 11, x + dir * 35, y + i * 4);
+    } else if (move === "sweep") {
+      g.beginPath();
+      g.arc(x, y - 25, 75, 0.1 * Math.PI, 0.95 * Math.PI);
+      g.strokePath();
+    } else if (move === "overhead") {
+      g.lineBetween(x - dir * 35, y - 105, x + dir * 25, y + 55);
+      g.lineBetween(x - dir * 18, y - 95, x + dir * 36, y + 35);
+    } else {
+      g.beginPath();
+      g.arc(
+        x,
+        y + 10,
+        move === "finisher" ? 100 : 70,
+        Math.PI * 0.85,
+        Math.PI * 1.8,
+      );
+      g.strokePath();
+      if (move === "finisher") {
+        g.strokeCircle(x, y, 42);
+        g.strokeCircle(x, y, 62);
+      }
+    }
+    // Each weapon has its own trail language, in addition to the move silhouette.
+    if (fighter === "kurapika") {
+      g.lineStyle(2, style.color, 0.85);
+      for (let i = 0; i < 9; i++)
+        g.strokeRect(x - dir * i * 14, y - 4 + Math.sin(i * 0.8) * 13, 10, 7);
+    } else if (fighter === "mitsuri") {
+      g.lineStyle(3, style.color, 0.7);
+      g.beginPath();
+      for (let i = 0; i < 24; i++) {
+        const px = x - dir * 100 + dir * i * 6,
+          py = y + Math.sin(i * 0.5) * 20;
+        if (i === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.strokePath();
+    } else if (fighter === "mikasa") {
+      g.lineStyle(3, style.color, 0.75);
+      g.lineBetween(x - 42, y - 42, x + 42, y + 42);
+      g.lineBetween(x + 42, y - 42, x - 42, y + 42);
+    } else {
+      g.lineStyle(5, style.color, 0.75);
+      g.lineBetween(x - dir * 50, y + 42, x + dir * 35, y - 48);
+    }
+    for (let i = 0; i < (move === "finisher" ? 14 : 8); i++) {
+      const a = (i * Math.PI) / 4;
+      g.lineBetween(
+        x + Math.cos(a) * 12,
+        y + Math.sin(a) * 12,
+        x + Math.cos(a) * 38,
+        y + Math.sin(a) * 38,
+      );
+    }
+    this.tweens.add({
+      targets: g,
+      alpha: 0,
+      duration: move === "finisher" ? 380 : 240,
+      onComplete: () => g.destroy(),
+    });
+  }
+  private finishPose(winnerSide: number | null) {
+    this.finished = true;
+    this.actors.forEach((actor, side) => {
+      this.cancelMotion(side);
+      this.busy[side] = true;
+      actor.clearTint().setScale(0.48);
+      if (winnerSide === null) {
+        this.pose(side, "guard");
+        this.tweens.add({
+          targets: actor,
+          x: this.bases[side],
+          y: 402,
+          duration: 180,
+        });
+      } else if (side === winnerSide) {
+        this.pose(side, "windup");
+        actor
+          .setRotation(0)
+          .setPosition(this.bases[side], this.baseline(side, "windup"));
+        this.tweens.add({
+          targets: actor,
+          y: actor.y - 12,
+          duration: 450,
+          yoyo: true,
+          repeat: -1,
+          ease: "Sine.easeInOut",
+        });
+      } else {
+        this.pose(side, "low");
+        this.tweens.add({
+          targets: actor,
+          x: this.bases[side],
+          y: 414,
+          angle: side === 0 ? -78 : 78,
+          alpha: 0.45,
+          duration: 400,
+          ease: "Quad.easeOut",
+        });
+      }
+    });
   }
   update(t: number) {
-    this.actors.forEach((a, i) => {
-      if (!this.busy[i]) a.y = 402 + Math.sin(t / 400 + i) * 2;
+    this.actors.forEach((actor, i) => {
+      if (!this.busy[i] && !this.finished)
+        actor.y = 402 + Math.sin(t / 400 + i) * 2;
+      const lift = Math.max(0, 402 - actor.y);
+      this.shadows[i]
+        ?.setX(actor.x)
+        .setScale(Math.max(0.45, 1 - lift / 230), 1)
+        .setAlpha(0.65 - Math.min(0.35, lift / 300));
     });
   }
 }

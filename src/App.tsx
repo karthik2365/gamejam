@@ -1,5 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import Arena, { animateAttack, arenaBus } from "./Arena";
+import Arena, {
+  animateAttack,
+  animatePhase,
+  previewAllMoves,
+  arenaBus,
+} from "./Arena";
+import {
+  ATTACK_MOVES,
+  MOVES,
+  getAttackMove,
+  getMoveName,
+  type AttackMove,
+} from "../shared/moves";
 import { BattleClient } from "./client";
 import {
   FIGHTERS,
@@ -11,7 +23,7 @@ import {
   type Snapshot,
 } from "../shared/game";
 import { readLocal, saveMatch, writeLocal, type History } from "./storage";
-import { playSound } from "./audio";
+import { playSound, playCombatSound } from "./audio";
 
 const TAGS: Record<Fighter, string> = {
   maki: "CURSED PRECISION",
@@ -38,6 +50,7 @@ export default function App() {
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false),
     [arenaReady, setArenaReady] = useState(false),
+    [previewMove, setPreviewMove] = useState<AttackMove | null>(null),
     [code, setCode] = useState(
       () => new URLSearchParams(location.search).get("room") ?? "",
     ),
@@ -72,8 +85,14 @@ export default function App() {
         index.current = p?.wordIndex ?? 0;
         setBuffer(typed.current);
         setWordIndex(index.current);
+        setPreviewMove(null);
         reconnecting.current = false;
         arenaBus.dispatchEvent(new Event("reset"));
+        if (s.phase === "roundEnd" || s.phase === "matchEnd")
+          animatePhase(
+            s.phase,
+            s.winner ? (s.winner === game.me ? 0 : 1) : null,
+          );
       }
       setState(s);
     };
@@ -83,7 +102,6 @@ export default function App() {
       if (seen.current.size > 2000) seen.current.clear();
       if (event.type === "attack") {
         animateAttack(event.playerId === game.me ? 0 : 1, event);
-        playSound(event.special ? "special" : "hit", soundRef.current);
         if (event.playerId === game.me && (event.combo ?? 0) >= 3) {
           setComboFlash(
             event.special ? "LIMIT BREAK" : `${event.combo} WORD COMBO`,
@@ -91,8 +109,13 @@ export default function App() {
           setTimeout(() => setComboFlash(""), 1000);
         }
       }
-      if (event.type === "phase" && event.phase === "fighting")
-        playSound("start", soundRef.current);
+      if (event.type === "phase" && event.phase) {
+        animatePhase(
+          event.phase,
+          event.winnerId ? (event.winnerId === game.me ? 0 : 1) : null,
+        );
+        if (event.phase === "fighting") playSound("start", soundRef.current);
+      }
     };
     game.onStatus = (s) => {
       setStatus(s);
@@ -100,11 +123,26 @@ export default function App() {
     };
     game.onError = notify;
     const timer = setInterval(() => setClock(Date.now() + game.offset), 50);
+    const impactSound = (e: Event) => {
+      const { move, main } = (
+        e as CustomEvent<{ move: AttackMove; main: boolean }>
+      ).detail;
+      if (main) playCombatSound(move, soundRef.current);
+    };
+    arenaBus.addEventListener("impact", impactSound);
+    const moveStarted = (e: Event) => {
+      const detail = (e as CustomEvent<{ move: AttackMove; preview: boolean }>)
+        .detail;
+      if (detail.preview) setPreviewMove(detail.move);
+    };
+    arenaBus.addEventListener("move-started", moveStarted);
     void game.reconnect().then((ok) => {
       if (ok) setMode("friends");
     });
     return () => {
       clearInterval(timer);
+      arenaBus.removeEventListener("impact", impactSound);
+      arenaBus.removeEventListener("move-started", moveStarted);
       clearTimeout(toastTimer.current);
       void game.stop();
     };
@@ -183,7 +221,18 @@ export default function App() {
         playSound("error", sound);
         return;
       }
-      animateAttack(0, undefined, true);
+      const combo = self?.wordError ? 0 : (self?.clean ?? 0) + 1;
+      const special = (self?.meter ?? 0) + expected.length >= 40;
+      animateAttack(
+        0,
+        {
+          word: expected,
+          combo,
+          special,
+          move: getAttackMove(expected.length, combo, special),
+        },
+        true,
+      );
       typed.current = "";
       index.current++;
       setBuffer("");
@@ -255,6 +304,7 @@ export default function App() {
     }
   }
   async function leave() {
+    setPreviewMove(null);
     await game.stop();
     round.current = 0;
     seq.current = 0;
@@ -438,7 +488,7 @@ export default function App() {
                 right={opponent?.fighter ?? "mikasa"}
                 onReady={setArenaReady}
               />
-              {title && (
+              {title && !(state.phase === "waiting" && previewMove) && (
                 <div
                   className={`arena-message ${state.phase === "countdown" ? "counting" : ""} ${["roundEnd", "matchEnd"].includes(state.phase) ? "result" : ""}`}
                 >
@@ -469,7 +519,7 @@ export default function App() {
                         if (online) {
                           game.rematch();
                           notify(
-                            "Rematch requested. Waiting for your opponent.",
+                            "Rematch requested.",
                           );
                         } else game.rematch();
                       }}
@@ -602,6 +652,41 @@ export default function App() {
                 <small>40 letters. One devastating hit.</small>
               </div>
             </div>
+            {state.phase === "waiting" && !online && mode === "practice" && (
+              <section className="move-lab" aria-label="Move lab">
+                <div className="move-lab-heading">
+                  <div>
+                    <strong>Move lab</strong>
+                    <span>Preview animations before you fight.</span>
+                  </div>
+                  <button
+                    disabled={!arenaReady}
+                    onClick={() => {
+                      setPreviewMove(null);
+                      previewAllMoves();
+                    }}
+                  >
+                    Play all 6
+                  </button>
+                </div>
+                <div className="move-buttons">
+                  {ATTACK_MOVES.map((move) => (
+                    <button
+                      key={move}
+                      disabled={!arenaReady}
+                      aria-pressed={previewMove === move}
+                      onClick={() => {
+                        setPreviewMove(move);
+                        animateAttack(0, { move }, false, true);
+                      }}
+                    >
+                      <strong>{getMoveName(chosen, move)}</strong>
+                      <span>{MOVES[move].trigger}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
           </section>
           <aside className="setup-panel">
             <div className="panel-heading">
@@ -848,9 +933,9 @@ export default function App() {
                   <div>
                     <h3>Stay clean. Build pressure.</h3>
                     <p>
-                      Three clean words unlock +1 damage per word. Mistakes
-                      break your streak. Backspace to correct them; getting hit
-                      never blocks typing.
+                      Three clean words unlock +1 damage per word and an aerial
+                      launcher. Mistakes break your streak. Backspace to correct
+                      them; getting hit never blocks typing.
                     </p>
                   </div>
                 </div>
