@@ -203,6 +203,19 @@ export default function App() {
       state.phase === "waiting"
         ? 60
         : Math.min(60, Math.max(0, Math.ceil((state.endsAt - clock) / 1000)));
+  const readyToStrike =
+    state.phase === "fighting" &&
+    buffer === expected &&
+    (!online || status === "online");
+  const typingError =
+    buffer.length > expected.length ||
+    [...buffer].some((letter, i) => letter !== expected[i]);
+  const firstPending = [...expected].findIndex(
+    (letter, i) => buffer[i] !== letter,
+  );
+  const wordProgress =
+    ((firstPending === -1 ? expected.length : firstPending) / expected.length) *
+    100;
   useEffect(() => {
     if (state.phase === "matchEnd" && self)
       saveMatch(state, self.id, wpm(self, elapsed), accuracy(self));
@@ -518,9 +531,7 @@ export default function App() {
                       onClick={() => {
                         if (online) {
                           game.rematch();
-                          notify(
-                            "Rematch requested.",
-                          );
+                          notify("Rematch requested.");
                         } else game.rematch();
                       }}
                     >
@@ -544,15 +555,15 @@ export default function App() {
               )}
             </div>
             <div
-              className="typing-panel"
+              className={`typing-panel ${state.phase === "fighting" ? "is-active" : ""} ${readyToStrike ? "is-ready" : ""} ${typingError ? "has-error" : ""}`}
               onClick={() => input.current?.focus()}
             >
               <div className="typing-top">
                 <span>
                   <span className="orange">⌨</span>{" "}
                   {state.phase === "fighting"
-                    ? "TYPE THE WORD. PRESS SPACE."
-                    : "YOUR NEXT MOVE STARTS HERE"}
+                    ? "TYPE TO ATTACK"
+                    : "WARM UP YOUR KEYS"}
                 </span>
                 <span className="combo-count">
                   {self?.clean ?? 0}
@@ -563,30 +574,47 @@ export default function App() {
                 className={`word-track ${state.phase !== "fighting" ? "inactive" : ""}`}
               >
                 <span className="sr-only">Current word: {expected}.</span>
-                <div className="current-word" aria-hidden="true">
-                  {expected.split("").map((letter, i) => (
-                    <span
-                      key={i}
-                      className={`${i < buffer.length ? (buffer[i] === letter ? "correct" : "incorrect") : ""} ${i === buffer.length ? "cursor" : ""}`}
-                    >
-                      {letter}
-                    </span>
-                  ))}
-                  {buffer.slice(expected.length) && (
-                    <span className="incorrect">
-                      {buffer.slice(expected.length)}
-                    </span>
-                  )}
-                  {buffer.length === expected.length && (
-                    <span className="word-ready">↵</span>
-                  )}
-                </div>
-                <div className="upcoming">
-                  {state.words
-                    .slice(wordIndex + 1, wordIndex + 4)
-                    .map((word, i) => (
-                      <span key={`${word}-${i}`}>{word}</span>
+                <div className="word-focus" aria-hidden="true">
+                  <div className="word-caption">
+                    <i />
+                    {readyToStrike
+                      ? "READY TO STRIKE"
+                      : typingError
+                        ? "CORRECT THE RED LETTER"
+                        : "YOUR NEXT STRIKE"}
+                  </div>
+                  <div
+                    className="current-word"
+                    key={`${state.id}:${state.round}:${wordIndex}`}
+                  >
+                    {expected.split("").map((letter, i) => (
+                      <span
+                        key={i}
+                        className={`${i < buffer.length ? (buffer[i] === letter ? "correct" : "incorrect") : ""} ${i === buffer.length ? "cursor" : ""}`}
+                      >
+                        {letter}
+                      </span>
                     ))}
+                    {buffer.slice(expected.length) && (
+                      <span className="incorrect">
+                        {buffer.slice(expected.length)}
+                      </span>
+                    )}
+                    {readyToStrike && <span className="word-ready">SPACE</span>}
+                  </div>
+                  <div className="word-progress">
+                    <i style={{ width: `${wordProgress}%` }} />
+                  </div>
+                </div>
+                <div className="word-queue">
+                  <span className="queue-label">UP NEXT</span>
+                  <div className="upcoming">
+                    {state.words
+                      .slice(wordIndex + 1, wordIndex + 4)
+                      .map((word, i) => (
+                        <span key={`${word}-${i}`}>{word}</span>
+                      ))}
+                  </div>
                 </div>
                 <input
                   ref={input}

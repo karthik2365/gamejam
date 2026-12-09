@@ -1918,3 +1918,314 @@ h3 {
     font-size: 10px;
   }
 }
+/* The active word is the focal point; the queue stays quiet and readable. */
+.typing-panel {
+  position: relative;
+  padding: 21px 24px 18px;
+  background:
+    radial-gradient(ellipse at 16% 52%, #f4ae7810, transparent 62%),
+    linear-gradient(115deg, #1d1c28, #171923);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.typing-panel.is-active:focus-within {
+  border-color: #ba8a67;
+  box-shadow: inset 0 1px 0 #f7ae7210;
+}
+.typing-panel.is-ready {
+  background:
+    radial-gradient(ellipse at 18% 55%, #9fe8c914, transparent 65%), #191d26;
+  border-color: #73b59a;
+}
+.typing-panel.has-error {
+  border-color: #bc687c;
+}
+.typing-panel .typing-top {
+  font-size: 12px;
+  letter-spacing: 1.25px;
+  color: #c6bdce;
+}
+.typing-panel .combo-count {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 19px;
+  letter-spacing: 0;
+  color: #ffd2a0;
+}
+.typing-panel .combo-count small {
+  font-size: 10px;
+  color: #aaa0b5;
+  letter-spacing: 0.8px;
+}
+.typing-panel .word-track {
+  gap: 30px;
+  min-height: 123px;
+  padding: 15px 0 19px;
+  align-items: center;
+}
+.word-focus {
+  flex: 0 0 auto;
+  max-width: 100%;
+  position: relative;
+  min-width: 150px;
+}
+.word-caption {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 12px;
+  font: 10px var(--mono);
+  letter-spacing: 1.6px;
+  color: #b8a5bb;
+  transition: color 0.15s;
+}
+.word-caption i {
+  height: 5px;
+  width: 5px;
+  background: #d8a47d;
+  transform: rotate(45deg);
+  box-shadow: 0 0 9px #ffb57e60;
+}
+.typing-panel .current-word {
+  display: flex;
+  align-items: baseline;
+  gap: 0.025em;
+  font: 700 clamp(1.9rem, 3.8vw, 3.15rem)/1.12 var(--mono);
+  letter-spacing: 0.045em;
+  color: #f2eaf5;
+  text-shadow:
+    0 2px 0 #080911,
+    0 0 25px #e0c9ea0a;
+  animation: word-arrive 0.14s ease-out both;
+}
+.current-word > span:not(.word-ready) {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  min-width: 0.6em;
+  transition:
+    color 0.1s,
+    text-shadow 0.1s,
+    background 0.1s;
+}
+.typing-panel .current-word .correct {
+  color: #ffca91;
+  text-shadow:
+    0 0 13px #ffb37535,
+    0 2px 0 #0e111d;
+  animation: letter-strike 0.1s ease-out;
+}
+.typing-panel .current-word .incorrect {
+  color: #ff91a3;
+  background: #ff69851c;
+  box-shadow: inset 0 -2px #fa7e99;
+  border: 0;
+  border-radius: 4px;
+  text-shadow: 0 0 13px #f8618a35;
+}
+.typing-panel .current-word .cursor:before {
+  left: 0;
+  right: 0;
+  top: auto;
+  bottom: -9px;
+  width: auto;
+  height: 3px;
+  border-radius: 3px;
+  background: #ffc48e;
+  box-shadow: 0 0 10px #ffad6970;
+  animation: typing-caret 0.9s ease-in-out infinite;
+}
+.typing-panel .inactive .cursor:before {
+  display: none;
+}
+.word-progress {
+  height: 2px;
+  margin-top: 17px;
+  background: linear-gradient(90deg, #f7ae7230, #f7ae7204);
+  overflow: hidden;
+  border-radius: 2px;
+}
+.word-progress > i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #d68f64, #ffd7a6);
+  box-shadow: 0 0 8px #ffb17670;
+  transition: width 0.1s ease-out;
+}
+.word-queue {
+  flex: 1;
+  min-width: 0;
+  padding-left: 25px;
+  border-left: 1px solid #5d465a55;
+  mask-image: linear-gradient(90deg, #000 65%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 65%, transparent);
+}
+.queue-label {
+  display: block;
+  font: 10px var(--mono);
+  letter-spacing: 1.7px;
+  color: #a397b1;
+  margin-bottom: 11px;
+}
+.typing-panel .upcoming {
+  font: 400 clamp(1rem, 1.7vw, 1.4rem)/1.5 var(--mono);
+  gap: 23px;
+  color: #9b8fa8;
+  letter-spacing: 0.02em;
+}
+.typing-panel .upcoming span:nth-child(2) {
+  opacity: 0.65;
+}
+.typing-panel .upcoming span:nth-child(3) {
+  opacity: 0.4;
+}
+.typing-panel .word-ready {
+  align-self: center;
+  margin-left: 13px;
+  padding: 7px 10px;
+  border: 1px solid #a0e6c56b;
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: #a0e6c511;
+  color: #b5f4d5;
+  font: 700 11px var(--mono);
+  letter-spacing: 1.2px;
+  text-shadow: none;
+  box-shadow: 0 0 18px #91dfb90c;
+  animation: word-arrive 0.12s ease-out;
+}
+.typing-panel.is-ready .word-caption {
+  color: #b0ebcd;
+}
+.typing-panel.is-ready .word-caption i {
+  background: #a5e6c5;
+  box-shadow: 0 0 10px #a5e6c580;
+}
+.typing-panel.is-ready .current-word .correct {
+  color: #c1f5d9;
+  text-shadow: 0 0 18px #9ce7be40;
+}
+.typing-panel.is-ready .word-progress > i {
+  background: #a5e6c5;
+}
+.typing-panel.has-error .word-caption {
+  color: #f79aaf;
+}
+.typing-panel.has-error .word-caption i {
+  background: #f79aaf;
+}
+.typing-panel .typing-bottom {
+  padding-top: 2px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #a89db4;
+}
+.typing-panel .typing-bottom > span:last-child {
+  color: #92879f;
+  font-size: 10px;
+}
+@keyframes word-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes letter-strike {
+  0% {
+    transform: translateY(1px);
+  }
+  55% {
+    transform: translateY(-1px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes typing-caret {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (max-width: 1100px) {
+  .typing-panel .word-track {
+    gap: 22px;
+  }
+  .word-queue {
+    padding-left: 18px;
+  }
+  .typing-panel .typing-top {
+    font-size: 11px;
+  }
+  .typing-panel .combo-count small {
+    font-size: 9px;
+  }
+  .typing-panel .upcoming {
+    font-size: 18px;
+  }
+}
+@media (max-width: 520px) {
+  .typing-panel {
+    padding: 18px 15px 15px;
+  }
+  .typing-panel .typing-top {
+    font-size: 10px;
+    letter-spacing: 0.7px;
+  }
+  .typing-panel .combo-count {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .typing-panel .combo-count small {
+    font-size: 8px;
+  }
+  .typing-panel .word-track {
+    min-height: 123px;
+    gap: 20px;
+    padding-top: 18px;
+  }
+  .word-focus {
+    min-width: 0;
+  }
+  .typing-panel .current-word {
+    font-size: clamp(1.75rem, 7.5vw, 2rem);
+    letter-spacing: 0.035em;
+  }
+  .word-caption {
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin-bottom: 13px;
+  }
+  .word-queue {
+    padding-left: 16px;
+  }
+  .queue-label {
+    font-size: 9px;
+    margin-bottom: 10px;
+  }
+  .typing-panel .upcoming {
+    font-size: 17px;
+    gap: 18px;
+  }
+  .typing-panel .word-ready {
+    font-size: 9px;
+    letter-spacing: 0.7px;
+    padding: 6px 7px;
+    margin-left: 7px;
+  }
+  .typing-panel .typing-bottom {
+    font-size: 11px;
+  }
+  .word-progress {
+    margin-top: 17px;
+  }
+}
