@@ -59,7 +59,6 @@ export default function App() {
     ),
     [buffer, setBuffer] = useState(""),
     [wordIndex, setWordIndex] = useState(0),
-    [focused, setFocused] = useState(false),
     [clock, setClock] = useState(Date.now()),
     [comboFlash, setComboFlash] = useState("");
   const dialog = useRef<HTMLElement>(null);
@@ -211,15 +210,6 @@ export default function App() {
     state.phase === "fighting" &&
     buffer === expected &&
     (!online || status === "online");
-  const typingError =
-    buffer.length > expected.length ||
-    [...buffer].some((letter, i) => letter !== expected[i]);
-  const firstPending = [...expected].findIndex(
-    (letter, i) => buffer[i] !== letter,
-  );
-  const wordProgress =
-    ((firstPending === -1 ? expected.length : firstPending) / expected.length) *
-    100;
   useEffect(() => {
     if (state.phase === "matchEnd" && self)
       saveMatch(state, self.id, wpm(self, elapsed), accuracy(self));
@@ -507,19 +497,10 @@ export default function App() {
                 typingPrompt={
                   state.phase === "fighting" ? (
                     <div
-                      className={`typing-panel fighter-typing ${readyToStrike ? "is-ready" : ""} ${typingError ? "has-error" : ""}`}
+                      className={`fighter-typing ${readyToStrike ? "is-ready" : ""}`}
                       onClick={() => input.current?.focus()}
                     >
                       <span className="sr-only">Current word: {expected}.</span>
-                      <div className="word-caption" aria-hidden="true">
-                        {readyToStrike
-                          ? "READY TO STRIKE"
-                          : typingError
-                            ? "CORRECT THE RED LETTER"
-                            : focused
-                              ? "TYPE TO ATTACK"
-                              : "TAP TO TYPE"}
-                      </div>
                       <div className="word-track">
                         <div className="word-focus" aria-hidden="true">
                           <div
@@ -529,7 +510,7 @@ export default function App() {
                             {expected.split("").map((letter, i) => (
                               <span
                                 key={i}
-                                className={`${i < buffer.length ? (buffer[i] === letter ? "correct" : "incorrect") : ""} ${i === buffer.length ? "cursor" : ""}`}
+                                className={`${i < buffer.length ? (buffer[i] === letter ? "correct" : "incorrect") : ""}`}
                               >
                                 {letter}
                               </span>
@@ -540,9 +521,6 @@ export default function App() {
                               </span>
                             )}
                           </div>
-                          <div className="word-progress">
-                            <i style={{ width: `${wordProgress}%` }} />
-                          </div>
                         </div>
                         <input
                           ref={input}
@@ -550,8 +528,6 @@ export default function App() {
                           value={buffer}
                           onChange={handleInput}
                           onKeyDown={handleKey}
-                          onFocus={() => setFocused(true)}
-                          onBlur={() => setFocused(false)}
                           onPaste={(e) => {
                             e.preventDefault();
                             notify("No shortcuts. Type the word to attack.");
@@ -562,18 +538,6 @@ export default function App() {
                           spellCheck={false}
                           disabled={online && status !== "online"}
                         />
-                      </div>
-                      <div className="fighter-word-footer" aria-hidden="true">
-                        {readyToStrike ? (
-                          <span className="word-ready">SPACE TO STRIKE</span>
-                        ) : (
-                          <span className="fighter-next-word">
-                            NEXT <strong>{state.words[wordIndex + 1]}</strong>
-                          </span>
-                        )}
-                        <span className="fighter-streak">
-                          {self?.clean ?? 0} STREAK
-                        </span>
                       </div>
                     </div>
                   ) : null
