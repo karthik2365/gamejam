@@ -39,8 +39,8 @@ For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS ar
 - Fighters have identical combat statistics. Every original pose is used: idle, weapon strike, overhead wind-up, low sweep, aerial attack, and guard reaction.
 - Short words (3–4 letters) produce quick strikes; 5–6 letters produce thrusts; seven letters produce sweeps; eight or more produce overheads. Every third clean word overrides the normal move with a launcher; limit breaks override it with a multi-step finisher.
 - Each fighter has six named moves with weapon-specific trails and impact sounds. Maki uses blade arcs, Mikasa uses crossed slashes, Kurapika uses chain links, and Mitsuri uses ribbon trails. These visual variations keep damage rules identical.
-- The Move lab lets you preview any move or play all six in sequence without affecting health. Starting a match or switching fighters cancels old preview motions.
-- Hits trigger guard reactions; these are visual reactions, not damage-reducing blocks. Round endings show winner and knockdown poses. Typing stays available during attack and hit animations.
+- The Move lab lets you preview any attack or the new knockdown action, or play all actions in sequence without affecting health. Starting a match or switching fighters cancels old preview motions.
+- Sweeps, launchers, and finishers knock the opponent down using each fighter's supplied `knockdown.png`, followed by a low recovery and return to stance. Other hits trigger guard reactions. Simultaneous attacks can still trade, and typing immediately starts your next attack during recovery. Round endings keep the defeated fighter grounded in their knockdown pose.
 - Attacks resolved within the same 50 ms combat window can trade. Double knockouts or equal health at timeout draw the round, which is replayed.
 - Getting hit never blocks typing. The bot uses the same rules and has an adjustable target typing speed.
 

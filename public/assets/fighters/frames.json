@@ -63,6 +63,21 @@
         "originY": 1,
         "offsetY": 0
       }
+    },
+    "knockdown": {
+      "sheet": "/assets/fighters/maki-knockdown.webp",
+      "sheetWidth": 1774,
+      "sheetHeight": 887,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 1774,
+        "height": 887,
+        "originX": 0.5,
+        "originY": 0.94,
+        "offsetY": 12,
+        "scale": 0.3
+      }
     }
   },
   "mikasa": {
@@ -128,6 +143,21 @@
         "originX": 0.48903,
         "originY": 1,
         "offsetY": 0
+      }
+    },
+    "knockdown": {
+      "sheet": "/assets/fighters/mikasa-knockdown.webp",
+      "sheetWidth": 1774,
+      "sheetHeight": 887,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 1774,
+        "height": 887,
+        "originX": 0.5,
+        "originY": 0.94,
+        "offsetY": 12,
+        "scale": 0.3
       }
     }
   },
@@ -195,6 +225,21 @@
         "originY": 1,
         "offsetY": 0
       }
+    },
+    "knockdown": {
+      "sheet": "/assets/fighters/kurapika-knockdown.webp",
+      "sheetWidth": 1774,
+      "sheetHeight": 887,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 1774,
+        "height": 887,
+        "originX": 0.5,
+        "originY": 0.94,
+        "offsetY": 12,
+        "scale": 0.3
+      }
     }
   },
   "mitsuri": {
@@ -260,6 +305,21 @@
         "originX": 0.40326,
         "originY": 1,
         "offsetY": 0
+      }
+    },
+    "knockdown": {
+      "sheet": "/assets/fighters/mitsuri-knockdown.webp",
+      "sheetWidth": 1774,
+      "sheetHeight": 887,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 1774,
+        "height": 887,
+        "originX": 0.5,
+        "originY": 0.94,
+        "offsetY": 12,
+        "scale": 0.3
       }
     }
   }

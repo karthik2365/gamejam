@@ -3,6 +3,7 @@ import Arena, {
   animateAttack,
   animatePhase,
   previewAllMoves,
+  previewKnockdown,
   arenaBus,
 } from "./Arena";
 import {
@@ -50,7 +51,7 @@ export default function App() {
     [toast, setToast] = useState(""),
     [busy, setBusy] = useState(false),
     [arenaReady, setArenaReady] = useState(false),
-    [previewMove, setPreviewMove] = useState<AttackMove | null>(null),
+    [previewMove, setPreviewMove] = useState<AttackMove | "knockdown" | null>(null),
     [code, setCode] = useState(
       () => new URLSearchParams(location.search).get("room") ?? "",
     ),
@@ -131,7 +132,7 @@ export default function App() {
     };
     arenaBus.addEventListener("impact", impactSound);
     const moveStarted = (e: Event) => {
-      const detail = (e as CustomEvent<{ move: AttackMove; preview: boolean }>)
+      const detail = (e as CustomEvent<{ move: AttackMove | "knockdown"; preview: boolean }>)
         .detail;
       if (detail.preview) setPreviewMove(detail.move);
     };
@@ -694,7 +695,7 @@ export default function App() {
                       previewAllMoves();
                     }}
                   >
-                    Play all 6
+                    Play all actions
                   </button>
                 </div>
                 <div className="move-buttons">
@@ -712,6 +713,14 @@ export default function App() {
                       <span>{MOVES[move].trigger}</span>
                     </button>
                   ))}
+                  <button
+                    disabled={!arenaReady}
+                    aria-pressed={previewMove === "knockdown"}
+                    onClick={previewKnockdown}
+                  >
+                    <strong>Knockdown</strong>
+                    <span>Sweeps, launchers & finishers</span>
+                  </button>
                 </div>
               </section>
             )}

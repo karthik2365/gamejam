@@ -12,6 +12,7 @@ import {
   MOVES,
   getAttackMove,
   getMoveName,
+  getHitReaction,
   type AttackMove,
 } from "../shared/moves";
 type AttackVisual = Pick<
@@ -26,8 +27,13 @@ type Frame = {
   originX: number;
   originY: number;
   offsetY: number;
+  scale?: number;
 };
-type Atlas = Record<Fighter, { sheet: string; frames: Record<string, Frame> }>;
+type Atlas = Record<Fighter, {
+  sheet: string;
+  frames: Record<string, Frame>;
+  knockdown: { sheet: string; frame: Frame };
+}>;
 export const arenaBus = new EventTarget();
 export function animateAttack(
   side: number,
@@ -48,6 +54,9 @@ export function animatePhase(phase: Phase, winnerSide: number | null = null) {
 export function previewAllMoves() {
   arenaBus.dispatchEvent(new Event("showcase"));
 }
+export function previewKnockdown() {
+  arenaBus.dispatchEvent(new Event("knockdown-preview"));
+}
 
 class ArenaScene extends Phaser.Scene {
   fighters: Fighter[] = ["maki", "mikasa"];
@@ -63,6 +72,7 @@ class ArenaScene extends Phaser.Scene {
   private shadows: Phaser.GameObjects.Ellipse[] = [];
   private phaseVersion = 0;
   private finished = false;
+  private motionKinds = ["idle", "idle"];
   constructor() {
     super("arena");
   }
@@ -73,17 +83,22 @@ class ArenaScene extends Phaser.Scene {
       ),
     );
     this.load.json("atlas", "/assets/fighters/frames.json");
-    FIGHTERS.forEach((f) =>
-      this.load.image(f, `/assets/fighters/${f}-poses.webp`),
-    );
+    FIGHTERS.forEach((f) => {
+      this.load.image(f, `/assets/fighters/${f}-poses.webp`);
+      this.load.image(`${f}-knockdown`, `/assets/fighters/${f}-knockdown.webp`);
+    });
   }
   create() {
     this.atlas = this.cache.json.get("atlas") as Atlas;
-    for (const f of FIGHTERS)
+    for (const f of FIGHTERS) {
       for (const [name, frame] of Object.entries(this.atlas[f].frames))
         this.textures
           .get(f)
           .add(name, 0, frame.x, frame.y, frame.width, frame.height);
+      const frame = this.atlas[f].knockdown.frame;
+      this.textures.get(`${f}-knockdown`)
+        .add("knockdown", 0, frame.x, frame.y, frame.width, frame.height);
+    }
     this.drawStage();
     this.shadows = this.bases.map((x) =>
       this.add.ellipse(x, 410, 165, 22, 0x090913, 0.65),
@@ -121,6 +136,13 @@ class ArenaScene extends Phaser.Scene {
             });
         }),
       );
+      this.time.delayedCall(ATTACK_MOVES.length * 1300, () => {
+        if (version === this.phaseVersion) this.showKnockdown();
+      });
+    };
+    const onKnockdown = () => {
+      this.resetActors();
+      this.showKnockdown();
     };
     const onReset = () => this.resetActors();
     const onPhase = (e: Event) => {
@@ -150,6 +172,7 @@ class ArenaScene extends Phaser.Scene {
       ["reset", onReset],
       ["phase", onPhase],
       ["showcase", onShowcase],
+      ["knockdown-preview", onKnockdown],
     ] as const) {
       arenaBus.addEventListener(type, listener);
       this.unsubscribers.push(() =>
@@ -278,9 +301,10 @@ class ArenaScene extends Phaser.Scene {
     const a = this.actors[side];
     if (!a?.scene) return;
     const f = this.fighters[side],
-      frame = this.atlas[f].frames[name];
-    a.setTexture(f, name)
+      frame = name === "knockdown" ? this.atlas[f].knockdown.frame : this.atlas[f].frames[name];
+    a.setTexture(name === "knockdown" ? `${f}-knockdown` : f, name)
       .setOrigin(frame.originX, frame.originY)
+      .setScale(0.48 * (frame.scale ?? 1))
       .setFlipX(side === 1);
     this.poses[side] = name;
   }
@@ -312,11 +336,52 @@ class ArenaScene extends Phaser.Scene {
         .clearTint();
       this.pose(i, "idle");
       this.busy[i] = false;
+      this.motionKinds[i] = "idle";
       this.motionEnds[i] = 0;
     });
   }
   private baseline(side: number, pose: string) {
-    return 402 + this.atlas[this.fighters[side]].frames[pose].offsetY * 0.48;
+    const atlas = this.atlas[this.fighters[side]];
+    return 402 + (pose === "knockdown" ? atlas.knockdown.frame : atlas.frames[pose]).offsetY * 0.48;
+  }
+  private showKnockdown() {
+    arenaBus.dispatchEvent(new CustomEvent("move-started", {
+      detail: { side: 0, move: "knockdown", preview: true },
+    }));
+    this.knockdown(0, -1);
+  }
+  private knockdown(side: number, dir: number) {
+    const actor = this.actors[side];
+    const token = this.cancelMotion(side);
+    this.busy[side] = true;
+    this.motionKinds[side] = "knockdown";
+    this.motionEnds[side] = this.time.now + 1050;
+    this.pose(side, "guard");
+    actor.setRotation(0).setAlpha(1);
+    this.tweens.add({ targets: actor,
+      x: this.bases[side] + dir * 22, y: 380,
+      duration: 100, ease: "Quad.easeOut" });
+    this.later(side, 100, token, () => {
+      this.pose(side, "knockdown");
+      this.tweens.add({ targets: actor,
+        x: this.bases[side] + dir * 38,
+        y: this.baseline(side, "knockdown"),
+        duration: 140, ease: "Bounce.easeOut" });
+      const dust = this.add.ellipse(actor.x, 408, 145, 15, 0xd7c3b0, 0.28);
+      this.tweens.add({ targets: dust, scaleX: 1.5, alpha: 0, duration: 260,
+        onComplete: () => dust.destroy() });
+    });
+    this.later(side, 760, token, () => {
+      this.pose(side, "low");
+      actor.setY(this.baseline(side, "low"));
+      this.tweens.add({ targets: actor, x: this.bases[side], duration: 160 });
+    });
+    this.later(side, 960, token, () => {
+      this.pose(side, "idle");
+      actor.setPosition(this.bases[side], 402);
+      this.busy[side] = false;
+      this.motionKinds[side] = "idle";
+    });
   }
   attack({
     side,
@@ -342,6 +407,7 @@ class ArenaScene extends Phaser.Scene {
       );
     const definition = MOVES[move];
     this.busy[side] = true;
+    this.motionKinds[side] = "attack";
     actor.setAlpha(1).setRotation(0).setScale(0.48).clearTint();
     if (predicted) {
       this.pose(side, definition.anticipation);
@@ -362,6 +428,7 @@ class ArenaScene extends Phaser.Scene {
         this.later(side, 140, token, () => {
           this.pose(side, "idle");
           this.busy[side] = false;
+          this.motionKinds[side] = "idle";
         });
       });
       return;
@@ -397,6 +464,7 @@ class ArenaScene extends Phaser.Scene {
         if (i === definition.steps.length - 1)
           this.later(side, duration, token, () => {
             this.busy[side] = false;
+            this.motionKinds[side] = "idle";
           });
       };
       if (step.at === 0) apply();
@@ -467,9 +535,13 @@ class ArenaScene extends Phaser.Scene {
         if (target.scene) target.clearTint();
       });
       // A fighter already attacking keeps that action: simultaneous hits can trade.
-      if (!this.busy[targetSide]) {
+      const reaction = getHitReaction(move, main);
+      if (reaction === "knockdown" && this.motionKinds[targetSide] !== "attack") {
+        this.knockdown(targetSide, dir);
+      } else if (reaction && !this.busy[targetSide]) {
         const token = this.cancelMotion(targetSide);
         this.busy[targetSide] = true;
+        this.motionKinds[targetSide] = "reaction";
         this.pose(targetSide, "guard");
         this.tweens.add({
           targets: target,
@@ -482,6 +554,7 @@ class ArenaScene extends Phaser.Scene {
           target.setPosition(this.bases[targetSide], 402);
           this.pose(targetSide, "idle");
           this.busy[targetSide] = false;
+          this.motionKinds[targetSide] = "idle";
         });
       }
     }
@@ -608,13 +681,12 @@ class ArenaScene extends Phaser.Scene {
           ease: "Sine.easeInOut",
         });
       } else {
-        this.pose(side, "low");
+        this.pose(side, "knockdown");
+        actor.setRotation(0).setAlpha(1);
         this.tweens.add({
           targets: actor,
           x: this.bases[side],
-          y: 414,
-          angle: side === 0 ? -78 : 78,
-          alpha: 0.45,
+          y: this.baseline(side, "knockdown"),
           duration: 400,
           ease: "Quad.easeOut",
         });

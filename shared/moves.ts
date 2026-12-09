@@ -10,6 +10,13 @@ export const ATTACK_MOVES = [
 ] as const;
 export type AttackMove = (typeof ATTACK_MOVES)[number];
 export type Pose = "idle" | "attack" | "windup" | "low" | "special" | "guard";
+// Reactions are visual: players can continue typing and trade attacks.
+export function getHitReaction(move: AttackMove, main: boolean) {
+  if (!main) return null;
+  return move === "sweep" || move === "launcher" || move === "finisher"
+    ? "knockdown"
+    : "guard";
+}
 export type MotionStep = {
   at: number;
   pose: Pose;

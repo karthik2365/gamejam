@@ -6,8 +6,36 @@ import {
   MOVES,
   getAttackMove,
   getMoveName,
+  getHitReaction,
 } from "../shared/moves";
 import { FIGHTERS } from "../shared/game";
+
+test("heavy main impacts knock down; finisher echoes cannot cancel recovery", () => {
+  for (const move of ["sweep", "launcher", "finisher"] as const)
+    assert.equal(getHitReaction(move, true), "knockdown");
+  for (const move of ["jab", "thrust", "overhead"] as const)
+    assert.equal(getHitReaction(move, true), "guard");
+  for (const move of ATTACK_MOVES)
+    assert.equal(getHitReaction(move, false), null);
+});
+
+test("each fighter has its own transparent knockdown texture with valid sizing", async () => {
+  const atlas = JSON.parse(await readFile(new URL(
+    "../public/assets/fighters/frames.json", import.meta.url), "utf8"));
+  for (const fighter of FIGHTERS) {
+    const { sheet, sheetWidth, sheetHeight, frame } = atlas[fighter].knockdown;
+    assert.ok(frame.width > 0 && frame.height > 0);
+    assert.ok(frame.x + frame.width <= sheetWidth);
+    assert.ok(frame.y + frame.height <= sheetHeight);
+    assert.ok(frame.scale > 0 && frame.scale < 1);
+    assert.ok(frame.originY > 0 && frame.originY <= 1);
+    const file = await readFile(new URL(`../public${sheet}`, import.meta.url));
+    assert.equal(file.toString("ascii", 8, 12), "WEBP");
+    // Lossless WebP retains the alpha channel from the supplied PNG.
+    assert.equal(file.toString("ascii", 12, 16), "VP8L");
+    assert.ok(file[24] & 0x10, `${fighter} alpha`);
+  }
+});
 
 test("word length, clean launchers and limit breaks select distinct moves", () => {
   assert.equal(getAttackMove(4, 1, false), "jab");
