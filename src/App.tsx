@@ -14,6 +14,7 @@ import {
   type AttackMove,
 } from "../shared/moves";
 import { BattleClient } from "./client";
+import VersusIntro from "./VersusIntro";
 import {
   FIGHTERS,
   fighterName,
@@ -76,6 +77,9 @@ export default function App() {
     reconnecting = useRef(false),
     toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   soundRef.current = sound;
+  useEffect(() => {
+    void document.fonts.load('16px "Press Start 2P"').catch(() => {});
+  }, []);
   function notify(message: string) {
     setToast(message);
     clearTimeout(toastTimer.current);
@@ -210,6 +214,19 @@ export default function App() {
       state.phase === "waiting"
         ? 60
         : Math.min(60, Math.max(0, Math.ceil((state.endsAt - clock) / 1000)));
+  const showVersus = state.phase === "countdown" && state.round === 1;
+  const introCountdown = Math.max(
+    1,
+    Math.min(3, Math.ceil((state.startsAt - clock) / 1000)),
+  );
+  useEffect(() => {
+    if (!showVersus) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [showVersus]);
   const readyToStrike =
     state.phase === "fighting" &&
     buffer === expected &&
@@ -363,661 +380,688 @@ export default function App() {
     [modal, state.id, state.phase],
   );
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="/" aria-label="Keyclash home">
-          <span className="brand-mark">
-            K<span>╱</span>
-          </span>
-          KEYCLASH<span className="brand-label">TYPE TO FIGHT</span>
-        </a>
-        <nav>
-          <button onClick={() => setModal("rules")}>
-            How to play <span className="keycap">?</span>
-          </button>
-          <button onClick={() => setModal("history")}>Battle log</button>
-          <button
-            className="sound-button"
-            aria-label={sound ? "Mute sound" : "Enable sound"}
-            onClick={() => setSound(!sound)}
-          >
-            {sound ? "♫" : "♪"}
-            <span>{sound ? "ON" : "OFF"}</span>
-          </button>
-          <button
-            className="profile-button"
-            onClick={() => setModal("profile")}
-          >
-            <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
-            <span>{name}</span>
-          </button>
-        </nav>
-      </header>
-      <main>
-        <div className="page-heading">
-          <div>
-            <div className="eyebrow">
-              <span className="tiny-cross">✦</span> THE KEYBOARD IS YOUR WEAPON
+    <>
+      <div
+        className="app-shell"
+        inert={showVersus}
+        aria-hidden={showVersus ? true : undefined}
+      >
+        <header className="topbar">
+          <a className="brand" href="/" aria-label="Keyclash home">
+            <span className="brand-mark">
+              K<span>╱</span>
+            </span>
+            KEYCLASH<span className="brand-label">TYPE TO FIGHT</span>
+          </a>
+          <nav>
+            <button onClick={() => setModal("rules")}>
+              How to play <span className="keycap">?</span>
+            </button>
+            <button onClick={() => setModal("history")}>Battle log</button>
+            <button
+              className="sound-button"
+              aria-label={sound ? "Mute sound" : "Enable sound"}
+              onClick={() => setSound(!sound)}
+            >
+              {sound ? "♫" : "♪"}
+              <span>{sound ? "ON" : "OFF"}</span>
+            </button>
+            <button
+              className="profile-button"
+              onClick={() => setModal("profile")}
+            >
+              <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
+              <span>{name}</span>
+            </button>
+          </nav>
+        </header>
+        <main>
+          <div className="page-heading">
+            <div>
+              <div className="eyebrow">
+                <span className="tiny-cross">✦</span> THE KEYBOARD IS YOUR
+                WEAPON
+              </div>
+              <h1>
+                TYPE. STRIKE. <span>REPEAT.</span>
+              </h1>
             </div>
-            <h1>
-              TYPE. STRIKE. <span>REPEAT.</span>
-            </h1>
+            <div className="heading-note">
+              Fast fingers. Clean combos.
+              <br />
+              One opponent. No excuses.
+            </div>
           </div>
-          <div className="heading-note">
-            Fast fingers. Clean combos.
-            <br />
-            One opponent. No excuses.
-          </div>
-        </div>
-        <div className="game-layout">
-          <section className="battle-column" aria-label="Battle arena">
-            <div className="arena-toolbar">
-              <div className="arena-tabs" role="tablist" aria-label="Game mode">
-                <button
-                  role="tab"
-                  aria-selected={mode === "practice"}
-                  className={mode === "practice" ? "selected" : ""}
-                  disabled={active || online}
-                  onClick={() => setMode("practice")}
+          <div className="game-layout">
+            <section className="battle-column" aria-label="Battle arena">
+              <div className="arena-toolbar">
+                <div
+                  className="arena-tabs"
+                  role="tablist"
+                  aria-label="Game mode"
                 >
-                  ◈ Practice
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={mode === "friends"}
-                  className={mode === "friends" ? "selected" : ""}
-                  disabled={active || online}
-                  onClick={() => setMode("friends")}
+                  <button
+                    role="tab"
+                    aria-selected={mode === "practice"}
+                    className={mode === "practice" ? "selected" : ""}
+                    disabled={active || online}
+                    onClick={() => setMode("practice")}
+                  >
+                    ◈ Practice
+                  </button>
+                  <button
+                    role="tab"
+                    aria-selected={mode === "friends"}
+                    className={mode === "friends" ? "selected" : ""}
+                    disabled={active || online}
+                    onClick={() => setMode("friends")}
+                  >
+                    ⚔ Challenge a friend
+                  </button>
+                </div>
+                <div
+                  className={`connection ${status === "offline" ? "bad" : ""}`}
                 >
-                  ⚔ Challenge a friend
-                </button>
+                  <span />
+                  {online
+                    ? status === "online"
+                      ? `${game.ping} MS · ONLINE`
+                      : status.toUpperCase()
+                    : "LOCAL PRACTICE"}
+                </div>
               </div>
               <div
-                className={`connection ${status === "offline" ? "bad" : ""}`}
+                className="arena-shell"
+                onClick={() => input.current?.focus()}
               >
-                <span />
-                {online
-                  ? status === "online"
-                    ? `${game.ping} MS · ONLINE`
-                    : status.toUpperCase()
-                  : "LOCAL PRACTICE"}
-              </div>
-            </div>
-            <div className="arena-shell" onClick={() => input.current?.focus()}>
-              <div className="arena-hud">
-                <div className="player-hud">
-                  <div className="player-name">
-                    <span className="player-number">P1</span>
-                    <strong>{self?.name ?? name}</strong>
-                    <span className="round-dots">
-                      {[0, 1].map((i) => (
-                        <i
-                          key={i}
-                          className={i < (self?.wins ?? 0) ? "won" : ""}
-                        />
-                      ))}
-                    </span>
-                  </div>
-                  <div className="health-track">
-                    <div style={{ width: `${self?.hp ?? 100}%` }} />
-                  </div>
-                  <div className="hud-bottom">
-                    <span>{fighterName(self?.fighter ?? fighter)}</span>
-                    <span>{self?.hp ?? 100} HP</span>
-                  </div>
-                </div>
-                <div className="timer">
-                  <strong>{remaining.toString().padStart(2, "0")}</strong>
-                  <span>ROUND {state.round || 1}</span>
-                </div>
-                <div className="player-hud opponent">
-                  <div className="player-name">
-                    <span className="round-dots">
-                      {[0, 1].map((i) => (
-                        <i
-                          key={i}
-                          className={i < (opponent?.wins ?? 0) ? "won" : ""}
-                        />
-                      ))}
-                    </span>
-                    <strong>{opponent?.name ?? "Waiting for player"}</strong>
-                    <span className="player-number">
-                      {online ? "P2" : "CPU"}
-                    </span>
-                  </div>
-                  <div className="health-track">
-                    <div style={{ width: `${opponent?.hp ?? 100}%` }} />
-                  </div>
-                  <div className="hud-bottom">
-                    <span>{opponent?.hp ?? 100} HP</span>
-                    <span>{fighterName(opponent?.fighter ?? "mikasa")}</span>
-                  </div>
-                </div>
-              </div>
-              <Arena
-                left={self?.fighter ?? fighter}
-                right={opponent?.fighter ?? "mikasa"}
-                onReady={setArenaReady}
-                typingPrompt={
-                  state.phase === "fighting" ? (
-                    <div
-                      className={`fighter-typing ${readyToStrike ? "is-ready" : ""}`}
-                      onClick={() => input.current?.focus()}
-                    >
-                      <span className="sr-only">Current word: {expected}.</span>
-                      <div className="word-track">
-                        <div className="word-focus" aria-hidden="true">
-                          <div
-                            className="current-word"
-                            key={`${state.id}:${state.round}:${wordIndex}`}
-                          >
-                            {expected.split("").map((letter, i) => (
-                              <span
-                                key={i}
-                                className={`${i < buffer.length ? (buffer[i] === letter ? "correct" : "incorrect") : ""}`}
-                              >
-                                {letter}
-                              </span>
-                            ))}
-                            {buffer.slice(expected.length) && (
-                              <span className="incorrect">
-                                {buffer.slice(expected.length)}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <input
-                          ref={input}
-                          className="typing-capture"
-                          value={buffer}
-                          onChange={handleInput}
-                          onKeyDown={handleKey}
-                          onPaste={(e) => {
-                            e.preventDefault();
-                            notify("No shortcuts. Type the word to attack.");
-                          }}
-                          aria-label="Type the highlighted word"
-                          autoComplete="off"
-                          autoCapitalize="off"
-                          spellCheck={false}
-                          disabled={online && status !== "online"}
-                        />
-                      </div>
+                <div className="arena-hud">
+                  <div className="player-hud">
+                    <div className="player-name">
+                      <span className="player-number">P1</span>
+                      <strong>{self?.name ?? name}</strong>
+                      <span className="round-dots">
+                        {[0, 1].map((i) => (
+                          <i
+                            key={i}
+                            className={i < (self?.wins ?? 0) ? "won" : ""}
+                          />
+                        ))}
+                      </span>
                     </div>
-                  ) : null
-                }
-              />
-              {title && !(state.phase === "waiting" && previewMove) && (
-                <div
-                  className={`arena-message ${state.phase === "countdown" ? "counting" : ""} ${["roundEnd", "matchEnd"].includes(state.phase) ? "result" : ""}`}
-                >
-                  <div className="message-kicker">
-                    {state.phase === "waiting"
-                      ? "WELCOME TO THE ARENA"
-                      : state.phase === "countdown"
-                        ? "GET READY"
-                        : state.reason.toUpperCase()}
+                    <div className="health-track">
+                      <div style={{ width: `${self?.hp ?? 100}%` }} />
+                    </div>
+                    <div className="hud-bottom">
+                      <span>{fighterName(self?.fighter ?? fighter)}</span>
+                      <span>{self?.hp ?? 100} HP</span>
+                    </div>
                   </div>
-                  <strong>{title}</strong>
-                  <span>
-                    {state.phase === "waiting"
-                      ? online
-                        ? "Both players must be ready to begin."
-                        : "Pick your fighter. Your first battle starts below."
-                      : state.phase === "countdown"
-                        ? "FINGERS ON THE KEYS"
-                        : state.phase === "roundEnd"
-                          ? "Next round starts shortly."
-                          : `${self?.wins ?? 0} — ${opponent?.wins ?? 0} · BEST OF THREE`}
-                  </span>
-                  {state.phase === "matchEnd" && (
-                    <button
-                      className="primary small"
-                      disabled={online && !opponent?.connected}
-                      onClick={() => {
-                        if (online) {
-                          game.rematch();
-                          notify("Rematch requested.");
-                        } else game.rematch();
-                      }}
-                    >
-                      Rematch
-                    </button>
-                  )}
-                </div>
-              )}
-              {comboFlash && (
-                <div className="combo-popup">
-                  {comboFlash}
-                  <span>KEEP THE PRESSURE ON</span>
-                </div>
-              )}
-              {online && status !== "online" && (
-                <div className="disconnect-banner">
-                  {status === "reconnecting"
-                    ? "Connection lost. Reconnecting…"
-                    : "You’re disconnected. Leave the arena to start again."}
-                </div>
-              )}
-            </div>
-            <div className="stats-strip">
-              <div>
-                <span>TYPING SPEED</span>
-                <strong>
-                  {speed}
-                  <small> WPM</small>
-                </strong>
-              </div>
-              <div>
-                <span>ACCURACY</span>
-                <strong>
-                  {acc}
-                  <small>%</small>
-                </strong>
-              </div>
-              <div>
-                <span>WORDS LANDED</span>
-                <strong>{self?.words ?? 0}</strong>
-              </div>
-              <div className="limit-stat">
-                <span>
-                  LIMIT BREAK <small>{self?.meter ?? 0}/40</small>
-                </span>
-                <div className="limit-track">
-                  <i style={{ width: `${((self?.meter ?? 0) / 40) * 100}%` }} />
-                </div>
-                <small>40 letters. One devastating hit.</small>
-              </div>
-            </div>
-            {state.phase === "waiting" && !online && mode === "practice" && (
-              <section className="move-lab" aria-label="Move lab">
-                <div className="move-lab-heading">
-                  <div>
-                    <strong>Move lab</strong>
-                    <span>Preview animations before you fight.</span>
+                  <div className="timer">
+                    <strong>{remaining.toString().padStart(2, "0")}</strong>
+                    <span>ROUND {state.round || 1}</span>
                   </div>
-                  <button
-                    disabled={!arenaReady}
-                    onClick={() => {
-                      setPreviewMove(null);
-                      previewAllMoves();
-                    }}
+                  <div className="player-hud opponent">
+                    <div className="player-name">
+                      <span className="round-dots">
+                        {[0, 1].map((i) => (
+                          <i
+                            key={i}
+                            className={i < (opponent?.wins ?? 0) ? "won" : ""}
+                          />
+                        ))}
+                      </span>
+                      <strong>{opponent?.name ?? "Waiting for player"}</strong>
+                      <span className="player-number">
+                        {online ? "P2" : "CPU"}
+                      </span>
+                    </div>
+                    <div className="health-track">
+                      <div style={{ width: `${opponent?.hp ?? 100}%` }} />
+                    </div>
+                    <div className="hud-bottom">
+                      <span>{opponent?.hp ?? 100} HP</span>
+                      <span>{fighterName(opponent?.fighter ?? "mikasa")}</span>
+                    </div>
+                  </div>
+                </div>
+                <Arena
+                  left={self?.fighter ?? fighter}
+                  right={opponent?.fighter ?? "mikasa"}
+                  onReady={setArenaReady}
+                  typingPrompt={
+                    state.phase === "fighting" ? (
+                      <div
+                        className={`fighter-typing ${readyToStrike ? "is-ready" : ""}`}
+                        onClick={() => input.current?.focus()}
+                      >
+                        <span className="sr-only">
+                          Current word: {expected}.
+                        </span>
+                        <div className="word-track">
+                          <div className="word-focus" aria-hidden="true">
+                            <div
+                              className="current-word"
+                              key={`${state.id}:${state.round}:${wordIndex}`}
+                            >
+                              {expected.split("").map((letter, i) => (
+                                <span
+                                  key={i}
+                                  className={`${i < buffer.length ? (buffer[i] === letter ? "correct" : "incorrect") : ""}`}
+                                >
+                                  {letter}
+                                </span>
+                              ))}
+                              {buffer.slice(expected.length) && (
+                                <span className="incorrect">
+                                  {buffer.slice(expected.length)}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <input
+                            ref={input}
+                            className="typing-capture"
+                            value={buffer}
+                            onChange={handleInput}
+                            onKeyDown={handleKey}
+                            onPaste={(e) => {
+                              e.preventDefault();
+                              notify("No shortcuts. Type the word to attack.");
+                            }}
+                            aria-label="Type the highlighted word"
+                            autoComplete="off"
+                            autoCapitalize="off"
+                            spellCheck={false}
+                            disabled={online && status !== "online"}
+                          />
+                        </div>
+                      </div>
+                    ) : null
+                  }
+                />
+                {title && !(state.phase === "waiting" && previewMove) && (
+                  <div
+                    className={`arena-message ${state.phase === "countdown" ? "counting" : ""} ${["roundEnd", "matchEnd"].includes(state.phase) ? "result" : ""}`}
                   >
-                    Play all actions
-                  </button>
-                </div>
-                <div className="move-buttons">
-                  {ATTACK_MOVES.map((move) => (
-                    <button
-                      key={move}
-                      disabled={!arenaReady}
-                      aria-pressed={previewMove === move}
-                      onClick={() => {
-                        setPreviewMove(move);
-                        animateAttack(0, { move }, false, true);
-                      }}
-                    >
-                      <strong>{getMoveName(chosen, move)}</strong>
-                      <span>{MOVES[move].trigger}</span>
-                    </button>
-                  ))}
-                  <button
-                    disabled={!arenaReady}
-                    aria-pressed={previewMove === "knockdown"}
-                    onClick={previewKnockdown}
-                  >
-                    <strong>Knockdown</strong>
-                    <span>Sweeps, launchers & finishers</span>
-                  </button>
-                </div>
-              </section>
-            )}
-          </section>
-          <aside className="setup-panel">
-            <div className="panel-heading">
-              <span className="eyebrow">BUILD YOUR CHALLENGE</span>
-              <span className="outline-icon">✧</span>
-            </div>
-            <h2>
-              Choose your fighter<span>.</span>
-            </h2>
-            <p>
-              Different energy. Same rules.
-              <br />
-              Your typing makes the difference.
-            </p>
-            <div className="fighter-grid">
-              {FIGHTERS.map((f) => (
-                <button
-                  key={f}
-                  disabled={active || online}
-                  className={`fighter-card ${chosen === f ? "active" : ""}`}
-                  onClick={() => setFighter(f)}
-                  aria-label={`Select ${fighterName(f)}`}
-                  aria-pressed={chosen === f}
-                >
-                  <img
-                    src={`/assets/fighters/${f}-portrait.webp`}
-                    alt=""
-                    decoding="async"
-                  />
-                  <span>{fighterName(f)}</span>
-                  {chosen === f && <i>✓</i>}
-                </button>
-              ))}
-            </div>
-            <div className="fighter-tag">
-              <span>SELECTED / {fighterName(chosen).toUpperCase()}</span>
-              <strong>{TAGS[chosen]}</strong>
-            </div>
-            <div className="setup-divider" />
-            {mode === "practice" ? (
-              <>
-                <div className="mode-description">
-                  <span className="section-icon">◈</span>
-                  <div>
-                    <h3>Sharpen your skills</h3>
-                    <p>A worthy rival. Your own pace.</p>
+                    <div className="message-kicker">
+                      {state.phase === "waiting"
+                        ? "WELCOME TO THE ARENA"
+                        : state.phase === "countdown"
+                          ? "GET READY"
+                          : state.reason.toUpperCase()}
+                    </div>
+                    <strong>{title}</strong>
+                    <span>
+                      {state.phase === "waiting"
+                        ? online
+                          ? "Both players must be ready to begin."
+                          : "Pick your fighter. Your first battle starts below."
+                        : state.phase === "countdown"
+                          ? "FINGERS ON THE KEYS"
+                          : state.phase === "roundEnd"
+                            ? "Next round starts shortly."
+                            : `${self?.wins ?? 0} — ${opponent?.wins ?? 0} · BEST OF THREE`}
+                    </span>
+                    {state.phase === "matchEnd" && (
+                      <button
+                        className="primary small"
+                        disabled={online && !opponent?.connected}
+                        onClick={() => {
+                          if (online) {
+                            game.rematch();
+                            notify("Rematch requested.");
+                          } else game.rematch();
+                        }}
+                      >
+                        Rematch
+                      </button>
+                    )}
                   </div>
-                </div>
-                <div className="difficulty-label">
-                  <label htmlFor="bot-speed">CPU typing speed</label>
+                )}
+                {comboFlash && (
+                  <div className="combo-popup">
+                    {comboFlash}
+                    <span>KEEP THE PRESSURE ON</span>
+                  </div>
+                )}
+                {online && status !== "online" && (
+                  <div className="disconnect-banner">
+                    {status === "reconnecting"
+                      ? "Connection lost. Reconnecting…"
+                      : "You’re disconnected. Leave the arena to start again."}
+                  </div>
+                )}
+              </div>
+              <div className="stats-strip">
+                <div>
+                  <span>TYPING SPEED</span>
                   <strong>
-                    {botSpeed} <small>WPM</small>
+                    {speed}
+                    <small> WPM</small>
                   </strong>
                 </div>
-                <input
-                  id="bot-speed"
-                  className="range"
-                  type="range"
-                  min="15"
-                  max="100"
-                  step="5"
-                  value={botSpeed}
-                  disabled={active}
-                  onChange={(e) => setBotSpeed(Number(e.target.value))}
-                />
-                <div className="range-labels">
-                  <span>WARM UP</span>
-                  <span>NO MERCY</span>
+                <div>
+                  <span>ACCURACY</span>
+                  <strong>
+                    {acc}
+                    <small>%</small>
+                  </strong>
                 </div>
-                <button
-                  className="primary"
-                  disabled={busy || active || !arenaReady}
-                  onClick={start}
-                >
-                  {!arenaReady
-                    ? "Loading fighters…"
-                    : busy
-                      ? "Preparing arena…"
-                      : state.phase === "matchEnd"
-                        ? "New practice match"
-                        : "Start battle"}{" "}
-                  <span>↵</span>
-                </button>
-              </>
-            ) : online ? (
-              <div className="room-panel">
-                <div className="eyebrow">PRIVATE ARENA</div>
-                <button
-                  className="room-code"
-                  onClick={copyInvite}
-                  title="Copy invitation"
-                >
-                  {game.room?.roomId}
-                  <span>COPY INVITE ⧉</span>
-                </button>
-                <p>
-                  {opponent
-                    ? "Your rival has arrived."
-                    : "Send the invite to a friend."}
-                </p>
-                <div className="ready-list">
-                  {state.players.map((p) => (
-                    <div key={p.id}>
-                      <span>{p.name}</span>
-                      <strong>
-                        {!p.connected
-                          ? "OFFLINE"
-                          : p.ready
-                            ? "READY"
-                            : "WAITING"}
-                      </strong>
+                <div>
+                  <span>WORDS LANDED</span>
+                  <strong>{self?.words ?? 0}</strong>
+                </div>
+                <div className="limit-stat">
+                  <span>
+                    LIMIT BREAK <small>{self?.meter ?? 0}/40</small>
+                  </span>
+                  <div className="limit-track">
+                    <i
+                      style={{ width: `${((self?.meter ?? 0) / 40) * 100}%` }}
+                    />
+                  </div>
+                  <small>40 letters. One devastating hit.</small>
+                </div>
+              </div>
+              {state.phase === "waiting" && !online && mode === "practice" && (
+                <section className="move-lab" aria-label="Move lab">
+                  <div className="move-lab-heading">
+                    <div>
+                      <strong>Move lab</strong>
+                      <span>Preview animations before you fight.</span>
                     </div>
-                  ))}
-                </div>
-                {state.phase === "waiting" && (
+                    <button
+                      disabled={!arenaReady}
+                      onClick={() => {
+                        setPreviewMove(null);
+                        previewAllMoves();
+                      }}
+                    >
+                      Play all actions
+                    </button>
+                  </div>
+                  <div className="move-buttons">
+                    {ATTACK_MOVES.map((move) => (
+                      <button
+                        key={move}
+                        disabled={!arenaReady}
+                        aria-pressed={previewMove === move}
+                        onClick={() => {
+                          setPreviewMove(move);
+                          animateAttack(0, { move }, false, true);
+                        }}
+                      >
+                        <strong>{getMoveName(chosen, move)}</strong>
+                        <span>{MOVES[move].trigger}</span>
+                      </button>
+                    ))}
+                    <button
+                      disabled={!arenaReady}
+                      aria-pressed={previewMove === "knockdown"}
+                      onClick={previewKnockdown}
+                    >
+                      <strong>Knockdown</strong>
+                      <span>Sweeps, launchers & finishers</span>
+                    </button>
+                  </div>
+                </section>
+              )}
+            </section>
+            <aside className="setup-panel">
+              <div className="panel-heading">
+                <span className="eyebrow">BUILD YOUR CHALLENGE</span>
+                <span className="outline-icon">✧</span>
+              </div>
+              <h2>
+                Choose your fighter<span>.</span>
+              </h2>
+              <p>
+                Different energy. Same rules.
+                <br />
+                Your typing makes the difference.
+              </p>
+              <div className="fighter-grid">
+                {FIGHTERS.map((f) => (
+                  <button
+                    key={f}
+                    disabled={active || online}
+                    className={`fighter-card ${chosen === f ? "active" : ""}`}
+                    onClick={() => setFighter(f)}
+                    aria-label={`Select ${fighterName(f)}`}
+                    aria-pressed={chosen === f}
+                  >
+                    <img
+                      src={`/assets/fighters/${f}-portrait.webp`}
+                      alt=""
+                      decoding="async"
+                    />
+                    <span>{fighterName(f)}</span>
+                    {chosen === f && <i>✓</i>}
+                  </button>
+                ))}
+              </div>
+              <div className="fighter-tag">
+                <span>SELECTED / {fighterName(chosen).toUpperCase()}</span>
+                <strong>{TAGS[chosen]}</strong>
+              </div>
+              <div className="setup-divider" />
+              {mode === "practice" ? (
+                <>
+                  <div className="mode-description">
+                    <span className="section-icon">◈</span>
+                    <div>
+                      <h3>Sharpen your skills</h3>
+                      <p>A worthy rival. Your own pace.</p>
+                    </div>
+                  </div>
+                  <div className="difficulty-label">
+                    <label htmlFor="bot-speed">CPU typing speed</label>
+                    <strong>
+                      {botSpeed} <small>WPM</small>
+                    </strong>
+                  </div>
+                  <input
+                    id="bot-speed"
+                    className="range"
+                    type="range"
+                    min="15"
+                    max="100"
+                    step="5"
+                    value={botSpeed}
+                    disabled={active}
+                    onChange={(e) => setBotSpeed(Number(e.target.value))}
+                  />
+                  <div className="range-labels">
+                    <span>WARM UP</span>
+                    <span>NO MERCY</span>
+                  </div>
                   <button
                     className="primary"
-                    disabled={self?.ready || !arenaReady}
-                    onClick={() => game.ready()}
+                    disabled={busy || active || !arenaReady}
+                    onClick={start}
                   >
                     {!arenaReady
                       ? "Loading fighters…"
-                      : self?.ready
-                        ? "Waiting for opponent…"
-                        : "Ready to fight"}
+                      : busy
+                        ? "Preparing arena…"
+                        : state.phase === "matchEnd"
+                          ? "New practice match"
+                          : "Start battle"}{" "}
+                    <span>↵</span>
                   </button>
-                )}
-              </div>
-            ) : (
-              <>
-                <div className="mode-description">
-                  <span className="section-icon">⚔</span>
-                  <div>
-                    <h3>Settle it with words</h3>
-                    <p>A private arena for you and a friend.</p>
-                  </div>
-                </div>
-                <button
-                  className="primary"
-                  onClick={() => connect(true)}
-                  disabled={busy}
-                >
-                  {busy ? "Connecting…" : "Create a room"}
-                  <span>＋</span>
-                </button>
-                <div className="or-divider">
-                  <span />
-                  OR JOIN A CHALLENGE
-                  <span />
-                </div>
-                <div className="join-row">
-                  <input
-                    aria-label="Room code"
-                    placeholder="ROOM CODE"
-                    value={code}
-                    maxLength={12}
-                    onChange={(e) => setCode(e.target.value.toUpperCase())}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && code) void connect(false);
-                    }}
-                  />
+                </>
+              ) : online ? (
+                <div className="room-panel">
+                  <div className="eyebrow">PRIVATE ARENA</div>
                   <button
-                    disabled={busy || !code.trim()}
-                    onClick={() => connect(false)}
+                    className="room-code"
+                    onClick={copyInvite}
+                    title="Copy invitation"
                   >
-                    Join
+                    {game.room?.roomId}
+                    <span>COPY INVITE ⧉</span>
                   </button>
-                </div>
-              </>
-            )}
-            {(active || online || state.phase === "matchEnd") && (
-              <button className="leave-button" onClick={leave}>
-                Leave arena
-              </button>
-            )}
-            <div className="setup-footnote">
-              <span>⌁</span>{" "}
-              {online
-                ? "Server-confirmed hits. Instant typing."
-                : "No signup. No waiting. Just you and the keys."}
-            </div>
-          </aside>
-        </div>
-        <div className="bottom-strip">
-          <span>
-            <i /> BUILT FOR FAST FINGERS
-          </span>
-          <span>
-            TYPE CLEAN <b>✦</b> BUILD COMBOS <b>✦</b> CLAIM THE ROUND
-          </span>
-          <span>BEST OF 3 · 60 SECOND ROUNDS</span>
-        </div>
-      </main>
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-          <button
-            aria-label="Dismiss notification"
-            onClick={() => setToast("")}
-          >
-            ×
-          </button>
-        </div>
-      )}
-      {modal && (
-        <div className="modal-backdrop" onClick={() => setModal(null)}>
-          <section
-            ref={dialog}
-            className="modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              modal === "rules"
-                ? "How to play"
-                : modal === "history"
-                  ? "Battle log"
-                  : "Player profile"
-            }
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              className="modal-close"
-              aria-label="Close dialog"
-              onClick={() => setModal(null)}
-            >
-              ×
-            </button>
-            {modal === "rules" ? (
-              <>
-                <div className="eyebrow">THE RULES OF ENGAGEMENT</div>
-                <h2>Your words land punches.</h2>
-                <div className="rule">
-                  <b>01</b>
-                  <div>
-                    <h3>Type. Then strike.</h3>
-                    <p>
-                      Type the highlighted word and press Space. Each letter
-                      deals one damage. Longer words mean stronger hits.
-                    </p>
-                  </div>
-                </div>
-                <div className="rule">
-                  <b>02</b>
-                  <div>
-                    <h3>Stay clean. Build pressure.</h3>
-                    <p>
-                      Three clean words unlock +1 damage per word and an aerial
-                      launcher. Mistakes break your streak. Backspace to correct
-                      them; getting hit never blocks typing.
-                    </p>
-                  </div>
-                </div>
-                <div className="rule">
-                  <b>03</b>
-                  <div>
-                    <h3>Break the limit.</h3>
-                    <p>
-                      Every 40 completed letters adds six bonus damage to your
-                      next hit. Win two rounds to take the match. Equal health
-                      or double knockouts draw the round.
-                    </p>
-                  </div>
-                </div>
-                <p className="muted">
-                  Practice is local. Friend battles use the arena server. Your
-                  profile and battle log stay on this device.
-                </p>
-                <button className="primary" onClick={() => setModal(null)}>
-                  Got it. Let’s fight.
-                </button>
-              </>
-            ) : modal === "profile" ? (
-              <>
-                <div className="eyebrow">YOUR CORNER OF THE ARENA</div>
-                <h2>Make a name for yourself.</h2>
-                <label className="profile-label" htmlFor="player-name">
-                  Fighter name
-                </label>
-                <input
-                  id="player-name"
-                  className="text-input"
-                  maxLength={18}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Challenger"
-                />
-                <p className="muted">
-                  Saved on this device. Changes apply to your next match.
-                </p>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    if (!name.trim()) setName("Challenger");
-                    setModal(null);
-                  }}
-                >
-                  Save profile
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="eyebrow">EVERY FIGHT TELLS A STORY</div>
-                <h2>
-                  Your battle log<span>.</span>
-                </h2>
-                {history.length ? (
-                  <div className="history-list">
-                    {history.map((m) => (
-                      <div className="history-row" key={m.id}>
-                        <strong className={m.won ? "win" : "loss"}>
-                          {m.won ? "WIN" : "LOSS"}
+                  <p>
+                    {opponent
+                      ? "Your rival has arrived."
+                      : "Send the invite to a friend."}
+                  </p>
+                  <div className="ready-list">
+                    {state.players.map((p) => (
+                      <div key={p.id}>
+                        <span>{p.name}</span>
+                        <strong>
+                          {!p.connected
+                            ? "OFFLINE"
+                            : p.ready
+                              ? "READY"
+                              : "WAITING"}
                         </strong>
-                        <div>
-                          <b>vs {m.opponent}</b>
-                          <span>
-                            {new Date(m.date).toLocaleDateString()} ·{" "}
-                            {m.mode === "practice"
-                              ? "Practice"
-                              : "Friend battle"}
-                          </span>
-                        </div>
-                        <span>{m.score}</span>
-                        <span>
-                          {m.wpm ?? 0} WPM
-                          <br />
-                          {m.accuracy}% ACC
-                        </span>
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <div className="empty-log">
-                    <span>⚔</span>
-                    <h3>A clean slate.</h3>
-                    <p>Finish your first match to start your story.</p>
+                  {state.phase === "waiting" && (
+                    <button
+                      className="primary"
+                      disabled={self?.ready || !arenaReady}
+                      onClick={() => game.ready()}
+                    >
+                      {!arenaReady
+                        ? "Loading fighters…"
+                        : self?.ready
+                          ? "Waiting for opponent…"
+                          : "Ready to fight"}
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div className="mode-description">
+                    <span className="section-icon">⚔</span>
+                    <div>
+                      <h3>Settle it with words</h3>
+                      <p>A private arena for you and a friend.</p>
+                    </div>
                   </div>
-                )}
-                <p className="muted">
-                  Stored locally on this browser. No account or database
-                  required.
-                </p>
-              </>
-            )}
-          </section>
-        </div>
+                  <button
+                    className="primary"
+                    onClick={() => connect(true)}
+                    disabled={busy}
+                  >
+                    {busy ? "Connecting…" : "Create a room"}
+                    <span>＋</span>
+                  </button>
+                  <div className="or-divider">
+                    <span />
+                    OR JOIN A CHALLENGE
+                    <span />
+                  </div>
+                  <div className="join-row">
+                    <input
+                      aria-label="Room code"
+                      placeholder="ROOM CODE"
+                      value={code}
+                      maxLength={12}
+                      onChange={(e) => setCode(e.target.value.toUpperCase())}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && code) void connect(false);
+                      }}
+                    />
+                    <button
+                      disabled={busy || !code.trim()}
+                      onClick={() => connect(false)}
+                    >
+                      Join
+                    </button>
+                  </div>
+                </>
+              )}
+              {(active || online || state.phase === "matchEnd") && (
+                <button className="leave-button" onClick={leave}>
+                  Leave arena
+                </button>
+              )}
+              <div className="setup-footnote">
+                <span>⌁</span>{" "}
+                {online
+                  ? "Server-confirmed hits. Instant typing."
+                  : "No signup. No waiting. Just you and the keys."}
+              </div>
+            </aside>
+          </div>
+          <div className="bottom-strip">
+            <span>
+              <i /> BUILT FOR FAST FINGERS
+            </span>
+            <span>
+              TYPE CLEAN <b>✦</b> BUILD COMBOS <b>✦</b> CLAIM THE ROUND
+            </span>
+            <span>BEST OF 3 · 60 SECOND ROUNDS</span>
+          </div>
+        </main>
+        {toast && (
+          <div className="toast" role="status">
+            {toast}
+            <button
+              aria-label="Dismiss notification"
+              onClick={() => setToast("")}
+            >
+              ×
+            </button>
+          </div>
+        )}
+        {modal && (
+          <div className="modal-backdrop" onClick={() => setModal(null)}>
+            <section
+              ref={dialog}
+              className="modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label={
+                modal === "rules"
+                  ? "How to play"
+                  : modal === "history"
+                    ? "Battle log"
+                    : "Player profile"
+              }
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                className="modal-close"
+                aria-label="Close dialog"
+                onClick={() => setModal(null)}
+              >
+                ×
+              </button>
+              {modal === "rules" ? (
+                <>
+                  <div className="eyebrow">THE RULES OF ENGAGEMENT</div>
+                  <h2>Your words land punches.</h2>
+                  <div className="rule">
+                    <b>01</b>
+                    <div>
+                      <h3>Type. Then strike.</h3>
+                      <p>
+                        Type the highlighted word and press Space. Each letter
+                        deals one damage. Longer words mean stronger hits.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="rule">
+                    <b>02</b>
+                    <div>
+                      <h3>Stay clean. Build pressure.</h3>
+                      <p>
+                        Three clean words unlock +1 damage per word and an
+                        aerial launcher. Mistakes break your streak. Backspace
+                        to correct them; getting hit never blocks typing.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="rule">
+                    <b>03</b>
+                    <div>
+                      <h3>Break the limit.</h3>
+                      <p>
+                        Every 40 completed letters adds six bonus damage to your
+                        next hit. Win two rounds to take the match. Equal health
+                        or double knockouts draw the round.
+                      </p>
+                    </div>
+                  </div>
+                  <p className="muted">
+                    Practice is local. Friend battles use the arena server. Your
+                    profile and battle log stay on this device.
+                  </p>
+                  <button className="primary" onClick={() => setModal(null)}>
+                    Got it. Let’s fight.
+                  </button>
+                </>
+              ) : modal === "profile" ? (
+                <>
+                  <div className="eyebrow">YOUR CORNER OF THE ARENA</div>
+                  <h2>Make a name for yourself.</h2>
+                  <label className="profile-label" htmlFor="player-name">
+                    Fighter name
+                  </label>
+                  <input
+                    id="player-name"
+                    className="text-input"
+                    maxLength={18}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Challenger"
+                  />
+                  <p className="muted">
+                    Saved on this device. Changes apply to your next match.
+                  </p>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      if (!name.trim()) setName("Challenger");
+                      setModal(null);
+                    }}
+                  >
+                    Save profile
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="eyebrow">EVERY FIGHT TELLS A STORY</div>
+                  <h2>
+                    Your battle log<span>.</span>
+                  </h2>
+                  {history.length ? (
+                    <div className="history-list">
+                      {history.map((m) => (
+                        <div className="history-row" key={m.id}>
+                          <strong className={m.won ? "win" : "loss"}>
+                            {m.won ? "WIN" : "LOSS"}
+                          </strong>
+                          <div>
+                            <b>vs {m.opponent}</b>
+                            <span>
+                              {new Date(m.date).toLocaleDateString()} ·{" "}
+                              {m.mode === "practice"
+                                ? "Practice"
+                                : "Friend battle"}
+                            </span>
+                          </div>
+                          <span>{m.score}</span>
+                          <span>
+                            {m.wpm ?? 0} WPM
+                            <br />
+                            {m.accuracy}% ACC
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="empty-log">
+                      <span>⚔</span>
+                      <h3>A clean slate.</h3>
+                      <p>Finish your first match to start your story.</p>
+                    </div>
+                  )}
+                  <p className="muted">
+                    Stored locally on this browser. No account or database
+                    required.
+                  </p>
+                </>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
+      {showVersus && (
+        <VersusIntro
+          left={self?.fighter ?? fighter}
+          right={opponent?.fighter ?? "mikasa"}
+          leftTitle={TAGS[self?.fighter ?? fighter]}
+          rightTitle={TAGS[opponent?.fighter ?? "mikasa"]}
+          countdown={introCountdown}
+        />
       )}
-    </div>
+    </>
   );
 }
