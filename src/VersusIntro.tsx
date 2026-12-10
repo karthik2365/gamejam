@@ -23,11 +23,13 @@ export default function VersusIntro({
   right,
   leftTitle,
   rightTitle,
+  countdown,
 }: {
   left: Fighter;
   right: Fighter;
   leftTitle: string;
   rightTitle: string;
+  countdown: number;
 }) {
   const [loaded, setLoaded] = useState(0);
   const finishImage = () => setLoaded((value) => Math.min(2, value + 1));
@@ -83,7 +85,11 @@ export default function VersusIntro({
             </defs>
             <path d={VS_PATH} fill="url(#versus-ink)" />
           </svg>
+          <span className="versus-count" key={countdown}>
+            {countdown}
+          </span>
         </div>
+        <span className="sr-only">Match starts in {countdown}.</span>
         <div className="versus-name versus-name-left" style={nameSize(left)}>
           <strong>{fighterName(left)}</strong>
           <span>{leftTitle}</span>

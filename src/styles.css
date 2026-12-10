@@ -2391,6 +2391,23 @@ h3 {
   filter: drop-shadow(0.46875cqw 0 #190f18) drop-shadow(-0.46875cqw 0 #190f18)
     drop-shadow(0 0.46875cqw #190f18) drop-shadow(0 -0.46875cqw #190f18);
 }
+.versus-count {
+  position: absolute;
+  top: calc(100% + 2cqh);
+  left: 50%;
+  display: block;
+  color: #ffd354;
+  font:
+    400 4cqw/1 "Press Start 2P",
+    var(--mono);
+  text-shadow:
+    0.2cqw 0.2cqw #190f18,
+    -0.2cqw -0.2cqw #190f18,
+    0.2cqw -0.2cqw #190f18,
+    -0.2cqw 0.2cqw #190f18;
+  transform: translateX(-50%);
+  animation: versus-count-pop 0.18s ease-out both;
+}
 .versus-name {
   position: absolute;
   z-index: 3;
@@ -2484,6 +2501,14 @@ h3 {
     transform: translateX(0);
   }
 }
+@keyframes versus-count-pop {
+  from {
+    transform: translateX(-50%) scale(1.35);
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+  }
+}
 @keyframes versus-slam {
   from {
     opacity: 0;
@@ -2497,7 +2522,8 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .versus-composition,
   .versus-art,
-  .versus-center {
+  .versus-center,
+  .versus-count {
     animation: none;
   }
 }
