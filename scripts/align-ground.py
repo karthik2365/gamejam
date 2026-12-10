@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 p = ROOT / 'public/assets/fighters/frames.json'
 atlas = json.loads(p.read_text())
 # A weapon can extend below the boots; these strips isolate a planted foot.
-FOOT_STRIPS = {('mikasa', 'low'): 90, ('kurapika', 'low'): 80, ('scythe-warrior', 'low'): 110}
+FOOT_STRIPS = {('mikasa', 'low'): 90, ('kurapika', 'low'): 80, ('scythe-warrior', 'low'): 110, ('spiked-club-fighter', 'low'): 110}
 # Body support regions exclude weapons lying in front of the grounded character.
 BODY_SUPPORT = {
     'maki': (1350, 550, 1700, 750),
@@ -18,6 +18,7 @@ BODY_SUPPORT = {
     'scythe-warrior': (400, 400, 650, 635),
     'gaban': (780, 600, 1010, 835),
     'chainsaw-fighter': (300, 600, 740, 820),
+    'spiked-club-fighter': (500, 600, 710, 825),
 }
 for fighter, data in atlas.items():
     sheet = Image.open(ROOT / ('public' + data['sheet'])).convert('RGBA')

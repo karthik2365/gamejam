@@ -36,6 +36,7 @@ const TAGS: Record<Fighter, string> = {
   "scythe-warrior": "REAP THE RHYTHM",
   gaban: "TWIN AXE LEGEND",
   "chainsaw-fighter": "FULL THROTTLE",
+  "spiked-club-fighter": "HEAVY HITTER",
 };
 export default function App() {
   const client = useRef<BattleClient | null>(null);

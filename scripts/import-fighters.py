@@ -1,5 +1,6 @@
 """Import the user's original PNGs and lossless game textures without resampling."""
 import json
+import argparse
 import shutil
 import subprocess
 from pathlib import Path
@@ -13,10 +14,16 @@ FIGHTERS = {
     'scythe-warrior': ('Scythe Warrior', 550, ['idle', 'windup', 'special', 'attack', 'low', 'guard'], [252, 742, 1270, 250, 755, 1270]),
     'gaban': ('gaban', 512, ['idle', 'attack', 'special', 'windup', 'low', 'guard'], [278, 785, 1280, 275, 790, 1300]),
     'chainsaw-fighter': ('Chainsaw Fighter', 512, ['idle', 'attack', 'special', 'windup', 'low', 'guard'], [268, 765, 1280, 262, 735, 1280]),
+    'spiked-club-fighter': ('Spiked Club Fighter', 528, ['idle', 'attack', 'special', 'windup', 'low', 'guard'], [265, 780, 1250, 230, 685, 1280]),
 }
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('fighters', nargs='*', choices=list(FIGHTERS))
+args = parser.parse_args()
 atlas_path = ROOT / 'public/assets/fighters/frames.json'
 atlas = json.loads(atlas_path.read_text())
 for slug, (folder, split, poses, anchors) in FIGHTERS.items():
+    if args.fighters and slug not in args.fighters:
+        continue
     images = {}
     for original, suffix in [('character', 'portrait'), ('action-poses', 'poses'), ('knockdown', 'knockdown')]:
         src = SOURCE / folder / f'{original}.png'
@@ -35,6 +42,8 @@ for slug, (folder, split, poses, anchors) in FIGHTERS.items():
         # Include Gaban's extended axe and the Chainsaw Fighter's long blade.
         mid = 1080 if slug == 'gaban' and row else 524 if slug == 'chainsaw-fighter' and row else 1024
         columns = [0, 512 if slug != 'chainsaw-fighter' or not row else 524, mid, sheet.width]
+        # Keep the running pose's trailing club out of the idle frame.
+        if slug == 'spiked-club-fighter' and not row: columns = [0, 480, 1024, sheet.width]
         # Chainsaw bottom-row columns are 0..524, 524..1024, 1024..1536.
         if slug == 'chainsaw-fighter' and row: columns = [0, 524, 1024, sheet.width]
         x0, x1 = columns[col], columns[col + 1]

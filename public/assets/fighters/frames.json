@@ -702,5 +702,93 @@
         "contactY": 820
       }
     }
+  },
+  "spiked-club-fighter": {
+    "name": "Spiked Club Fighter",
+    "sheet": "/assets/fighters/spiked-club-fighter-poses.webp",
+    "portrait": "/assets/fighters/spiked-club-fighter-portrait.webp",
+    "sheetWidth": 1536,
+    "sheetHeight": 1024,
+    "portraitWidth": 1024,
+    "portraitHeight": 1536,
+    "sourceScale": 1,
+    "frames": {
+      "idle": {
+        "x": 129,
+        "y": 6,
+        "width": 320,
+        "height": 510,
+        "originX": 0.425,
+        "originY": 0.9921568627450981,
+        "offsetY": 0,
+        "contactY": 506
+      },
+      "attack": {
+        "x": 504,
+        "y": 67,
+        "width": 458,
+        "height": 426,
+        "originX": 0.60262,
+        "originY": 0.9906103286384976,
+        "offsetY": 0,
+        "contactY": 422
+      },
+      "special": {
+        "x": 1122,
+        "y": 2,
+        "width": 321,
+        "height": 434,
+        "originX": 0.39875,
+        "originY": 0.9930875576036866,
+        "offsetY": -55,
+        "contactY": 431
+      },
+      "windup": {
+        "x": 17,
+        "y": 548,
+        "width": 495,
+        "height": 454,
+        "originX": 0.4303,
+        "originY": 0.9933920704845814,
+        "offsetY": 0,
+        "contactY": 451
+      },
+      "low": {
+        "x": 550,
+        "y": 587,
+        "width": 445,
+        "height": 407,
+        "originX": 0.30337,
+        "originY": 0.8746928746928747,
+        "offsetY": 0,
+        "contactY": 356
+      },
+      "guard": {
+        "x": 1101,
+        "y": 549,
+        "width": 380,
+        "height": 444,
+        "originX": 0.47105,
+        "originY": 0.9932432432432432,
+        "offsetY": 0,
+        "contactY": 441
+      }
+    },
+    "knockdown": {
+      "sheet": "/assets/fighters/spiked-club-fighter-knockdown.webp",
+      "sheetWidth": 1774,
+      "sheetHeight": 887,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 1774,
+        "height": 887,
+        "originX": 0.5,
+        "originY": 0.9086809470124013,
+        "offsetY": 0,
+        "scale": 0.3,
+        "contactY": 806
+      }
+    }
   }
 }

@@ -44,7 +44,7 @@ test(
       assert.ok(healthy, log);
       const a = await new Client(url).create("battle", {
           name: "Alice",
-          fighter: "gaban",
+          fighter: "spiked-club-fighter",
         }),
         b = await new Client(url).joinById(a.roomId, {
           name: "Bob",
@@ -85,7 +85,7 @@ test(
       assert.equal(sb?.players.length, 2);
       assert.equal(
         sa?.players.find((p) => p.id === a.sessionId)?.fighter,
-        "gaban",
+        "spiked-club-fighter",
       );
       assert.equal(
         sb?.players.find((p) => p.id === b.sessionId)?.fighter,

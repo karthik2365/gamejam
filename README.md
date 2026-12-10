@@ -1,6 +1,6 @@
 # Keyclash — Type to Fight
 
-A complete browser typing fighter using React, TypeScript, Vite, Phaser, and a Node.js/Colyseus multiplayer server. Uses the four original characters from your Desktop Pixel Characters folder. No database or account is required.
+A complete browser typing fighter using React, TypeScript, Vite, Phaser, and a Node.js/Colyseus multiplayer server. Uses nine original characters from your Desktop Pixel Characters folder. No database or account is required.
 
 ## Play locally
 
@@ -28,6 +28,8 @@ Select **Challenge a friend**, create a room, and copy the invitation. Your frie
 
 Outside your local network, use a publicly hosted Node server or a temporary tunnel to port 2567. The temporary link prepared during this build depends on the running server and tunnel on this computer; it is not permanent hosting. Localhost links only work on this computer.
 
+On the same Wi-Fi, run the production build with `npm start` and share `http://YOUR-MAC-IP:2567`. Both players must use that address; a room code alone does not make a localhost server reachable. The `Start Keyclash.command` launcher installs dependencies if needed, builds, and starts this server.
+
 For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS arena URL before `npm run build`. Add the frontend origin to the server's `ALLOWED_ORIGINS`. Set `VITE_PUBLIC_GAME_URL` to a publicly accessible game URL when the main frontend is private, so friend invitations point to the accessible game. When serving the production app from the arena itself, leave `VITE_GAME_SERVER_URL` unset to use the current origin.
 
 ## Gameplay
@@ -40,7 +42,7 @@ For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS ar
 - The active word floats over your fighter and follows their motion. Only the word is shown, with correct and incorrect letters colored; tap the word or arena to focus typing.
 - Fighters have identical combat statistics. Every original pose is used: idle, weapon strike, overhead wind-up, low sweep, aerial attack, and guard reaction.
 - Grounded poses use visible foot/body contact points on a shared floor plane. Idle and victory stances stay planted; only attack lifts and knockback leave the ground. `scripts/align-ground.py` recalibrates origins without changing artwork.
-- Eight fighters are available: Maki, Mikasa, Kurapika, Mitsuri, Yoo Mira, Scythe Warrior, Gaban, and Chainsaw Fighter. All have supplied portraits, six action poses, and a knockdown pose. Practice opponents cycle through the complete roster.
+- Nine fighters are available: Maki, Mikasa, Kurapika, Mitsuri, Yoo Mira, Scythe Warrior, Gaban, Chainsaw Fighter, and Spiked Club Fighter. All have supplied portraits, six action poses, and a knockdown pose. Practice opponents cycle through the complete roster.
 - Short words (3–4 letters) produce quick strikes; 5–6 letters produce thrusts; seven letters produce sweeps; eight or more produce overheads. Every third clean word overrides the normal move with a launcher; limit breaks override it with a multi-step finisher.
 - Each fighter has six named moves with weapon-specific trails and impact sounds. Maki uses blade arcs, Mikasa uses crossed slashes, Kurapika uses chain links, and Mitsuri uses ribbon trails. These visual variations keep damage rules identical.
 - Yoo Mira uses sword cuts, Scythe Warrior uses crescent trails, Gaban uses red and green axe arcs, and Chainsaw Fighter uses jagged saw trails. Their original PNGs are preserved in `original-assets/fighters/`; lossless WebP textures preserve the supplied pixels and transparency.

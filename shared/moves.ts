@@ -214,6 +214,18 @@ export const FIGHTER_STYLES: Record<
       finisher: "Full throttle storm",
     },
   },
+  "spiked-club-fighter": {
+    color: 0xe8c67c,
+    hex: "#e8c67c",
+    names: {
+      jab: "Club snap",
+      thrust: "Shoulder rush",
+      sweep: "Low crusher",
+      overhead: "Spiked slam",
+      launcher: "Rising club",
+      finisher: "Thunder crash",
+    },
+  },
 };
 export const getMoveName = (fighter: Fighter, move: AttackMove) =>
   FIGHTER_STYLES[fighter].names[move];

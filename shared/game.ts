@@ -8,6 +8,7 @@ export const FIGHTERS = [
   "scythe-warrior",
   "gaban",
   "chainsaw-fighter",
+  "spiked-club-fighter",
 ] as const;
 export type Fighter = (typeof FIGHTERS)[number];
 export const FIGHTER_NAMES: Record<Fighter, string> = {
@@ -19,6 +20,7 @@ export const FIGHTER_NAMES: Record<Fighter, string> = {
   "scythe-warrior": "Scythe Warrior",
   gaban: "Gaban",
   "chainsaw-fighter": "Chainsaw Fighter",
+  "spiked-club-fighter": "Spiked Club Fighter",
 };
 export type Phase =
   "waiting" | "countdown" | "fighting" | "roundEnd" | "matchEnd";

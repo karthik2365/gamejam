@@ -17,3 +17,9 @@ The application uses `.webp` delivery copies encoded with `cwebp -lossless`; the
 Total original PNG size: 11,808,342 bytes. Total WebP size: 5,213,420 bytes (55.8% smaller). No visual edits were made.
 
 Original PNG copies are preserved in `original-assets/fighters/`; only the lossless WebP copies are sent to browsers. The original Desktop files are untouched.
+
+## Spiked Club Fighter
+
+Imported `character.png`, `action-poses.png`, and `knockdown.png` from the user's `Spiked Club Fighter` folder. The three original PNGs are preserved unchanged in `original-assets/fighters/`. Their delivery textures use `cwebp -lossless -exact`, with decoded RGBA equality checked against each original. No artwork was generated, resampled, or retouched.
+
+Its six sheet cells map to idle, running attack, airborne special, horizontal windup, low strike, and guard. Custom frame anchors and alpha-derived foot/body contact keep the sprite grounded, including the supplied knockdown pose.

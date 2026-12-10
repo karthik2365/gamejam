@@ -678,6 +678,18 @@ class ArenaScene extends Phaser.Scene {
         g.arc(x + offset, y, 55, Math.PI * 0.8, Math.PI * 1.8);
         g.strokePath();
       }
+    } else if (fighter === "spiked-club-fighter") {
+      g.lineStyle(4, style.color, 0.9);
+      g.strokeCircle(x, y, 25);
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4;
+        g.lineBetween(
+          x + Math.cos(angle) * 32,
+          y + Math.sin(angle) * 32,
+          x + Math.cos(angle) * 54,
+          y + Math.sin(angle) * 54,
+        );
+      }
     } else if (fighter === "chainsaw-fighter") {
       g.lineStyle(3, 0xffe1d6, 0.9);
       g.beginPath();
