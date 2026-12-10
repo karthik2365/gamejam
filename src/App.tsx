@@ -215,10 +215,6 @@ export default function App() {
         ? 60
         : Math.min(60, Math.max(0, Math.ceil((state.endsAt - clock) / 1000)));
   const showVersus = state.phase === "countdown" && state.round === 1;
-  const introCountdown = Math.max(
-    1,
-    Math.min(3, Math.ceil((state.startsAt - clock) / 1000)),
-  );
   useEffect(() => {
     if (!showVersus) return;
     const previous = document.body.style.overflow;
@@ -1059,7 +1055,6 @@ export default function App() {
           right={opponent?.fighter ?? "mikasa"}
           leftTitle={TAGS[self?.fighter ?? fighter]}
           rightTitle={TAGS[opponent?.fighter ?? "mikasa"]}
-          countdown={introCountdown}
         />
       )}
     </>

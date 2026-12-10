@@ -2291,64 +2291,73 @@ h3 {
   }
 }
 
-/* The first countdown becomes a full-viewport arcade matchup card. */
+/* A fixed 16:9 composition keeps the pre-match layout stable on every screen. */
 .versus-screen {
   position: fixed;
   inset: 0;
   z-index: 1000;
+  display: grid;
+  place-items: center;
   overflow: hidden;
   isolation: isolate;
-  background: #170f18;
+  background: #07040c;
   color: #fff9e9;
+}
+.versus-composition {
+  position: relative;
+  container-type: size;
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  animation: versus-reveal 0.18s ease-out both;
 }
 .versus-side {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  background: linear-gradient(#0a04148c, #0a04148c), var(--fighter-color);
 }
 .versus-left {
-  background: #782126;
-  clip-path: polygon(0 0, 57% 0, 44% 100%, 0 100%);
-  animation: versus-left-enter 0.35s ease-out both;
+  clip-path: polygon(0 0, 56.25% 0, 43.75% 100%, 0 100%);
 }
 .versus-right {
-  background: #204d36;
-  clip-path: polygon(57% 0, 100% 0, 100% 100%, 44% 100%);
-  animation: versus-right-enter 0.35s ease-out both;
-}
-.versus-portrait {
-  position: absolute;
-  top: 0;
-  width: 55%;
-  height: 132%;
-  object-fit: cover;
-  object-position: center 15%;
-  image-rendering: pixelated;
-  filter: drop-shadow(9px 7px 0 #120e1a55);
-  user-select: none;
-}
-.versus-left .versus-portrait {
-  left: -2%;
-}
-.versus-right .versus-portrait {
-  right: -2%;
-  transform: scaleX(-1);
+  clip-path: polygon(56.25% 0, 100% 0, 100% 100%, 43.75% 100%);
 }
 .versus-divider {
   position: absolute;
-  z-index: 1;
-  left: 50.5%;
-  top: -20%;
-  width: 12px;
-  height: 140%;
-  transform: skewX(-12deg);
-  background: #fffdf0;
-  box-shadow: 5px 0 #14152340;
+  inset: 0;
+  background: #fff;
+  clip-path: polygon(55.625% 0, 56.875% 0, 44.375% 100%, 43.125% 100%);
+}
+.versus-art {
+  position: absolute;
+  top: 13.8889%;
+  width: 42%;
+  height: 69.4444%;
+}
+.versus-art-left {
+  left: 2%;
+  animation: versus-art-left 0.2333s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+.versus-art-right {
+  right: 2%;
+  animation: versus-art-right 0.2333s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+.versus-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  image-rendering: pixelated;
+  user-select: none;
+}
+.versus-art-right .versus-portrait {
+  transform: scaleX(-1);
 }
 .versus-stage {
   position: absolute;
   z-index: 3;
-  top: 9%;
+  top: 12.2222%;
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
@@ -2356,164 +2365,138 @@ h3 {
   max-width: 90%;
   text-align: center;
   font:
-    400 clamp(12px, 1.6vw, 25px)/1.6 "Press Start 2P",
+    400 clamp(8px, 1.1111cqw, 24px)/1.2 "Press Start 2P",
     var(--mono);
   color: #ffd354;
   text-shadow:
-    3px 3px #190f18,
-    -3px -3px #190f18,
-    3px -3px #190f18,
-    -3px 3px #190f18;
+    0.15625cqw 0.15625cqw #190f18,
+    -0.15625cqw -0.15625cqw #190f18,
+    0.15625cqw -0.15625cqw #190f18,
+    -0.15625cqw 0.15625cqw #190f18;
 }
 .versus-center {
   position: absolute;
   z-index: 4;
   left: 50%;
-  top: 45%;
-  width: clamp(120px, 16vw, 250px);
+  top: 41.6667%;
+  width: 15.5%;
   transform: translate(-50%, -50%);
-  text-align: center;
-  animation: versus-slam 0.35s 0.15s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+  animation: versus-slam 0.1s 0.3333s ease-out both;
 }
 .versus-mark {
   display: block;
   width: 100%;
   overflow: visible;
   shape-rendering: crispEdges;
-  filter: drop-shadow(7px 0 #170d16) drop-shadow(-7px 0 #170d16)
-    drop-shadow(0 7px #170d16) drop-shadow(0 -7px #170d16);
-}
-.versus-count {
-  display: block;
-  margin-top: 22px;
-  font: 700 22px var(--mono);
-  color: #fff7d8;
-  text-shadow:
-    2px 2px #190f18,
-    -2px -2px #190f18;
+  filter: drop-shadow(0.46875cqw 0 #190f18) drop-shadow(-0.46875cqw 0 #190f18)
+    drop-shadow(0 0.46875cqw #190f18) drop-shadow(0 -0.46875cqw #190f18);
 }
 .versus-name {
   position: absolute;
   z-index: 3;
-  bottom: max(6%, env(safe-area-inset-bottom));
+  top: 83.3333%;
   width: 42%;
   text-transform: uppercase;
 }
 .versus-name-left {
-  left: 4%;
+  left: 3.75%;
 }
 .versus-name-right {
-  right: 4%;
+  right: 3.75%;
   text-align: right;
 }
 .versus-name strong {
   display: block;
+  width: max-content;
+  max-width: 100%;
+  white-space: nowrap;
   font:
-    400 clamp(26px, 4.6vw, 80px)/1.4 "Press Start 2P",
+    400 min(4.375cqw, var(--name-size))/1.15 "Press Start 2P",
     var(--mono);
   letter-spacing: -0.07em;
-  overflow-wrap: anywhere;
   color: #fff8e8;
-  text-shadow: none;
-  filter: drop-shadow(4px 0 #190f18) drop-shadow(-4px 0 #190f18)
-    drop-shadow(0 4px #190f18) drop-shadow(0 -4px #190f18);
   background: linear-gradient(#fffaf0 35%, #ffe980 65%, #ffcb40 85%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  paint-order: stroke fill;
-  -webkit-text-stroke: 1px #170d16;
+  filter: drop-shadow(0.46875cqw 0 #190f18) drop-shadow(-0.46875cqw 0 #190f18)
+    drop-shadow(0 0.46875cqw #190f18) drop-shadow(0 -0.46875cqw #190f18);
+}
+.versus-name-right strong {
+  margin-left: auto;
 }
 .versus-name span {
+  position: absolute;
+  top: 9.4444cqh;
+  left: 0;
+  right: 0;
   display: block;
-  margin-top: 8px;
   font:
-    400 clamp(8px, 1vw, 15px)/1.8 "Press Start 2P",
+    400 clamp(6px, 1.1111cqw, 16px)/1.3 "Press Start 2P",
     var(--mono);
-  letter-spacing: 0;
   color: #fff5e9;
   text-shadow:
-    2px 2px #190f18,
-    -2px -2px #190f18,
-    2px -2px #190f18,
-    -2px 2px #190f18;
+    0.15625cqw 0.15625cqw #190f18,
+    -0.15625cqw -0.15625cqw #190f18,
+    0.15625cqw -0.15625cqw #190f18,
+    -0.15625cqw 0.15625cqw #190f18;
 }
-@keyframes versus-left-enter {
+.versus-loading {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  font:
+    400 clamp(8px, 1.5cqw, 20px) "Press Start 2P",
+    var(--mono);
+  color: #ffd23f;
+}
+.versus-loading progress {
+  width: 20cqw;
+  height: 6px;
+  accent-color: #ffd23f;
+}
+@keyframes versus-reveal {
   from {
-    transform: translateX(-15%);
     opacity: 0;
   }
   to {
-    transform: translateX(0);
     opacity: 1;
   }
 }
-@keyframes versus-right-enter {
+@keyframes versus-art-left {
   from {
-    transform: translateX(15%);
-    opacity: 0;
+    transform: translateX(-120%);
   }
   to {
     transform: translateX(0);
-    opacity: 1;
+  }
+}
+@keyframes versus-art-right {
+  from {
+    transform: translateX(120%);
+  }
+  to {
+    transform: translateX(0);
   }
 }
 @keyframes versus-slam {
   from {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.7);
+    transform: translate(-50%, -50%) scale(2);
   }
   to {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
   }
 }
-@media (max-width: 600px) {
-  .versus-portrait {
-    width: 68%;
-    height: 110%;
-    top: 11%;
-  }
-  .versus-left .versus-portrait {
-    left: -13%;
-  }
-  .versus-right .versus-portrait {
-    right: -13%;
-  }
-  .versus-stage {
-    top: 7%;
-    font-size: 10px;
-  }
-  .versus-center {
-    top: 42%;
-    width: 110px;
-  }
-  .versus-divider {
-    width: 7px;
-    transform: skewX(-6deg);
-  }
-  .versus-name {
-    width: 44%;
-    bottom: max(8%, env(safe-area-inset-bottom));
-  }
-  .versus-name-left {
-    left: 4%;
-  }
-  .versus-name-right {
-    right: 4%;
-  }
-  .versus-name strong {
-    font-size: clamp(18px, 5.1vw, 30px);
-    line-height: 1.6;
-  }
-  .versus-name span {
-    font-size: 7px;
-    line-height: 1.9;
-    margin-top: 5px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .versus-side,
+  .versus-composition,
+  .versus-art,
   .versus-center {
     animation: none;
   }

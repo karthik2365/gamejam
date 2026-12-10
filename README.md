@@ -33,7 +33,7 @@ For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS ar
 ## Gameplay
 
 - Best of three, 100 health, 60-second rounds.
-- Each new match and rematch opens with a full-viewport VS intro showing the selected fighters, names, and Nightfall Rooftop stage. It follows the existing first-round countdown, including online matches, then hands keyboard focus to the active word.
+- Each new match and rematch opens with a full-viewport VS intro showing the selected fighters, names, and Nightfall Rooftop stage. It follows the existing first-round countdown, including online matches, then hands keyboard focus to the active word. The intro uses a fixed 16:9 composition with full portraits, character colors, an inward slide and VS reveal, based on observation of [One Piexel](https://www.one-piexel.gg/?lang=en) and its publicly served rendering modules.
 - Type the highlighted word, then Space or Enter to attack. Backspace corrects errors. Paste is disabled in the game input.
 - Damage equals the word's letter count. Three consecutive clean words unlock +1 damage per subsequent clean word. Any typo resets the clean streak.
 - Every 40 completed letters triggers a limit break for +6 bonus damage on that hit.
