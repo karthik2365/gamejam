@@ -665,6 +665,8 @@ h2 > span {
   z-index: 2;
   bottom: 9px;
   left: 9px;
+  right: 7px;
+  line-height: 1.2;
   font:
     600 12px "DM Sans",
     sans-serif;

@@ -31,6 +31,10 @@ const TAGS: Record<Fighter, string> = {
   mikasa: "SILENT STRIKER",
   kurapika: "CHAIN OF FOCUS",
   mitsuri: "LOVE & LETHALITY",
+  "yoo-mira": "SWORD OF FOCUS",
+  "scythe-warrior": "REAP THE RHYTHM",
+  gaban: "TWIN AXE LEGEND",
+  "chainsaw-fighter": "FULL THROTTLE",
 };
 export default function App() {
   const client = useRef<BattleClient | null>(null);

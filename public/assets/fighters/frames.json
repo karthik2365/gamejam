@@ -322,5 +322,329 @@
         "scale": 0.3
       }
     }
+  },
+  "yoo-mira": {
+    "name": "Yoo Mira",
+    "sheet": "/assets/fighters/yoo-mira-poses.webp",
+    "portrait": "/assets/fighters/yoo-mira-portrait.webp",
+    "sheetWidth": 1536,
+    "sheetHeight": 1024,
+    "portraitWidth": 1024,
+    "portraitHeight": 1536,
+    "sourceScale": 1,
+    "frames": {
+      "idle": {
+        "x": 112,
+        "y": 34,
+        "width": 299,
+        "height": 463,
+        "originX": 0.44482,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "attack": {
+        "x": 512,
+        "y": 77,
+        "width": 510,
+        "height": 408,
+        "originX": 0.36863,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "windup": {
+        "x": 1112,
+        "y": 10,
+        "width": 320,
+        "height": 490,
+        "originX": 0.4875,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "low": {
+        "x": 36,
+        "y": 604,
+        "width": 452,
+        "height": 399,
+        "originX": 0.38717,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "special": {
+        "x": 592,
+        "y": 509,
+        "width": 345,
+        "height": 403,
+        "originX": 0.31304,
+        "originY": 1,
+        "offsetY": -55
+      },
+      "guard": {
+        "x": 1074,
+        "y": 573,
+        "width": 347,
+        "height": 430,
+        "originX": 0.50144,
+        "originY": 1,
+        "offsetY": 0
+      }
+    },
+    "knockdown": {
+      "sheet": "/assets/fighters/yoo-mira-knockdown.webp",
+      "sheetWidth": 1774,
+      "sheetHeight": 887,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 1774,
+        "height": 887,
+        "originX": 0.5,
+        "originY": 0.94,
+        "offsetY": 12,
+        "scale": 0.3
+      }
+    }
+  },
+  "scythe-warrior": {
+    "name": "Scythe Warrior",
+    "sheet": "/assets/fighters/scythe-warrior-poses.webp",
+    "portrait": "/assets/fighters/scythe-warrior-portrait.webp",
+    "sheetWidth": 1536,
+    "sheetHeight": 1024,
+    "portraitWidth": 1024,
+    "portraitHeight": 1536,
+    "sourceScale": 1,
+    "frames": {
+      "idle": {
+        "x": 91,
+        "y": 2,
+        "width": 329,
+        "height": 536,
+        "originX": 0.48936,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "windup": {
+        "x": 525,
+        "y": 99,
+        "width": 468,
+        "height": 435,
+        "originX": 0.46368,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "special": {
+        "x": 1081,
+        "y": 2,
+        "width": 416,
+        "height": 516,
+        "originX": 0.45433,
+        "originY": 1,
+        "offsetY": -55
+      },
+      "attack": {
+        "x": 22,
+        "y": 582,
+        "width": 456,
+        "height": 420,
+        "originX": 0.5,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "low": {
+        "x": 524,
+        "y": 635,
+        "width": 476,
+        "height": 375,
+        "originX": 0.48529,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "guard": {
+        "x": 1069,
+        "y": 572,
+        "width": 441,
+        "height": 435,
+        "originX": 0.45578,
+        "originY": 1,
+        "offsetY": 0
+      }
+    },
+    "knockdown": {
+      "sheet": "/assets/fighters/scythe-warrior-knockdown.webp",
+      "sheetWidth": 1774,
+      "sheetHeight": 887,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 1774,
+        "height": 887,
+        "originX": 0.5,
+        "originY": 0.94,
+        "offsetY": 12,
+        "scale": 0.3
+      }
+    }
+  },
+  "gaban": {
+    "name": "Gaban",
+    "sheet": "/assets/fighters/gaban-poses.webp",
+    "portrait": "/assets/fighters/gaban-portrait.webp",
+    "sheetWidth": 1536,
+    "sheetHeight": 1024,
+    "portraitWidth": 1024,
+    "portraitHeight": 1536,
+    "sourceScale": 1,
+    "frames": {
+      "idle": {
+        "x": 98,
+        "y": 15,
+        "width": 364,
+        "height": 467,
+        "originX": 0.49451,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "attack": {
+        "x": 567,
+        "y": 66,
+        "width": 439,
+        "height": 406,
+        "originX": 0.49658,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "special": {
+        "x": 1114,
+        "y": 6,
+        "width": 326,
+        "height": 466,
+        "originX": 0.5092,
+        "originY": 1,
+        "offsetY": -55
+      },
+      "windup": {
+        "x": 13,
+        "y": 549,
+        "width": 496,
+        "height": 443,
+        "originX": 0.52823,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "low": {
+        "x": 568,
+        "y": 577,
+        "width": 497,
+        "height": 398,
+        "originX": 0.44668,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "guard": {
+        "x": 1136,
+        "y": 530,
+        "width": 323,
+        "height": 462,
+        "originX": 0.50774,
+        "originY": 1,
+        "offsetY": 0
+      }
+    },
+    "knockdown": {
+      "sheet": "/assets/fighters/gaban-knockdown.webp",
+      "sheetWidth": 1774,
+      "sheetHeight": 887,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 1774,
+        "height": 887,
+        "originX": 0.5,
+        "originY": 0.94,
+        "offsetY": 12,
+        "scale": 0.3
+      }
+    }
+  },
+  "chainsaw-fighter": {
+    "name": "Chainsaw Fighter",
+    "sheet": "/assets/fighters/chainsaw-fighter-poses.webp",
+    "portrait": "/assets/fighters/chainsaw-fighter-portrait.webp",
+    "sheetWidth": 1536,
+    "sheetHeight": 1024,
+    "portraitWidth": 1024,
+    "portraitHeight": 1536,
+    "sourceScale": 1,
+    "frames": {
+      "idle": {
+        "x": 76,
+        "y": 8,
+        "width": 360,
+        "height": 496,
+        "originX": 0.53333,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "attack": {
+        "x": 552,
+        "y": 115,
+        "width": 364,
+        "height": 389,
+        "originX": 0.58516,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "special": {
+        "x": 1135,
+        "y": 5,
+        "width": 318,
+        "height": 460,
+        "originX": 0.45597,
+        "originY": 1,
+        "offsetY": -55
+      },
+      "windup": {
+        "x": 24,
+        "y": 574,
+        "width": 498,
+        "height": 415,
+        "originX": 0.47791,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "low": {
+        "x": 541,
+        "y": 649,
+        "width": 476,
+        "height": 337,
+        "originX": 0.40756,
+        "originY": 1,
+        "offsetY": 0
+      },
+      "guard": {
+        "x": 1126,
+        "y": 528,
+        "width": 302,
+        "height": 463,
+        "originX": 0.50993,
+        "originY": 1,
+        "offsetY": 0
+      }
+    },
+    "knockdown": {
+      "sheet": "/assets/fighters/chainsaw-fighter-knockdown.webp",
+      "sheetWidth": 1774,
+      "sheetHeight": 887,
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 1774,
+        "height": 887,
+        "originX": 0.5,
+        "originY": 0.94,
+        "offsetY": 12,
+        "scale": 0.3
+      }
+    }
   }
 }

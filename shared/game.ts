@@ -1,6 +1,25 @@
 import { getAttackMove, type AttackMove } from "./moves";
-export const FIGHTERS = ["maki", "mikasa", "kurapika", "mitsuri"] as const;
+export const FIGHTERS = [
+  "maki",
+  "mikasa",
+  "kurapika",
+  "mitsuri",
+  "yoo-mira",
+  "scythe-warrior",
+  "gaban",
+  "chainsaw-fighter",
+] as const;
 export type Fighter = (typeof FIGHTERS)[number];
+export const FIGHTER_NAMES: Record<Fighter, string> = {
+  maki: "Maki",
+  mikasa: "Mikasa",
+  kurapika: "Kurapika",
+  mitsuri: "Mitsuri",
+  "yoo-mira": "Yoo Mira",
+  "scythe-warrior": "Scythe Warrior",
+  gaban: "Gaban",
+  "chainsaw-fighter": "Chainsaw Fighter",
+};
 export type Phase =
   "waiting" | "countdown" | "fighting" | "roundEnd" | "matchEnd";
 export type Mode = "practice" | "friends";
@@ -71,7 +90,9 @@ const cleanName = (name: string) =>
     .trim()
     .slice(0, 18) || "Player";
 export const fighterName = (f: string) =>
-  f.charAt(0).toUpperCase() + f.slice(1);
+  FIGHTER_NAMES[f as Fighter] ?? f.charAt(0).toUpperCase() + f.slice(1);
+export const practiceOpponent = (fighter: Fighter): Fighter =>
+  FIGHTERS[(FIGHTERS.indexOf(fighter) + 1) % FIGHTERS.length];
 export const accuracy = (p?: Player) =>
   !p || p.chars === 0 ? 100 : Math.round((p.correct / p.chars) * 100);
 export const wpm = (p: Player | undefined, elapsedMs: number) =>

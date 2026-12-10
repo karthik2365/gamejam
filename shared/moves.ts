@@ -166,6 +166,54 @@ export const FIGHTER_STYLES: Record<
       finisher: "Love tempest",
     },
   },
+  "yoo-mira": {
+    color: 0xffbe86,
+    hex: "#ffbe86",
+    names: {
+      jab: "Bokken tap",
+      thrust: "Straight drive",
+      sweep: "Low sword cut",
+      overhead: "Moonlight cleave",
+      launcher: "Rising moon",
+      finisher: "Moonlight tempest",
+    },
+  },
+  "scythe-warrior": {
+    color: 0x9ae4e1,
+    hex: "#9ae4e1",
+    names: {
+      jab: "Hook strike",
+      thrust: "Scythe rush",
+      sweep: "Low harvest",
+      overhead: "Reaper cleave",
+      launcher: "Crescent rise",
+      finisher: "Harvest storm",
+    },
+  },
+  gaban: {
+    color: 0xc4f77a,
+    hex: "#c4f77a",
+    names: {
+      jab: "Axe snap",
+      thrust: "Twin axe rush",
+      sweep: "Low timber",
+      overhead: "Mountain splitter",
+      launcher: "Rising axes",
+      finisher: "Red green tempest",
+    },
+  },
+  "chainsaw-fighter": {
+    color: 0xff8e8e,
+    hex: "#ff8e8e",
+    names: {
+      jab: "Saw jab",
+      thrust: "Motor rush",
+      sweep: "Low shred",
+      overhead: "Overdrive cleave",
+      launcher: "Rev rise",
+      finisher: "Full throttle storm",
+    },
+  },
 };
 export const getMoveName = (fighter: Fighter, move: AttackMove) =>
   FIGHTER_STYLES[fighter].names[move];

@@ -8,7 +8,26 @@ import {
   getMoveName,
   getHitReaction,
 } from "../shared/moves";
-import { FIGHTERS } from "../shared/game";
+import {
+  FIGHTERS,
+  BattleEngine,
+  fighterName,
+  practiceOpponent,
+} from "../shared/game";
+
+test("every roster fighter is accepted by the engine and available as a practice opponent", () => {
+  const opponents = new Set();
+  for (const fighter of FIGHTERS) {
+    const engine = new BattleEngine("friends");
+    assert.equal(engine.addPlayer("a", "Player", fighter).fighter, fighter);
+    engine.configure("a", "Player", fighter);
+    assert.equal(engine.snapshot().players[0].fighter, fighter);
+    assert.notEqual(practiceOpponent(fighter), fighter);
+    opponents.add(practiceOpponent(fighter));
+    assert.ok(!fighterName(fighter).includes("-"));
+  }
+  assert.equal(opponents.size, FIGHTERS.length);
+});
 
 test("heavy main impacts knock down; finisher echoes cannot cancel recovery", () => {
   for (const move of ["sweep", "launcher", "finisher"] as const)
@@ -20,8 +39,12 @@ test("heavy main impacts knock down; finisher echoes cannot cancel recovery", ()
 });
 
 test("each fighter has its own transparent knockdown texture with valid sizing", async () => {
-  const atlas = JSON.parse(await readFile(new URL(
-    "../public/assets/fighters/frames.json", import.meta.url), "utf8"));
+  const atlas = JSON.parse(
+    await readFile(
+      new URL("../public/assets/fighters/frames.json", import.meta.url),
+      "utf8",
+    ),
+  );
   for (const fighter of FIGHTERS) {
     const { sheet, sheetWidth, sheetHeight, frame } = atlas[fighter].knockdown;
     assert.ok(frame.width > 0 && frame.height > 0);
@@ -64,7 +87,7 @@ test("every move has exactly one main impact and returns to a grounded idle", ()
   );
 });
 
-test("all six original poses are exercised and exist for all four fighters", async () => {
+test("all six original poses are exercised and exist for every roster fighter", async () => {
   const atlas = JSON.parse(
     await readFile(
       new URL("../public/assets/fighters/frames.json", import.meta.url),
@@ -93,8 +116,8 @@ test("all six original poses are exercised and exist for all four fighters", asy
       assert.ok(
         rect.x >= 0 &&
           rect.y >= 0 &&
-          rect.x + rect.width <= 1536 &&
-          rect.y + rect.height <= 1024,
+          rect.x + rect.width <= atlas[fighter].sheetWidth &&
+          rect.y + rect.height <= atlas[fighter].sheetHeight,
         `${fighter}/${pose} bounds`,
       );
       assert.ok(
@@ -102,5 +125,12 @@ test("all six original poses are exercised and exist for all four fighters", asy
         `${fighter}/${pose} feet offset`,
       );
     }
+    for (const sheet of [atlas[fighter].sheet, atlas[fighter].portrait])
+      assert.equal(
+        (
+          await readFile(new URL(`../public${sheet}`, import.meta.url))
+        ).toString("ascii", 8, 12),
+        "WEBP",
+      );
   }
 });

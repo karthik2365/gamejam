@@ -662,6 +662,36 @@ class ArenaScene extends Phaser.Scene {
       g.lineStyle(3, style.color, 0.75);
       g.lineBetween(x - 42, y - 42, x + 42, y + 42);
       g.lineBetween(x + 42, y - 42, x - 42, y + 42);
+    } else if (fighter === "gaban") {
+      for (const [offset, color] of [
+        [-22, 0xf25b68],
+        [22, 0x9cf040],
+      ]) {
+        g.lineStyle(4, color, 0.9);
+        g.beginPath();
+        g.arc(x + offset, y, 55, Math.PI * 0.8, Math.PI * 1.8);
+        g.strokePath();
+      }
+    } else if (fighter === "chainsaw-fighter") {
+      g.lineStyle(3, 0xffe1d6, 0.9);
+      g.beginPath();
+      for (let i = 0; i <= 16; i++) {
+        const px = x - dir * 75 + dir * i * 8,
+          py = y + (i % 2 ? 12 : -12);
+        if (i === 0) g.moveTo(px, py);
+        else g.lineTo(px, py);
+      }
+      g.strokePath();
+    } else if (fighter === "scythe-warrior") {
+      g.lineStyle(5, style.color, 0.8);
+      g.beginPath();
+      g.arc(x, y, 80, Math.PI * 0.65, Math.PI * 1.9);
+      g.strokePath();
+    } else if (fighter === "yoo-mira") {
+      g.lineStyle(4, style.color, 0.85);
+      g.lineBetween(x - dir * 65, y + 38, x + dir * 42, y - 48);
+      g.lineStyle(1, 0xfff2d4, 0.9);
+      g.lineBetween(x - dir * 60, y + 34, x + dir * 47, y - 52);
     } else {
       g.lineStyle(5, style.color, 0.75);
       g.lineBetween(x - dir * 50, y + 42, x + dir * 35, y - 48);

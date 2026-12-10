@@ -1,6 +1,7 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
   BattleEngine,
+  practiceOpponent,
   type Snapshot,
   type GameEvent,
   type Fighter,
@@ -35,11 +36,7 @@ export class BattleClient {
   preview(fighter: Fighter, name: string) {
     const e = new BattleEngine("practice");
     e.addPlayer("you", name, fighter);
-    e.addPlayer(
-      "bot",
-      "CPU · Ronin",
-      fighter === "mikasa" ? "kurapika" : "mikasa",
-    );
+    e.addPlayer("bot", "CPU · Ronin", practiceOpponent(fighter));
     this.state = e.snapshot();
     this.onState(this.state);
     return this.state;
@@ -69,11 +66,7 @@ export class BattleClient {
     this.botCorrecting = false;
     this.engine = new BattleEngine("practice");
     this.engine.addPlayer("you", name, fighter);
-    this.engine.addPlayer(
-      "bot",
-      "CPU · Ronin",
-      fighter === "mikasa" ? "kurapika" : "mikasa",
-    );
+    this.engine.addPlayer("bot", "CPU · Ronin", practiceOpponent(fighter));
     const now = Date.now();
     this.engine.ready("you", now);
     this.engine.ready("bot", now);
