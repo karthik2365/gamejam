@@ -15,6 +15,11 @@ import {
   getHitReaction,
   type AttackMove,
 } from "../shared/moves";
+import {
+  GROUND_Y,
+  FIGHTER_SCALE,
+  poseBaseline,
+} from "../shared/fighter-geometry";
 type AttackVisual = Pick<
   GameEvent,
   "move" | "word" | "special" | "damage" | "combo"
@@ -105,13 +110,16 @@ class ArenaScene extends Phaser.Scene {
     }
     this.drawStage();
     this.shadows = this.bases.map((x) =>
-      this.add.ellipse(x, 410, 165, 22, 0x090913, 0.65),
+      this.add.ellipse(x, GROUND_Y, 155, 16, 0x090913, 0.65),
     );
     this.actors = this.fighters.map((f, i) =>
       this.add
-        .image(this.bases[i], 402, f, "idle")
-        .setOrigin(this.atlas[f].frames.idle.originX, 1)
-        .setScale(0.48)
+        .image(this.bases[i], GROUND_Y, f, "idle")
+        .setOrigin(
+          this.atlas[f].frames.idle.originX,
+          this.atlas[f].frames.idle.originY,
+        )
+        .setScale(FIGHTER_SCALE)
         .setFlipX(i === 1),
     );
     const onFighters = (e: Event) => {
@@ -311,7 +319,7 @@ class ArenaScene extends Phaser.Scene {
           : this.atlas[f].frames[name];
     a.setTexture(name === "knockdown" ? `${f}-knockdown` : f, name)
       .setOrigin(frame.originX, frame.originY)
-      .setScale(0.48 * (frame.scale ?? 1))
+      .setScale(FIGHTER_SCALE * (frame.scale ?? 1))
       .setFlipX(side === 1);
     this.poses[side] = name;
   }
@@ -336,8 +344,8 @@ class ArenaScene extends Phaser.Scene {
     this.actors.forEach((actor, i) => {
       this.cancelMotion(i);
       actor
-        .setPosition(this.bases[i], 402)
-        .setScale(0.48)
+        .setPosition(this.bases[i], GROUND_Y)
+        .setScale(FIGHTER_SCALE)
         .setRotation(0)
         .setAlpha(1)
         .clearTint();
@@ -349,11 +357,9 @@ class ArenaScene extends Phaser.Scene {
   }
   private baseline(side: number, pose: string) {
     const atlas = this.atlas[this.fighters[side]];
-    return (
-      402 +
+    return poseBaseline(
       (pose === "knockdown" ? atlas.knockdown.frame : atlas.frames[pose])
-        .offsetY *
-        0.48
+        .offsetY,
     );
   }
   private showKnockdown() {
@@ -375,7 +381,7 @@ class ArenaScene extends Phaser.Scene {
     this.tweens.add({
       targets: actor,
       x: this.bases[side] + dir * 22,
-      y: 380,
+      y: GROUND_Y - 30,
       duration: 100,
       ease: "Quad.easeOut",
     });
@@ -388,7 +394,7 @@ class ArenaScene extends Phaser.Scene {
         duration: 140,
         ease: "Bounce.easeOut",
       });
-      const dust = this.add.ellipse(actor.x, 408, 145, 15, 0xd7c3b0, 0.28);
+      const dust = this.add.ellipse(actor.x, GROUND_Y, 145, 15, 0xd7c3b0, 0.28);
       this.tweens.add({
         targets: dust,
         scaleX: 1.5,
@@ -404,7 +410,7 @@ class ArenaScene extends Phaser.Scene {
     });
     this.later(side, 960, token, () => {
       this.pose(side, "idle");
-      actor.setPosition(this.bases[side], 402);
+      actor.setPosition(this.bases[side], GROUND_Y);
       this.busy[side] = false;
       this.motionKinds[side] = "idle";
     });
@@ -434,7 +440,7 @@ class ArenaScene extends Phaser.Scene {
     const definition = MOVES[move];
     this.busy[side] = true;
     this.motionKinds[side] = "attack";
-    actor.setAlpha(1).setRotation(0).setScale(0.48).clearTint();
+    actor.setAlpha(1).setRotation(0).setScale(FIGHTER_SCALE).clearTint();
     if (predicted) {
       this.pose(side, definition.anticipation);
       this.tweens.add({
@@ -448,7 +454,7 @@ class ArenaScene extends Phaser.Scene {
         this.tweens.add({
           targets: actor,
           x: this.bases[side],
-          y: 402,
+          y: GROUND_Y,
           duration: 120,
         });
         this.later(side, 140, token, () => {
@@ -502,7 +508,7 @@ class ArenaScene extends Phaser.Scene {
     const ghost = this.add
       .image(actor.x, actor.y, this.fighters[side], this.poses[side])
       .setOrigin(actor.originX, actor.originY)
-      .setScale(0.48)
+      .setScale(FIGHTER_SCALE)
       .setFlipX(side === 1)
       .setTint(color)
       .setAlpha(0.22);
@@ -580,7 +586,7 @@ class ArenaScene extends Phaser.Scene {
           repeat: 1,
         });
         this.later(targetSide, 320, token, () => {
-          target.setPosition(this.bases[targetSide], 402);
+          target.setPosition(this.bases[targetSide], GROUND_Y);
           this.pose(targetSide, "idle");
           this.busy[targetSide] = false;
           this.motionKinds[targetSide] = "idle";
@@ -717,28 +723,18 @@ class ArenaScene extends Phaser.Scene {
     this.actors.forEach((actor, side) => {
       this.cancelMotion(side);
       this.busy[side] = true;
-      actor.clearTint().setScale(0.48);
+      actor.clearTint().setScale(FIGHTER_SCALE);
       if (winnerSide === null) {
         this.pose(side, "guard");
         this.tweens.add({
           targets: actor,
           x: this.bases[side],
-          y: 402,
+          y: GROUND_Y,
           duration: 180,
         });
       } else if (side === winnerSide) {
-        this.pose(side, "windup");
-        actor
-          .setRotation(0)
-          .setPosition(this.bases[side], this.baseline(side, "windup"));
-        this.tweens.add({
-          targets: actor,
-          y: actor.y - 12,
-          duration: 450,
-          yoyo: true,
-          repeat: -1,
-          ease: "Sine.easeInOut",
-        });
+        this.pose(side, "guard");
+        actor.setRotation(0).setPosition(this.bases[side], GROUND_Y);
       } else {
         this.pose(side, "knockdown");
         actor.setRotation(0).setAlpha(1);
@@ -752,11 +748,10 @@ class ArenaScene extends Phaser.Scene {
       }
     });
   }
-  update(t: number) {
+  update() {
     this.actors.forEach((actor, i) => {
-      if (!this.busy[i] && !this.finished)
-        actor.y = 402 + Math.sin(t / 400 + i) * 2;
-      const lift = Math.max(0, 402 - actor.y);
+      if (!this.busy[i] && !this.finished) actor.y = GROUND_Y;
+      const lift = Math.max(0, GROUND_Y - actor.y);
       this.shadows[i]
         ?.setX(actor.x)
         .setScale(Math.max(0.45, 1 - lift / 230), 1)

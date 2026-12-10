@@ -2,6 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
+  GROUND_Y,
+  FIGHTER_SCALE,
+  poseBaseline,
+} from "../shared/fighter-geometry";
+import {
   ATTACK_MOVES,
   MOVES,
   getAttackMove,
@@ -14,6 +19,45 @@ import {
   fighterName,
   practiceOpponent,
 } from "../shared/game";
+
+test("all grounded poses place their visible support on the shared floor", async () => {
+  const atlas = JSON.parse(
+    await readFile(
+      new URL("../public/assets/fighters/frames.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  for (const fighter of FIGHTERS) {
+    const poses = {
+      ...atlas[fighter].frames,
+      knockdown: atlas[fighter].knockdown.frame,
+    };
+    for (const [name, raw] of Object.entries(poses)) {
+      const frame = raw as {
+        contactY: number;
+        height: number;
+        originY: number;
+        offsetY: number;
+        scale?: number;
+      };
+      assert.ok(
+        frame.contactY > 0 && frame.contactY <= frame.height,
+        `${fighter}/${name} contact`,
+      );
+      if (frame.offsetY !== 0) continue; // Explicit aerial poses retain their lift.
+      const scale = FIGHTER_SCALE * (frame.scale ?? 1);
+      const contactOnScreen =
+        poseBaseline(frame.offsetY) +
+        (frame.contactY - frame.originY * frame.height) * scale;
+      assert.ok(
+        Math.abs(contactOnScreen - GROUND_Y) < 0.01,
+        `${fighter}/${name} floats at ${contactOnScreen}`,
+      );
+    }
+    assert.equal(atlas[fighter].frames.idle.offsetY, 0);
+    assert.equal(atlas[fighter].frames.guard.offsetY, 0);
+  }
+});
 
 test("every roster fighter is accepted by the engine and available as a practice opponent", () => {
   const opponents = new Set();

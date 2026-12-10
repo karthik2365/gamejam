@@ -56,3 +56,7 @@ for slug, (folder, split, poses, anchors) in FIGHTERS.items():
             frame=dict(x=0,y=0,width=kd.width,height=kd.height,originX=.5,originY=.94,offsetY=12,scale=.3)))
     print(f'{folder}: six poses + portrait + knockdown, exact pixels verified')
 atlas_path.write_text(json.dumps(atlas, indent=2)+'\n')
+
+# Recalibrate contact origins after replacing sheets.
+import runpy
+runpy.run_path(str(ROOT / 'scripts/align-ground.py'))

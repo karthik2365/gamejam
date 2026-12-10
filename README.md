@@ -38,6 +38,7 @@ For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS ar
 - Every 40 completed letters triggers a limit break for +6 bonus damage on that hit.
 - The active word floats over your fighter and follows their motion. Only the word is shown, with correct and incorrect letters colored; tap the word or arena to focus typing.
 - Fighters have identical combat statistics. Every original pose is used: idle, weapon strike, overhead wind-up, low sweep, aerial attack, and guard reaction.
+- Grounded poses use visible foot/body contact points on a shared floor plane. Idle and victory stances stay planted; only attack lifts and knockback leave the ground. `scripts/align-ground.py` recalibrates origins without changing artwork.
 - Eight fighters are available: Maki, Mikasa, Kurapika, Mitsuri, Yoo Mira, Scythe Warrior, Gaban, and Chainsaw Fighter. All have supplied portraits, six action poses, and a knockdown pose. Practice opponents cycle through the complete roster.
 - Short words (3–4 letters) produce quick strikes; 5–6 letters produce thrusts; seven letters produce sweeps; eight or more produce overheads. Every third clean word overrides the normal move with a launcher; limit breaks override it with a multi-step finisher.
 - Each fighter has six named moves with weapon-specific trails and impact sounds. Maki uses blade arcs, Mikasa uses crossed slashes, Kurapika uses chain links, and Mitsuri uses ribbon trails. These visual variations keep damage rules identical.
