@@ -296,14 +296,14 @@ class ArenaScene extends Phaser.Scene {
       }),
     );
     this.add.text(19, 451, "NIGHTFALL ROOFTOP", {
-      fontFamily: '"Press Start 2P", monospace',
+      fontFamily: "monospace",
       fontSize: "12px",
       color: "#a5a0b5",
       letterSpacing: 2,
     });
     this.add
       .text(941, 451, "ARENA / 01", {
-        fontFamily: '"Press Start 2P", monospace',
+        fontFamily: "monospace",
         fontSize: "12px",
         color: "#a5a0b5",
       })
@@ -529,7 +529,7 @@ class ArenaScene extends Phaser.Scene {
         114,
         `${prefix ? prefix + " / " : ""}${getMoveName(this.fighters[side], move).toUpperCase()}`,
         {
-          fontFamily: '"Press Start 2P", monospace',
+          fontFamily: "monospace",
           fontSize: "14px",
           fontStyle: "bold",
           color: style.hex,
@@ -600,7 +600,7 @@ class ArenaScene extends Phaser.Scene {
     if (!preview) this.moveLabel(side, move);
     const label = this.add
       .text(x, y - 42, preview ? "" : `−${event?.damage ?? 0}`, {
-        fontFamily: '"Press Start 2P", monospace',
+        fontFamily: "monospace",
         fontSize: move === "finisher" ? "35px" : "27px",
         fontStyle: "bold",
         color: style.hex,
@@ -818,40 +818,27 @@ export default function Arena({
       ref.current?.style.setProperty("--fighter-y", `${y}%`);
     };
     arenaBus.addEventListener("typing-anchor", followFighter);
-    let game: Phaser.Game | undefined;
-    let cancelled = false;
-    const parent = ref.current;
-    void document.fonts
-      .load('12px "Press Start 2P"')
-      .catch(() => {})
-      .then(() => {
-        if (cancelled) return;
-        game = new Phaser.Game({
-          type: Phaser.AUTO,
-          parent,
-          width: 960,
-          height: 480,
-          transparent: true,
-          pixelArt: true,
-          antialias: false,
-          scale: {
-            mode: Phaser.Scale.FIT,
-            autoCenter: Phaser.Scale.CENTER_BOTH,
-          },
-          scene: [ArenaScene],
-          audio: { noAudio: true },
-          banner: false,
-        });
-      });
-    const resize = new ResizeObserver(() => game?.scale.refresh());
+    const game = new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: ref.current,
+      width: 960,
+      height: 480,
+      transparent: true,
+      pixelArt: true,
+      antialias: false,
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+      scene: [ArenaScene],
+      audio: { noAudio: true },
+      banner: false,
+    });
+    const resize = new ResizeObserver(() => game.scale.refresh());
     resize.observe(ref.current);
     return () => {
-      cancelled = true;
       resize.disconnect();
       arenaBus.removeEventListener("loaded", update);
       arenaBus.removeEventListener("load-progress", progressListener);
       arenaBus.removeEventListener("typing-anchor", followFighter);
-      game?.destroy(true);
+      game.destroy(true);
     };
   }, []);
   useEffect(() => {
