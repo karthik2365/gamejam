@@ -215,19 +215,20 @@ export default function App() {
       state.phase === "waiting"
         ? 60
         : Math.min(60, Math.max(0, Math.ceil((state.endsAt - clock) / 1000)));
+  const isPlaying = active || state.phase === "matchEnd";
   const showVersus = state.phase === "countdown" && state.round === 1;
   const countdown = Math.min(
     3,
     Math.max(1, Math.ceil((state.startsAt - clock) / 1000)),
   );
   useEffect(() => {
-    if (!showVersus) return;
+    if (!isPlaying) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [showVersus]);
+  }, [isPlaying]);
   const readyToStrike =
     state.phase === "fighting" &&
     buffer === expected &&
@@ -311,7 +312,16 @@ export default function App() {
     for (const char of value.slice(common)) typeKey(char);
     setBuffer(typed.current);
   }
+  function enterFullscreen() {
+    if (
+      !document.fullscreenElement &&
+      document.documentElement.requestFullscreen
+    ) {
+      void document.documentElement.requestFullscreen().catch(() => {});
+    }
+  }
   async function start() {
+    enterFullscreen();
     setBusy(true);
     try {
       round.current = -1;
@@ -333,6 +343,8 @@ export default function App() {
     }
   }
   async function leave() {
+    if (document.fullscreenElement)
+      void document.exitFullscreen().catch(() => {});
     setPreviewMove(null);
     await game.stop();
     round.current = 0;
@@ -383,7 +395,7 @@ export default function App() {
   return (
     <>
       <div
-        className="app-shell"
+        className={`app-shell ${isPlaying ? "match-screen" : "selection-screen"}`}
         inert={showVersus}
         aria-hidden={showVersus ? true : undefined}
       >
@@ -434,7 +446,12 @@ export default function App() {
             </div>
           </div>
           <div className="game-layout">
-            <section className="battle-column" aria-label="Battle arena">
+            <section
+              className="battle-column"
+              aria-label="Battle arena"
+              aria-hidden={!isPlaying}
+              inert={!isPlaying}
+            >
               <div className="arena-toolbar">
                 <div
                   className="arena-tabs"
@@ -708,7 +725,29 @@ export default function App() {
                 </section>
               )}
             </section>
-            <aside className="setup-panel">
+            <aside className="setup-panel" aria-label="Character selection">
+              <div
+                className="selection-modes"
+                role="tablist"
+                aria-label="Choose game mode"
+              >
+                <button
+                  role="tab"
+                  aria-selected={mode === "practice"}
+                  disabled={online}
+                  onClick={() => setMode("practice")}
+                >
+                  Practice
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={mode === "friends"}
+                  disabled={online}
+                  onClick={() => setMode("friends")}
+                >
+                  Challenge a friend
+                </button>
+              </div>
               <div className="panel-heading">
                 <span className="eyebrow">BUILD YOUR CHALLENGE</span>
                 <span className="outline-icon">✧</span>
@@ -825,7 +864,10 @@ export default function App() {
                     <button
                       className="primary"
                       disabled={self?.ready || !arenaReady}
-                      onClick={() => game.ready()}
+                      onClick={() => {
+                        enterFullscreen();
+                        game.ready();
+                      }}
                     >
                       {!arenaReady
                         ? "Loading fighters…"
@@ -890,6 +932,23 @@ export default function App() {
               </div>
             </aside>
           </div>
+          {isPlaying && (
+            <div className="match-controls">
+              <button onClick={leave}>Back to character selection</button>
+              <span>
+                {online
+                  ? `${game.ping} MS · ${status.toUpperCase()}`
+                  : "PRACTICE"}
+              </span>
+              <button onClick={enterFullscreen}>Full screen</button>
+              <button
+                aria-label={sound ? "Mute sound" : "Enable sound"}
+                onClick={() => setSound(!sound)}
+              >
+                {sound ? "Sound on" : "Sound off"}
+              </button>
+            </div>
+          )}
           <div className="bottom-strip">
             <span>
               <i /> BUILT FOR FAST FINGERS

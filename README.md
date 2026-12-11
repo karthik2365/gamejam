@@ -34,6 +34,7 @@ For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS ar
 
 ## Gameplay
 
+- The first screen shows the full character roster and practice/friend setup. Starting a match opens a full-viewport arena and requests browser full screen where supported. The arena keeps its proportions; the bottom controls let you return to character selection, enable full screen, or toggle sound. The canvas stays preloaded between screens.
 - Best of three, 100 health, 60-second rounds.
 - Each new match and rematch opens with a full-viewport VS intro showing the selected fighters, names, and Nightfall Rooftop stage. It follows the existing first-round countdown, including online matches, then hands keyboard focus to the active word. The intro uses a fixed 16:9 composition with full portraits, character colors, an inward slide and VS reveal, based on observation of [One Piexel](https://www.one-piexel.gg/?lang=en) and its publicly served rendering modules.
 - Type the highlighted word, then Space or Enter to attack. Backspace corrects errors. Paste is disabled in the game input.

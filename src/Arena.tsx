@@ -831,7 +831,10 @@ export default function Arena({
       audio: { noAudio: true },
       banner: false,
     });
+    const resize = new ResizeObserver(() => game.scale.refresh());
+    resize.observe(ref.current);
     return () => {
+      resize.disconnect();
       arenaBus.removeEventListener("loaded", update);
       arenaBus.removeEventListener("load-progress", progressListener);
       arenaBus.removeEventListener("typing-anchor", followFighter);
