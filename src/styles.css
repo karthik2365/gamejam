@@ -1,6 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
 :root {
-  font-family: "DM Sans", sans-serif;
+  font-family: "Press Start 2P", monospace;
   color: #eeeef3;
   background: #101116;
   font-synthesis: none;
@@ -10,8 +10,8 @@
   --orange: #f7ae72;
   --muted: #8b8c9d;
   --line: #2c2d37;
-  --mono: "Space Mono", monospace;
-  --display: "Barlow Condensed", Impact, sans-serif;
+  --mono: "Press Start 2P", monospace;
+  --display: "Press Start 2P", monospace;
 }
 * {
   box-sizing: border-box;
@@ -274,9 +274,7 @@ h1 span {
   min-height: 16px;
 }
 .player-name strong {
-  font:
-    600 12px "DM Sans",
-    sans-serif;
+  font: 400 12px var(--mono);
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
@@ -667,9 +665,7 @@ h2 > span {
   left: 9px;
   right: 7px;
   line-height: 1.2;
-  font:
-    600 12px "DM Sans",
-    sans-serif;
+  font: 400 12px var(--mono);
 }
 .fighter-card > i {
   position: absolute;
@@ -2826,5 +2822,145 @@ h3 {
   }
   .game-card h2 {
     font-size: 23px;
+  }
+}
+
+/* Pixel arcade lettering inspired by the supplied fighting-game title. */
+body {
+  color: #fff4df;
+  text-shadow:
+    1px 1px #1c0c13,
+    -1px -1px #1c0c13,
+    1px -1px #1c0c13,
+    -1px 1px #1c0c13;
+}
+h1,
+h2,
+h3,
+.brand,
+.timer strong,
+.game-card h2,
+.game-details dd {
+  color: #ffe14d;
+  background: linear-gradient(#fffdf3 0 49%, #ffda40 50% 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(2px 0 #200e18) drop-shadow(-2px 0 #200e18)
+    drop-shadow(0 2px #200e18) drop-shadow(0 -2px #200e18);
+}
+.page-heading h1 {
+  font-size: clamp(18px, 2.6vw, 36px);
+  line-height: 1.6;
+}
+.brand {
+  font-size: clamp(14px, 1.5vw, 22px);
+}
+.brand-label {
+  font-size: 8px;
+  line-height: 1.7;
+}
+.topbar nav button {
+  font-size: 11px;
+}
+.heading-note {
+  display: none;
+}
+.setup-panel h2 {
+  font-size: clamp(16px, 2.3vw, 27px);
+  line-height: 1.6;
+}
+p,
+.setup-panel > p {
+  line-height: 1.9;
+}
+.eyebrow,
+.fighter-tag strong,
+.game-preview > span {
+  color: #ff7954;
+}
+.game-card h2 {
+  font-size: clamp(14px, 1.35vw, 20px);
+  line-height: 1.65;
+  min-height: 2em;
+}
+.game-card > p {
+  min-height: 112px;
+  font-size: 14px;
+  line-height: 1.85;
+}
+.game-details dd {
+  font-size: clamp(11px, 1.2vw, 16px);
+}
+.game-details dt {
+  font-size: 9px;
+}
+.game-play {
+  font-size: 14px;
+  text-shadow: none;
+}
+.games-home {
+  color: #fff4df;
+}
+.games-notice {
+  line-height: 1.9;
+}
+.selection-screen .fighter-card > span {
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.selection-screen .setup-panel {
+  display: block;
+}
+.timer strong {
+  font-size: 36px;
+}
+.fighter-tag {
+  line-height: 1.9;
+}
+.selection-modes button,
+.match-controls button {
+  font-size: 11px;
+  line-height: 1.6;
+}
+.fighter-typing {
+  --prompt-width: min(420px, 46vw);
+}
+.fighter-typing .current-word {
+  font-size: clamp(14px, 2vw, 24px);
+  line-height: 1.6;
+}
+.player-name strong {
+  font-size: 10px;
+  max-width: 210px;
+}
+.hud-bottom {
+  font-size: 8px;
+  letter-spacing: 0;
+}
+@media (max-width: 700px) {
+  .brand-label {
+    display: none;
+  }
+  .topbar nav button {
+    font-size: 9px;
+  }
+  .game-card > p {
+    font-size: 13px;
+  }
+  .game-details dd {
+    font-size: 12px;
+  }
+  .selection-modes button,
+  .match-controls button {
+    font-size: 9px;
+  }
+  .player-name strong {
+    font-size: 8px;
+  }
+  .hud-bottom {
+    font-size: 7px;
   }
 }
