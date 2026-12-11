@@ -15,6 +15,7 @@ import {
 } from "../shared/moves";
 import { BattleClient } from "./client";
 import VersusIntro from "./VersusIntro";
+import TitleMenu from "./TitleMenu";
 import {
   FIGHTERS,
   fighterName,
@@ -42,6 +43,9 @@ export default function App() {
   const client = useRef<BattleClient | null>(null);
   if (!client.current) client.current = new BattleClient();
   const game = client.current;
+  const [titleMenu, setTitleMenu] = useState(
+    () => !new URLSearchParams(location.search).has("room"),
+  );
   const [state, setState] = useState<Snapshot>(game.state),
     [fighter, setFighter] = useState<Fighter>(() =>
       readLocal("fighter", "maki"),
@@ -149,7 +153,10 @@ export default function App() {
     };
     arenaBus.addEventListener("move-started", moveStarted);
     void game.reconnect().then((ok) => {
-      if (ok) setMode("friends");
+      if (ok) {
+        setMode("friends");
+        setTitleMenu(false);
+      }
     });
     return () => {
       clearInterval(timer);
@@ -222,13 +229,13 @@ export default function App() {
     Math.max(1, Math.ceil((state.startsAt - clock) / 1000)),
   );
   useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying && !titleMenu) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = previous;
     };
-  }, [isPlaying]);
+  }, [isPlaying, titleMenu]);
   const readyToStrike =
     state.phase === "fighting" &&
     buffer === expected &&
@@ -395,10 +402,27 @@ export default function App() {
   return (
     <>
       <div
-        className={`app-shell ${isPlaying ? "match-screen" : "selection-screen"}`}
+        className={`app-shell ${titleMenu ? "title-screen" : isPlaying ? "match-screen" : "selection-screen"}`}
         inert={showVersus}
         aria-hidden={showVersus ? true : undefined}
       >
+        {titleMenu && (
+          <TitleMenu
+            fighter={fighter}
+            onPlay={(next) => {
+              setMode(next);
+              setTitleMenu(false);
+            }}
+            onControls={() => setModal("rules")}
+            onProfile={() => setModal("profile")}
+            onHistory={() => setModal("history")}
+            sound={sound}
+            onSound={() => setSound(!sound)}
+            botSpeed={botSpeed}
+            onBotSpeed={setBotSpeed}
+            blocked={modal !== null}
+          />
+        )}
         <header className="topbar">
           <a className="brand" href="/" aria-label="Keyclash home">
             <span className="brand-mark">
@@ -407,6 +431,14 @@ export default function App() {
             KEYCLASH<span className="brand-label">TYPE TO FIGHT</span>
           </a>
           <nav>
+            <button
+              onClick={async () => {
+                await leave();
+                setTitleMenu(true);
+              }}
+            >
+              Main menu
+            </button>
             <button onClick={() => setModal("rules")}>
               How to play <span className="keycap">?</span>
             </button>

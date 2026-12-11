@@ -34,6 +34,7 @@ For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS ar
 
 ## Gameplay
 
+- Type Fighter opens a title menu with online play, versus-computer setup, controls, sound/difficulty options, local profile, and battle history. Arrow keys or W/S select an item; Enter confirms and Escape returns. Existing fonts are preserved. Room invitations bypass the title menu and open friend setup directly.
 - The homepage matches the supplied minigames reference: Tile Type, Tug of Type, Type Shooter, and Type Fighter. The first three are coming-soon previews. Type Fighter opens the existing game at `/#/type-fighter`; invite URLs with a room code open the game directly. The game bundle loads only after entering Type Fighter.
 - The first screen shows the full character roster and practice/friend setup. Starting a match opens a full-viewport arena and requests browser full screen where supported. The arena keeps its proportions; the bottom controls let you return to character selection, enable full screen, or toggle sound. The canvas stays preloaded between screens.
 - Best of three, 100 health, 60-second rounds.
