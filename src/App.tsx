@@ -264,7 +264,16 @@ export default function App() {
       }
       return;
     }
-    if (key === " " || key === "Enter") return;
+    if (key === " " || key === "Enter") {
+      if (typed.current !== currentWord) typedStreak.current = 0;
+      typed.current = "";
+      index.current++;
+      setBuffer("");
+      setWordIndex(index.current);
+      game.input({ round: round.current, seq: ++seq.current, kind: "advance" });
+      return;
+    }
+    if (typed.current === currentWord) return;
     if (/^[a-zA-Z]$/.test(key) && typed.current.length < 30) {
       const char = key.toLowerCase();
       const valid =
@@ -274,11 +283,6 @@ export default function App() {
       typed.current += char;
       if (valid) animateLetter(0, ++typedStreak.current);
       else typedStreak.current = 0;
-      if (typed.current === currentWord) {
-        typed.current = "";
-        index.current++;
-        setWordIndex(index.current);
-      }
       setBuffer(typed.current);
       game.input({
         round: round.current,
@@ -1039,8 +1043,8 @@ export default function App() {
                     <div>
                       <h3>Type and move.</h3>
                       <p>
-                        Every correct letter animates your fighter. Words
-                        advance automatically. You land damage when your current
+                        Every correct letter animates your fighter. Press Space
+                        to display the next word. You land damage when your current
                         WPM is higher than your rival’s.
                       </p>
                     </div>

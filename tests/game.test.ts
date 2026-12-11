@@ -28,12 +28,20 @@ function typeWord(e: BattleEngine, id = "a", now = 1001) {
       ),
       true,
     );
+  assert.equal(p.buffer, word);
+  assert.equal(
+    e.input(
+      id,
+      { round: e.state.round, seq: p.lastSeq + 1, kind: "advance" },
+      now,
+    ),
+    true,
+  );
   assert.equal(p.buffer, "");
   return {
     round: e.state.round,
     seq: p.lastSeq,
-    kind: "insert" as const,
-    char: word.at(-1)!,
+    kind: "advance" as const,
   };
 }
 test("server requires real input sequence", () => {
@@ -47,7 +55,7 @@ test("server requires real input sequence", () => {
     false,
   );
 });
-test("each correct leading letter hits once and words advance without Enter", () => {
+test("each leading letter hits once and Space advances without another hit", () => {
   const e = battle();
   const action = typeWord(e);
   e.input("a", action, 1002);
@@ -171,6 +179,10 @@ test("all six attacks can fire for the four featured fighters", () => {
     const p = e.player("a")!;
     while (p.accepted < 40) {
       const word = e.state.words[p.wordIndex];
+      if (p.buffer === word) {
+        e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "advance" }, 1001);
+        continue;
+      }
       for (const char of word) {
         if (p.accepted === 40) break;
         assert.equal(
@@ -235,4 +247,29 @@ test("round vocabulary has hundreds of unique words and a varied opener", () => 
     assert.equal(new Set(e.state.words).size, e.state.words.length);
   }
   assert.ok(openers.size > 1);
+});
+
+test("finished words wait for Space; Space can also skip an unfinished word", () => {
+  const e = battle();
+  const p = e.player("a")!;
+  for (const char of "strike")
+    e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "insert", char }, 1001);
+  assert.equal(p.wordIndex, 0);
+  assert.equal(p.buffer, "strike");
+  const accepted = p.accepted;
+  e.input(
+    "a",
+    { round: 1, seq: p.lastSeq + 1, kind: "insert", char: "x" },
+    1001,
+  );
+  assert.equal(p.buffer, "strike");
+  e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "advance" }, 1001);
+  assert.equal(p.wordIndex, 1);
+  assert.equal(p.words, 1);
+  assert.equal(p.buffer, "");
+  e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "advance" }, 1001);
+  assert.equal(p.wordIndex, 2);
+  assert.equal(p.words, 1);
+  assert.equal(p.clean, 0);
+  assert.equal(p.accepted, accepted);
 });

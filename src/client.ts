@@ -91,7 +91,11 @@ export class BattleClient {
     const p = e.player("bot")!,
       word = e.state.words[p.wordIndex];
     if (!word) return;
-    const kind = this.botCorrecting ? "delete" : "insert";
+    const kind = this.botCorrecting
+      ? "delete"
+      : p.buffer === word
+        ? "advance"
+        : "insert";
     const char = kind === "insert" ? word[p.buffer.length] : undefined;
     const typo = kind === "insert" && Math.random() < 0.025;
     e.input(

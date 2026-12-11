@@ -28,7 +28,7 @@ export type Mode = "practice" | "friends";
 export type InputAction = {
   round: number;
   seq: number;
-  kind: "insert" | "delete";
+  kind: "insert" | "delete" | "advance";
   char?: string;
 };
 export type Player = {
@@ -330,6 +330,11 @@ export class BattleEngine {
         p.buffer.length >= 30
       )
         return false;
+      if (p.buffer === expected) {
+        p.lastSeq = input.seq;
+        this.changed();
+        return true;
+      }
       p.chars++;
       const correct =
         p.buffer === expected.slice(0, p.buffer.length) &&
@@ -373,12 +378,12 @@ export class BattleEngine {
         p.clean = 0;
       }
       p.buffer += input.char;
-      if (p.buffer === expected) {
-        p.wordIndex++;
-        p.words++;
-        p.buffer = "";
-        p.wordError = false;
-      }
+    } else if (input.kind === "advance") {
+      if (p.buffer === expected) p.words++;
+      else p.clean = 0;
+      p.wordIndex++;
+      p.buffer = "";
+      p.wordError = false;
     } else if (input.kind === "delete") {
       if (p.buffer !== expected.slice(0, p.buffer.length))
         p.buffer = p.buffer.slice(0, -1);
