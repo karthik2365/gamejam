@@ -2,6 +2,8 @@
 
 A complete browser typing fighter using React, TypeScript, Vite, Phaser, and a Node.js/Colyseus multiplayer server. Uses nine original characters from your Desktop Pixel Characters folder. No database or account is required.
 
+The product idea and agreed gameplay direction are recorded in [GAME_IDEA.md](GAME_IDEA.md).
+
 ## Play locally
 
 Requires Node.js 22.14 or newer.
