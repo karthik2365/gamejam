@@ -2668,3 +2668,163 @@ h3 {
     animation: none;
   }
 }
+
+/* Minigames home, following the supplied monochrome reference. */
+.games-home {
+  min-height: 100dvh;
+  width: 100%;
+  margin: 0;
+  padding: 26px 30px 90px;
+  background: #000;
+  color: #bcbcbc;
+  font-family: var(--mono);
+}
+.games-grid {
+  max-width: 1050px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(28px, 7.5vw, 120px);
+  row-gap: 94px;
+}
+.game-card {
+  text-align: center;
+  min-width: 0;
+}
+.game-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.6;
+  border: 1px solid #282828;
+  border-radius: 16px;
+  background-color: #090909;
+  background-image:
+    linear-gradient(#25252588 1px, transparent 1px),
+    linear-gradient(90deg, #25252588 1px, transparent 1px);
+  background-size: 15px 15px;
+  color: #858585;
+}
+.game-preview svg {
+  width: 48px;
+  height: 48px;
+}
+.game-preview > span {
+  position: absolute;
+  bottom: 9px;
+  left: 11px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #737373;
+}
+.game-card h2 {
+  margin: 17px 0 8px;
+  font: 700 clamp(19px, 1.65vw, 24px)/1.4 var(--mono);
+}
+.game-card > p {
+  margin: 0 auto 20px;
+  min-height: 63px;
+  color: #828282;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.game-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 0 20px;
+  padding: 17px 0;
+  background: #0c0c0c;
+  border: 1px solid #252525;
+  border-radius: 16px;
+}
+.game-details > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 7px;
+}
+.game-details > div + div {
+  border-left: 1px solid #2a2a2a;
+}
+.game-details dt {
+  font-size: 11px;
+  color: #797979;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.game-details dd {
+  margin: 0;
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 700;
+  color: #f5f5f5;
+  white-space: nowrap;
+}
+.game-play {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 24px;
+  border-radius: 99px;
+  background: #fff;
+  color: #090909;
+  font: 700 15px var(--mono);
+}
+.game-play:hover {
+  background: #d7d7d7;
+}
+.game-play:focus-visible,
+.games-home a:focus-visible,
+.games-home button:focus-visible {
+  outline-color: #fff;
+}
+.games-notice {
+  position: fixed;
+  z-index: 20;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 16px 46px 16px 20px;
+  border: 1px solid #444;
+  border-radius: 10px;
+  background: #171717;
+  color: #eee;
+  font-size: 14px;
+}
+.games-notice button {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  font-size: 22px;
+}
+.game-route-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: #000;
+  color: #ddd;
+  font-family: var(--mono);
+}
+@media (max-width: 760px) {
+  .games-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 60px 30px;
+  }
+}
+@media (max-width: 460px) {
+  .games-home {
+    padding: 24px 28px 70px;
+  }
+  .games-grid {
+    grid-template-columns: 1fr;
+    max-width: 320px;
+  }
+  .game-card h2 {
+    font-size: 23px;
+  }
+}
