@@ -31,22 +31,18 @@ export type MoveDefinition = {
   steps: readonly MotionStep[];
 };
 
-export function getAttackMove(
-  length: number,
-  combo: number,
-  special: boolean,
-): AttackMove {
+export function getAttackMove(combo: number, special: boolean): AttackMove {
   if (special) return "finisher";
-  if (combo >= 3 && combo % 3 === 0) return "launcher";
-  if (length >= 8) return "overhead";
-  if (length >= 7) return "sweep";
-  return length <= 4 ? "jab" : "thrust";
+  if (combo > 0 && combo % 24 === 0) return "launcher";
+  if (combo > 0 && combo % 16 === 0) return "overhead";
+  if (combo > 0 && combo % 12 === 0) return "sweep";
+  return combo > 0 && combo % 6 === 0 ? "thrust" : "jab";
 }
 
 export const MOVES: Record<AttackMove, MoveDefinition> = {
   jab: {
     title: "Quick strike",
-    trigger: "3–4 letter words",
+    trigger: "Each leading letter",
     anticipation: "guard",
     steps: [
       { at: 0, pose: "guard", advance: -6 },
@@ -57,7 +53,7 @@ export const MOVES: Record<AttackMove, MoveDefinition> = {
   },
   thrust: {
     title: "Weapon thrust",
-    trigger: "5–6 letter words",
+    trigger: "Every 6th clean letter",
     anticipation: "windup",
     steps: [
       { at: 0, pose: "windup", advance: -15 },
@@ -68,7 +64,7 @@ export const MOVES: Record<AttackMove, MoveDefinition> = {
   },
   sweep: {
     title: "Low sweep",
-    trigger: "7 letter words",
+    trigger: "Every 12th clean letter",
     anticipation: "low",
     steps: [
       { at: 0, pose: "guard", advance: -12 },
@@ -79,7 +75,7 @@ export const MOVES: Record<AttackMove, MoveDefinition> = {
   },
   overhead: {
     title: "Overhead cleave",
-    trigger: "8+ letter words",
+    trigger: "Every 16th clean letter",
     anticipation: "windup",
     steps: [
       { at: 0, pose: "windup", advance: -15, lift: 15 },
@@ -90,7 +86,7 @@ export const MOVES: Record<AttackMove, MoveDefinition> = {
   },
   launcher: {
     title: "Rising attack",
-    trigger: "Every 3rd clean word",
+    trigger: "Every 24th clean letter",
     anticipation: "low",
     steps: [
       { at: 0, pose: "low", advance: -10 },
@@ -101,7 +97,7 @@ export const MOVES: Record<AttackMove, MoveDefinition> = {
   },
   finisher: {
     title: "Limit breaker",
-    trigger: "Every 40 completed letters",
+    trigger: "40 correct letters, while leading",
     anticipation: "windup",
     steps: [
       { at: 0, pose: "guard", advance: -20 },

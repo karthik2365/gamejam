@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Arena, {
   animateAttack,
+  animateLetter,
   animatePhase,
   previewAllMoves,
   previewKnockdown,
@@ -9,7 +10,6 @@ import Arena, {
 import {
   ATTACK_MOVES,
   MOVES,
-  getAttackMove,
   getMoveName,
   type AttackMove,
 } from "../shared/moves";
@@ -76,6 +76,7 @@ export default function App() {
     round = useRef(0),
     seq = useRef(0),
     typed = useRef(""),
+    typedStreak = useRef(0),
     index = useRef(0),
     soundRef = useRef(sound),
     seen = useRef(new Set<string>()),
@@ -97,6 +98,7 @@ export default function App() {
         round.current = s.round;
         seq.current = p?.lastSeq ?? 0;
         typed.current = p?.buffer ?? "";
+        typedStreak.current = p?.clean ?? 0;
         index.current = p?.wordIndex ?? 0;
         setBuffer(typed.current);
         setWordIndex(index.current);
@@ -115,12 +117,12 @@ export default function App() {
       if (seen.current.has(event.id)) return;
       seen.current.add(event.id);
       if (seen.current.size > 2000) seen.current.clear();
+      if (event.type === "letter" && event.playerId !== game.me)
+        animateLetter(1, event.combo ?? 0);
       if (event.type === "attack") {
         animateAttack(event.playerId === game.me ? 0 : 1, event);
-        if (event.playerId === game.me && (event.combo ?? 0) >= 3) {
-          setComboFlash(
-            event.special ? "LIMIT BREAK" : `${event.combo} WORD COMBO`,
-          );
+        if (event.playerId === game.me && event.move === "finisher") {
+          setComboFlash("LIMIT BREAK");
           setTimeout(() => setComboFlash(""), 1000);
         }
       }
@@ -215,7 +217,8 @@ export default function App() {
     active = ["countdown", "fighting", "roundEnd"].includes(state.phase),
     online = state.mode === "friends" && !!game.room,
     elapsed = Math.max(0, Math.min(clock, state.endsAt) - state.startsAt),
-    speed = wpm(self, elapsed),
+    speed = self?.pace ?? 0,
+    rivalSpeed = opponent?.pace ?? 0,
     acc = accuracy(self),
     expected = state.words[wordIndex] ?? "strike",
     remaining =
@@ -236,9 +239,9 @@ export default function App() {
       document.body.style.overflow = previous;
     };
   }, [isPlaying, titleMenu]);
-  const readyToStrike =
+  const leading =
     state.phase === "fighting" &&
-    buffer === expected &&
+    speed > rivalSpeed &&
     (!online || status === "online");
   useEffect(() => {
     if (state.phase === "matchEnd" && self)
@@ -247,43 +250,35 @@ export default function App() {
   function typeKey(key: string) {
     if (state.phase !== "fighting" || modal || (online && status !== "online"))
       return;
+    const currentWord = state.words[index.current] ?? "";
+    if (!currentWord) return;
     if (key === "Backspace") {
-      typed.current = typed.current.slice(0, -1);
-      setBuffer(typed.current);
-      game.input({ round: round.current, seq: ++seq.current, kind: "delete" });
-      return;
-    }
-    if (key === " " || key === "Enter") {
-      if (typed.current !== expected) {
-        playSound("error", sound);
-        return;
+      if (typed.current !== currentWord.slice(0, typed.current.length)) {
+        typed.current = typed.current.slice(0, -1);
+        setBuffer(typed.current);
+        game.input({
+          round: round.current,
+          seq: ++seq.current,
+          kind: "delete",
+        });
       }
-      const combo = self?.wordError ? 0 : (self?.clean ?? 0) + 1;
-      const special = (self?.meter ?? 0) + expected.length >= 40;
-      animateAttack(
-        0,
-        {
-          word: expected,
-          combo,
-          special,
-          move: getAttackMove(expected.length, combo, special),
-        },
-        true,
-      );
-      typed.current = "";
-      index.current++;
-      setBuffer("");
-      setWordIndex(index.current);
-      game.input({ round: round.current, seq: ++seq.current, kind: "submit" });
       return;
     }
+    if (key === " " || key === "Enter") return;
     if (/^[a-zA-Z]$/.test(key) && typed.current.length < 30) {
       const char = key.toLowerCase();
-      playSound(
-        char === expected[typed.current.length] ? "key" : "error",
-        sound,
-      );
+      const valid =
+        typed.current === currentWord.slice(0, typed.current.length) &&
+        char === currentWord[typed.current.length];
+      playSound(valid ? "key" : "error", sound);
       typed.current += char;
+      if (valid) animateLetter(0, ++typedStreak.current);
+      else typedStreak.current = 0;
+      if (typed.current === currentWord) {
+        typed.current = "";
+        index.current++;
+        setWordIndex(index.current);
+      }
       setBuffer(typed.current);
       game.input({
         round: round.current,
@@ -357,6 +352,7 @@ export default function App() {
     round.current = 0;
     seq.current = 0;
     typed.current = "";
+    typedStreak.current = 0;
     index.current = 0;
     setBuffer("");
     setWordIndex(0);
@@ -542,7 +538,9 @@ export default function App() {
                       <div style={{ width: `${self?.hp ?? 100}%` }} />
                     </div>
                     <div className="hud-bottom">
-                      <span>{fighterName(self?.fighter ?? fighter)}</span>
+                      <strong className={speed > rivalSpeed ? "leading" : ""}>
+                        {speed} WPM
+                      </strong>
                       <span>{self?.hp ?? 100} HP</span>
                     </div>
                   </div>
@@ -570,7 +568,9 @@ export default function App() {
                     </div>
                     <div className="hud-bottom">
                       <span>{opponent?.hp ?? 100} HP</span>
-                      <span>{fighterName(opponent?.fighter ?? "mikasa")}</span>
+                      <strong className={rivalSpeed > speed ? "leading" : ""}>
+                        {rivalSpeed} WPM
+                      </strong>
                     </div>
                   </div>
                 </div>
@@ -581,7 +581,7 @@ export default function App() {
                   typingPrompt={
                     state.phase === "fighting" ? (
                       <div
-                        className={`fighter-typing ${readyToStrike ? "is-ready" : ""}`}
+                        className={`fighter-typing ${leading ? "is-ready" : ""}`}
                         onClick={() => input.current?.focus()}
                       >
                         <span className="sr-only">
@@ -616,7 +616,9 @@ export default function App() {
                             onKeyDown={handleKey}
                             onPaste={(e) => {
                               e.preventDefault();
-                              notify("No shortcuts. Type the word to attack.");
+                              notify(
+                                "No shortcuts. Each correct letter powers a move.",
+                              );
                             }}
                             aria-label="Type the highlighted word"
                             autoComplete="off"
@@ -698,8 +700,11 @@ export default function App() {
                   </strong>
                 </div>
                 <div>
-                  <span>WORDS LANDED</span>
-                  <strong>{self?.words ?? 0}</strong>
+                  <span>RIVAL PACE</span>
+                  <strong>
+                    {rivalSpeed}
+                    <small> WPM</small>
+                  </strong>
                 </div>
                 <div className="limit-stat">
                   <span>
@@ -710,7 +715,7 @@ export default function App() {
                       style={{ width: `${((self?.meter ?? 0) / 40) * 100}%` }}
                     />
                   </div>
-                  <small>40 letters. One devastating hit.</small>
+                  <small>40 correct letters charge your finisher.</small>
                 </div>
               </div>
               {state.phase === "waiting" && !online && mode === "practice" && (
@@ -1028,25 +1033,26 @@ export default function App() {
               {modal === "rules" ? (
                 <>
                   <div className="eyebrow">THE RULES OF ENGAGEMENT</div>
-                  <h2>Your words land punches.</h2>
+                  <h2>Every letter is a move.</h2>
                   <div className="rule">
                     <b>01</b>
                     <div>
-                      <h3>Type. Then strike.</h3>
+                      <h3>Type and move.</h3>
                       <p>
-                        Type the highlighted word and press Space. Each letter
-                        deals one damage. Longer words mean stronger hits.
+                        Every correct letter animates your fighter. Words
+                        advance automatically. You land damage when your current
+                        WPM is higher than your rival’s.
                       </p>
                     </div>
                   </div>
                   <div className="rule">
                     <b>02</b>
                     <div>
-                      <h3>Stay clean. Build pressure.</h3>
+                      <h3>Build a clean streak.</h3>
                       <p>
-                        Three clean words unlock +1 damage per word and an
-                        aerial launcher. Mistakes break your streak. Backspace
-                        to correct them; getting hit never blocks typing.
+                        Every sixth clean letter adds a thrust. Sweeps, overhead
+                        strikes, and launchers follow as the streak grows. A
+                        mistake breaks the streak; Backspace corrects it.
                       </p>
                     </div>
                   </div>
@@ -1055,9 +1061,9 @@ export default function App() {
                     <div>
                       <h3>Break the limit.</h3>
                       <p>
-                        Every 40 completed letters adds six bonus damage to your
-                        next hit. Win two rounds to take the match. Equal health
-                        or double knockouts draw the round.
+                        Forty correct letters charge a finisher. It fires on
+                        your next leading letter. Win two rounds to take the
+                        match. Equal health or double knockouts draw the round.
                       </p>
                     </div>
                   </div>

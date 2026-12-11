@@ -28,7 +28,7 @@ export type Mode = "practice" | "friends";
 export type InputAction = {
   round: number;
   seq: number;
-  kind: "insert" | "delete" | "submit";
+  kind: "insert" | "delete";
   char?: string;
 };
 export type Player = {
@@ -48,6 +48,7 @@ export type Player = {
   errors: number;
   words: number;
   accepted: number;
+  pace: number;
   damage: number;
   meter: number;
   lastSeq: number;
@@ -70,7 +71,7 @@ export type Snapshot = {
 };
 export type GameEvent = {
   id: string;
-  type: "attack" | "phase" | "error";
+  type: "attack" | "letter" | "phase" | "error";
   playerId?: string;
   targetId?: string;
   damage?: number;
@@ -115,6 +116,7 @@ export class BattleEngine {
   private seed: number;
   private serial = 0;
   private lastResolve = 0;
+  private recentLetters = new Map<string, number[]>();
   readonly roundDuration: number;
   readonly countdownDuration: number;
   readonly breakDuration: number;
@@ -189,6 +191,7 @@ export class BattleEngine {
       errors: 0,
       words: 0,
       accepted: 0,
+      pace: 0,
       damage: 0,
       meter: 0,
       lastSeq: 0,
@@ -228,6 +231,7 @@ export class BattleEngine {
     this.state.reason = "";
     this.attacks = [];
     this.lastResolve = now;
+    this.recentLetters.clear();
     for (const p of this.state.players)
       Object.assign(p, {
         hp: 100,
@@ -240,6 +244,7 @@ export class BattleEngine {
         errors: 0,
         words: 0,
         accepted: 0,
+        pace: 0,
         damage: 0,
         meter: 0,
         lastSeq: 0,
@@ -270,42 +275,57 @@ export class BattleEngine {
       )
         return false;
       p.chars++;
-      if (input.char === expected[p.buffer.length]) p.correct++;
-      else {
+      const correct =
+        p.buffer === expected.slice(0, p.buffer.length) &&
+        input.char === expected[p.buffer.length];
+      if (correct) {
+        p.correct++;
+        p.accepted++;
+        p.clean++;
+        p.meter = Math.min(40, p.meter + 1);
+        const recent = this.recentLetters.get(id) ?? [];
+        recent.push(now);
+        this.recentLetters.set(id, recent);
+        this.updatePace(now);
+        const target = this.state.players.find((other) => other.id !== id);
+        const special = p.meter === 40;
+        const move = getAttackMove(p.clean, special);
+        this.event({ type: "letter", playerId: id, move, combo: p.clean });
+        if (target && p.pace > target.pace) {
+          const damage =
+            move === "finisher"
+              ? 6
+              : move === "launcher"
+                ? 3
+                : move === "jab"
+                  ? 1
+                  : 2;
+          this.attacks.push({
+            playerId: id,
+            damage,
+            special,
+            move,
+            combo: p.clean,
+            word: expected,
+            id: `${this.state.id}:${this.state.round}:${id}:${input.seq}`,
+          });
+          if (special) p.meter = 0;
+        }
+      } else {
         p.errors++;
         p.wordError = true;
         p.clean = 0;
       }
       p.buffer += input.char;
-    } else if (input.kind === "delete") p.buffer = p.buffer.slice(0, -1);
-    else if (input.kind === "submit") {
-      if (p.buffer !== expected) {
-        p.wordError = true;
-        p.clean = 0;
-        p.lastSeq = input.seq;
-        this.changed();
-        return false;
+      if (p.buffer === expected) {
+        p.wordIndex++;
+        p.words++;
+        p.buffer = "";
+        p.wordError = false;
       }
-      p.clean = p.wordError ? 0 : p.clean + 1;
-      p.meter += expected.length;
-      const special = p.meter >= 40;
-      if (special) p.meter -= 40;
-      const damage =
-        expected.length + (p.clean >= 3 ? 1 : 0) + (special ? 6 : 0);
-      this.attacks.push({
-        playerId: id,
-        damage,
-        special,
-        move: getAttackMove(expected.length, p.clean, special),
-        combo: p.clean,
-        word: expected,
-        id: `${this.state.id}:${this.state.round}:${id}:${input.seq}`,
-      });
-      p.wordIndex++;
-      p.words++;
-      p.accepted += expected.length;
-      p.buffer = "";
-      p.wordError = false;
+    } else if (input.kind === "delete") {
+      if (p.buffer !== expected.slice(0, p.buffer.length))
+        p.buffer = p.buffer.slice(0, -1);
     } else return false;
     p.lastSeq = input.seq;
     this.changed();
@@ -320,6 +340,7 @@ export class BattleEngine {
       this.event({ type: "phase", phase: "fighting" });
     }
     if (this.state.phase === "fighting") {
+      this.updatePace(now);
       if (now - this.lastResolve >= 50 || now >= this.state.endsAt) {
         this.resolve();
         this.lastResolve = now;
@@ -344,6 +365,18 @@ export class BattleEngine {
     }
     if (this.state.phase === "roundEnd" && now >= this.state.nextAt)
       this.beginRound(now);
+  }
+  private updatePace(now: number) {
+    for (const p of this.state.players) {
+      const recent = this.recentLetters.get(p.id) ?? [];
+      while (recent.length && recent[0] <= now - 5000) recent.shift();
+      const elapsed = Math.min(5000, Math.max(1000, now - this.state.startsAt));
+      const next = Math.round((recent.length / 5 / elapsed) * 60000);
+      if (next !== p.pace) {
+        p.pace = next;
+        this.changed();
+      }
+    }
   }
   private resolve() {
     for (const a of this.attacks) {

@@ -39,16 +39,16 @@ For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS ar
 - The first screen shows the full character roster and practice/friend setup. Starting a match opens a full-viewport arena and requests browser full screen where supported. The arena keeps its proportions; the bottom controls let you return to character selection, enable full screen, or toggle sound. The canvas stays preloaded between screens.
 - Best of three, 100 health, 60-second rounds.
 - Each new match and rematch opens with a full-viewport VS intro showing the selected fighters, names, and Nightfall Rooftop stage. It follows the existing first-round countdown, including online matches, then hands keyboard focus to the active word. The intro uses a fixed 16:9 composition with full portraits, character colors, an inward slide and VS reveal, based on observation of [One Piexel](https://www.one-piexel.gg/?lang=en) and its publicly served rendering modules.
-- Type the highlighted word, then Space or Enter to attack. Backspace corrects errors. Paste is disabled in the game input.
-- Damage equals the word's letter count. Three consecutive clean words unlock +1 damage per subsequent clean word. Any typo resets the clean streak.
-- Every 40 completed letters triggers a limit break for +6 bonus damage on that hit.
+- Every correct letter moves your fighter; the next word appears automatically when the current one is complete. Backspace corrects errors, but accepted letters cannot be deleted and counted again. Paste is disabled.
+- The server compares each player's WPM over the most recent five seconds, with a one-second minimum at the start of a round. A correct letter deals damage only when its typist has the higher current WPM. Ties do not deal damage. Idle pace decays, so momentum can change hands.
+- A jab deals one damage. Every sixth clean letter becomes a two-damage thrust; the twelfth a sweep, the sixteenth an overhead, and the twenty-fourth a three-damage launcher. A typo resets the clean-letter streak.
+- Every 40 correct letters charges a six-damage finisher. It fires on the next letter typed while leading on WPM, then resets the meter.
 - The active word floats over your fighter and follows their motion. Only the word is shown, with correct and incorrect letters colored; tap the word or arena to focus typing.
 - Fighters have identical combat statistics. Every original pose is used: idle, weapon strike, overhead wind-up, low sweep, aerial attack, and guard reaction.
 - Grounded poses use visible foot/body contact points on a shared floor plane. Idle and victory stances stay planted; only attack lifts and knockback leave the ground. `scripts/align-ground.py` recalibrates origins without changing artwork.
 - Nine fighters are available: Maki, Mikasa, Kurapika, Mitsuri, Yoo Mira, Scythe Warrior, Gaban, Chainsaw Fighter, and Spiked Club Fighter. All have supplied portraits, six action poses, and a knockdown pose. Practice opponents cycle through the complete roster.
-- Short words (3–4 letters) produce quick strikes; 5–6 letters produce thrusts; seven letters produce sweeps; eight or more produce overheads. Every third clean word overrides the normal move with a launcher; limit breaks override it with a multi-step finisher.
-- Each fighter has six named moves with weapon-specific trails and impact sounds. Maki uses blade arcs, Mikasa uses crossed slashes, Kurapika uses chain links, and Mitsuri uses ribbon trails. These visual variations keep damage rules identical.
-- Yoo Mira uses sword cuts, Scythe Warrior uses crescent trails, Gaban uses red and green axe arcs, and Chainsaw Fighter uses jagged saw trails. Their original PNGs are preserved in `original-assets/fighters/`; lossless WebP textures preserve the supplied pixels and transparency.
+- All six attacks now arise from clean-letter streaks and charged hits, with each correctly typed letter triggering a quick character action. Heavier milestones retain their full move animations. Move names, weapon trails, and impact sounds remain specific to each fighter. Maki uses blade arcs, Mikasa uses crossed slashes, Kurapika uses chain links, and Mitsuri uses ribbon trails. These visual variations keep damage rules identical.
+- Yoo Mira uses sword cuts. The four featured fighters in this iteration have distinct per-letter actions: Scythe Warrior sweeps a crescent, Gaban alternates red and green axe flashes, Chainsaw Fighter revs with a sawtooth spark, and Spiked Club Fighter pulses a spiked impact. Their original PNGs are preserved in `original-assets/fighters/`; lossless WebP textures preserve the supplied pixels and transparency.
 - The Move lab lets you preview any attack or the new knockdown action, or play all actions in sequence without affecting health. Starting a match or switching fighters cancels old preview motions.
 - Sweeps, launchers, and finishers knock the opponent down using each fighter's supplied `knockdown.png`, followed by a low recovery and return to stance. Other hits trigger guard reactions. Simultaneous attacks can still trade, and typing immediately starts your next attack during recovery. Round endings keep the defeated fighter grounded in their knockdown pose.
 - Attacks resolved within the same 50 ms combat window can trade. Double knockouts or equal health at timeout draw the round, which is replayed.
@@ -56,7 +56,7 @@ For separate frontend hosting, set `VITE_GAME_SERVER_URL` to the public HTTPS ar
 
 ## Multiplayer and latency
 
-The browser applies typing feedback and attack wind-up immediately. Colyseus validates ordered input edits, calculates damage and combos, and confirms hits to both players. Browser-reported damage, health, timestamps, and WPM are never accepted as authority.
+The browser animates every correct local letter immediately. Colyseus validates ordered input edits, calculates rolling WPM and damage, and confirms hits to both players. Browser-reported damage, health, timestamps, and WPM are never accepted as authority.
 
 Match state is published at most every 100 ms when changed; confirmed combat events are sent promptly. Both players use the server's word sequence and clock. Inputs carry a round ID, sequence number, and connection epoch. Duplicate inputs cannot cause duplicate hits. Reconnection changes the epoch so stale input cannot create offline attacks.
 

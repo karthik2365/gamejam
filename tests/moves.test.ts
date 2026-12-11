@@ -104,14 +104,13 @@ test("each fighter has its own transparent knockdown texture with valid sizing",
   }
 });
 
-test("word length, clean launchers and limit breaks select distinct moves", () => {
-  assert.equal(getAttackMove(4, 1, false), "jab");
-  assert.equal(getAttackMove(6, 1, false), "thrust");
-  assert.equal(getAttackMove(7, 1, false), "sweep");
-  assert.equal(getAttackMove(8, 1, false), "overhead");
-  assert.equal(getAttackMove(8, 3, false), "launcher");
-  assert.equal(getAttackMove(5, 6, false), "launcher");
-  assert.equal(getAttackMove(5, 6, true), "finisher");
+test("letter streaks reach every move and charged hits become finishers", () => {
+  assert.equal(getAttackMove(1, false), "jab");
+  assert.equal(getAttackMove(6, false), "thrust");
+  assert.equal(getAttackMove(12, false), "sweep");
+  assert.equal(getAttackMove(16, false), "overhead");
+  assert.equal(getAttackMove(24, false), "launcher");
+  assert.equal(getAttackMove(40, true), "finisher");
 });
 
 test("every move has exactly one main impact and returns to a grounded idle", () => {

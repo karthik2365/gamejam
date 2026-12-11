@@ -339,6 +339,15 @@ h1 span {
   color: #c6bdcf;
   margin-top: 5px;
 }
+.hud-bottom strong {
+  color: #d9d3df;
+  font: 700 clamp(11px, 0.95vw, 16px) var(--mono);
+  letter-spacing: 0;
+}
+.hud-bottom strong.leading {
+  color: #ffcc89;
+  text-shadow: 0 0 9px #ffb55b80;
+}
 .timer {
   text-align: center;
 }

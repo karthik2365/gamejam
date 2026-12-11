@@ -103,13 +103,12 @@ test(
       const round = sa!.round;
       for (const char of sa!.words[0])
         a.send("input", { round, seq: ++seq, kind: "insert", char, epoch });
-      const submit = { round, seq: ++seq, kind: "submit", epoch };
-      a.send("input", submit);
-      a.send("input", submit);
+      const duplicate = { round, seq, kind: "insert", char: "e", epoch };
+      a.send("input", duplicate);
       await delay(650);
-      assert.equal(sa!.players.find((p) => p.id === b.sessionId)!.hp, 94);
-      assert.equal(sb!.players.find((p) => p.id === b.sessionId)!.hp, 94);
-      assert.equal(hits, 1);
+      assert.equal(sa!.players.find((p) => p.id === b.sessionId)!.hp, 93);
+      assert.equal(sb!.players.find((p) => p.id === b.sessionId)!.hp, 93);
+      assert.equal(hits, 6);
       const recovered = new Promise<void>((resolve) =>
         a.onReconnect(() => resolve()),
       );
@@ -125,7 +124,7 @@ test(
         sa!.players.find((p) => p.id === a.sessionId)!.connected,
         true,
       );
-      assert.equal(sa!.players.find((p) => p.id === b.sessionId)!.hp, 94);
+      assert.equal(sa!.players.find((p) => p.id === b.sessionId)!.hp, 93);
       const c = await new Client(url).create("battle", {
         name: "Carol",
         fighter: "yoo-mira",

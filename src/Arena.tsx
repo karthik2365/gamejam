@@ -53,6 +53,11 @@ export function animateAttack(
     new CustomEvent("attack", { detail: { side, event, predicted, preview } }),
   );
 }
+export function animateLetter(side: number, combo: number) {
+  arenaBus.dispatchEvent(
+    new CustomEvent("letter", { detail: { side, combo } }),
+  );
+}
 
 export function animatePhase(phase: Phase, winnerSide: number | null = null) {
   arenaBus.dispatchEvent(
@@ -132,7 +137,16 @@ class ArenaScene extends Phaser.Scene {
     const onAttack = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (detail.preview) this.phaseVersion++;
-      this.attack(detail);
+      const move = detail.event?.move as AttackMove | undefined;
+      if (!detail.preview && !detail.predicted && move === "jab")
+        this.impact(detail.side, move, detail.event, true, false);
+      else this.attack(detail);
+    };
+    const onLetter = (e: Event) => {
+      const { side, combo } = (
+        e as CustomEvent<{ side: number; combo: number }>
+      ).detail;
+      this.letterMotion(side, combo);
     };
     const onShowcase = () => {
       this.resetActors();
@@ -181,6 +195,7 @@ class ArenaScene extends Phaser.Scene {
     for (const [type, listener] of [
       ["fighters", onFighters],
       ["attack", onAttack],
+      ["letter", onLetter],
       ["reset", onReset],
       ["phase", onPhase],
       ["showcase", onShowcase],
@@ -370,6 +385,99 @@ class ArenaScene extends Phaser.Scene {
     );
     this.knockdown(0, -1);
   }
+  private letterMotion(side: number, combo: number) {
+    const actor = this.actors[side];
+    if (!actor?.scene || this.finished) return;
+    const fighter = this.fighters[side];
+    const style = FIGHTER_STYLES[fighter];
+    const dir = side === 0 ? 1 : -1;
+    const x = actor.x + dir * 64;
+    const y = 290 + (combo % 3) * 12;
+    const spark = this.add.graphics().setDepth(3);
+    if (fighter === "scythe-warrior") {
+      spark.lineStyle(3, style.color, 0.85);
+      spark.beginPath();
+      spark.arc(x, y, 24, -0.65 * Math.PI, 0.55 * Math.PI);
+      spark.strokePath();
+    } else if (fighter === "gaban") {
+      spark.lineStyle(4, combo % 2 ? 0xf25b68 : 0x9cf040, 0.9);
+      spark.lineBetween(x - dir * 19, y + 16, x + dir * 18, y - 19);
+    } else if (fighter === "chainsaw-fighter") {
+      spark.lineStyle(3, 0xffe1d6, 0.9);
+      spark.beginPath();
+      for (let i = 0; i < 7; i++) {
+        const px = x - dir * 25 + dir * i * 8;
+        const py = y + (i % 2 ? 9 : -9);
+        if (i === 0) spark.moveTo(px, py);
+        else spark.lineTo(px, py);
+      }
+      spark.strokePath();
+    } else if (fighter === "spiked-club-fighter") {
+      spark.lineStyle(3, style.color, 0.9);
+      spark.strokeCircle(x, y, 16);
+      for (let i = 0; i < 4; i++)
+        spark.lineBetween(
+          x,
+          y,
+          x + Math.cos((i * Math.PI) / 2) * 29,
+          y + Math.sin((i * Math.PI) / 2) * 29,
+        );
+    } else {
+      spark.lineStyle(3, style.color, 0.8);
+      spark.lineBetween(x - dir * 17, y + 15, x + dir * 17, y - 15);
+    }
+    this.tweens.add({
+      targets: spark,
+      alpha: 0,
+      duration: 145,
+      onComplete: () => spark.destroy(),
+    });
+    if (
+      this.motionKinds[side] === "attack" ||
+      this.motionKinds[side] === "knockdown"
+    )
+      return;
+    const token = this.cancelMotion(side);
+    const pose =
+      fighter === "scythe-warrior"
+        ? combo % 2
+          ? "attack"
+          : "low"
+        : fighter === "gaban"
+          ? combo % 2
+            ? "attack"
+            : "low"
+          : fighter === "chainsaw-fighter"
+            ? combo % 3
+              ? "attack"
+              : "windup"
+            : fighter === "spiked-club-fighter"
+              ? combo % 2
+                ? "attack"
+                : "guard"
+              : "attack";
+    this.busy[side] = true;
+    this.motionKinds[side] = "letter";
+    this.pose(side, pose);
+    this.tweens.add({
+      targets: actor,
+      x: this.bases[side] + dir * 18,
+      y: this.baseline(side, pose),
+      duration: 55,
+      ease: "Quad.easeOut",
+    });
+    this.later(side, 110, token, () => {
+      this.pose(side, "idle");
+      this.tweens.add({
+        targets: actor,
+        x: this.bases[side],
+        y: GROUND_Y,
+        duration: 65,
+      });
+      this.busy[side] = false;
+      this.motionKinds[side] = "idle";
+    });
+  }
   private knockdown(side: number, dir: number) {
     const actor = this.actors[side];
     const token = this.cancelMotion(side);
@@ -431,12 +539,7 @@ class ArenaScene extends Phaser.Scene {
     const token = this.cancelMotion(side),
       dir = side === 0 ? 1 : -1;
     const move =
-      event?.move ??
-      getAttackMove(
-        event?.word?.length ?? 5,
-        event?.combo ?? 1,
-        event?.special ?? false,
-      );
+      event?.move ?? getAttackMove(event?.combo ?? 1, event?.special ?? false);
     const definition = MOVES[move];
     this.busy[side] = true;
     this.motionKinds[side] = "attack";
@@ -597,7 +700,8 @@ class ArenaScene extends Phaser.Scene {
       new CustomEvent("impact", { detail: { move, main } }),
     );
     if (!main) return;
-    if (!preview) this.moveLabel(side, move);
+    if (!preview && move !== "jab") this.moveLabel(side, move);
+    if (!preview && move === "jab") return;
     const label = this.add
       .text(x, y - 42, preview ? "" : `−${event?.damage ?? 0}`, {
         fontFamily: "monospace",

@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BattleEngine, wpm } from "../shared/game";
-function battle(options = {}) {
+import { BattleEngine, wpm, type Fighter } from "../shared/game";
+function battle(options = {}, fighter: Fighter = "maki") {
   const e = new BattleEngine("friends", "test", {
     seed: 42,
     countdownDuration: 0,
     ...options,
   });
-  e.addPlayer("a", "Alice", "maki");
+  e.addPlayer("a", "Alice", fighter);
   e.addPlayer("b", "Bob", "mikasa");
   e.ready("a", 1000);
   e.ready("b", 1000);
@@ -17,7 +17,8 @@ function battle(options = {}) {
 }
 function typeWord(e: BattleEngine, id = "a", now = 1001) {
   const p = e.player(id)!;
-  for (const char of e.state.words[p.wordIndex])
+  const word = e.state.words[p.wordIndex];
+  for (const char of word)
     assert.equal(
       e.input(
         id,
@@ -26,18 +27,16 @@ function typeWord(e: BattleEngine, id = "a", now = 1001) {
       ),
       true,
     );
-  const action = {
+  assert.equal(p.buffer, "");
+  return {
     round: e.state.round,
-    seq: p.lastSeq + 1,
-    kind: "submit" as const,
+    seq: p.lastSeq,
+    kind: "insert" as const,
+    char: word.at(-1)!,
   };
-  assert.equal(e.input(id, action, now), true);
-  return action;
 }
-test("server requires real input sequence and a correct word", () => {
+test("server requires real input sequence", () => {
   const e = battle();
-  assert.equal(e.input("a", { round: 1, seq: 1, kind: "submit" }, 1001), false);
-  assert.equal(e.player("b")!.hp, 100);
   assert.equal(
     e.input("a", { round: 1, seq: 10, kind: "insert", char: "s" }, 1002),
     false,
@@ -47,35 +46,45 @@ test("server requires real input sequence and a correct word", () => {
     false,
   );
 });
-test("completed words deal damage once even when retransmitted", () => {
+test("each correct leading letter hits once and words advance without Enter", () => {
   const e = battle();
   const action = typeWord(e);
   e.input("a", action, 1002);
   e.tick(1051);
-  assert.equal(e.player("b")!.hp, 94);
-  assert.equal(e.drainEvents().filter((e) => e.type === "attack").length, 1);
+  assert.equal(e.player("b")!.hp, 93);
+  assert.equal(e.player("a")!.wordIndex, 1);
+  assert.equal(e.drainEvents().filter((e) => e.type === "attack").length, 6);
 });
-test("typos break a combo and cannot be hidden by deleting", () => {
+test("typos break the letter streak and deleting a correct letter cannot farm hits", () => {
   const e = battle();
-  for (let i = 0; i < 3; i++) typeWord(e);
-  assert.equal(e.player("a")!.clean, 3);
   const p = e.player("a")!;
+  e.input("a", { round: 1, seq: 1, kind: "insert", char: "s" }, 1001);
+  e.input("a", { round: 1, seq: 2, kind: "delete" }, 1002);
+  assert.equal(p.buffer, "s");
+  assert.equal(p.accepted, 1);
   e.input(
     "a",
     { round: 1, seq: p.lastSeq + 1, kind: "insert", char: "z" },
     1002,
   );
-  e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "delete" }, 1002);
-  typeWord(e);
   assert.equal(p.clean, 0);
+  e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "delete" }, 1002);
+  e.input(
+    "a",
+    { round: 1, seq: p.lastSeq + 1, kind: "insert", char: "t" },
+    1003,
+  );
+  assert.equal(p.clean, 1);
+  assert.equal(p.accepted, 2);
   assert.equal(p.errors, 1);
 });
 test("same-window lethal attacks trade and produce a double knockout", () => {
   const e = battle();
-  e.player("a")!.hp = 5;
-  e.player("b")!.hp = 5;
-  typeWord(e, "a");
-  typeWord(e, "b");
+  e.player("a")!.hp = 1;
+  e.player("b")!.hp = 1;
+  e.input("a", { round: 1, seq: 1, kind: "insert", char: "s" }, 1001);
+  e.input("b", { round: 1, seq: 1, kind: "insert", char: "s" }, 1001);
+  e.input("b", { round: 1, seq: 2, kind: "insert", char: "t" }, 1001);
   e.tick(1051);
   assert.equal(e.state.phase, "roundEnd");
   assert.equal(e.state.winner, null);
@@ -109,31 +118,83 @@ test("new rounds reject old-round inputs and reset input sequencing", () => {
     true,
   );
 });
-test("only accepted completed characters count toward WPM", () => {
+test("only first-time correct letters count toward WPM", () => {
   const e = battle();
   const p = e.player("a")!;
   for (let i = 0; i < 20; i++) {
     e.input(
       "a",
-      { round: 1, seq: p.lastSeq + 1, kind: "insert", char: "s" },
+      { round: 1, seq: p.lastSeq + 1, kind: "insert", char: "z" },
       1001,
     );
     e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "delete" }, 1001);
   }
   assert.equal(wpm(p, 60000), 0);
+  assert.equal(p.pace, 0);
   typeWord(e);
   assert.equal(p.accepted, 6);
 });
-test("special attack consumes meter and adds exactly six damage", () => {
+test("only the faster current WPM lands hits, and pace decays", () => {
   const e = battle();
-  e.player("a")!.meter = 35;
-  typeWord(e);
+  e.input("a", { round: 1, seq: 1, kind: "insert", char: "s" }, 1001);
+  e.input("b", { round: 1, seq: 1, kind: "insert", char: "s" }, 1001);
+  e.tick(1051);
+  assert.equal(e.player("b")!.hp, 99);
+  assert.equal(e.player("a")!.hp, 100);
+  e.input("b", { round: 1, seq: 2, kind: "insert", char: "t" }, 1100);
+  e.tick(1151);
+  assert.equal(e.player("a")!.hp, 99);
+  e.tick(6100);
+  assert.equal(e.player("a")!.pace, 0);
+  assert.equal(e.player("b")!.pace, 0);
+});
+test("charged letter uses finisher and consumes meter", () => {
+  const e = battle();
+  e.player("a")!.meter = 39;
+  e.input("a", { round: 1, seq: 1, kind: "insert", char: "s" }, 1001);
   e.tick(1051);
   const hit = e.drainEvents().find((e) => e.type === "attack")!;
   assert.equal(hit.special, true);
   assert.equal(hit.move, "finisher");
-  assert.equal(hit.damage, 12);
-  assert.equal(e.player("a")!.meter, 1);
+  assert.equal(hit.damage, 6);
+  assert.equal(e.player("a")!.meter, 0);
+});
+test("all six attacks can fire for the four featured fighters", () => {
+  for (const fighter of [
+    "scythe-warrior",
+    "gaban",
+    "chainsaw-fighter",
+    "spiked-club-fighter",
+  ] as const) {
+    const e = battle({}, fighter);
+    const p = e.player("a")!;
+    while (p.accepted < 40) {
+      const word = e.state.words[p.wordIndex];
+      for (const char of word) {
+        if (p.accepted === 40) break;
+        assert.equal(
+          e.input(
+            "a",
+            { round: 1, seq: p.lastSeq + 1, kind: "insert", char },
+            1001,
+          ),
+          true,
+        );
+      }
+    }
+    e.tick(1051);
+    const moves = new Set(
+      e
+        .drainEvents()
+        .filter((event) => event.type === "attack")
+        .map((event) => event.move),
+    );
+    assert.deepEqual(
+      [...moves].sort(),
+      ["jab", "thrust", "sweep", "overhead", "launcher", "finisher"].sort(),
+      fighter,
+    );
+  }
 });
 test("forfeit ends match and disconnected players cannot rematch", () => {
   const e = battle();
