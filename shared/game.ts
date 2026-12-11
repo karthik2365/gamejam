@@ -83,10 +83,63 @@ export type GameEvent = {
   winnerId?: string | null;
   message?: string;
 };
-const BANK =
-  "strike shadow ember storm spark blade swift flame frost brave clash dream steel light ghost pulse focus power swift night chain heart magic moon stone quiet cloud river bloom spirit dragon thunder warrior rhythm crystal scarlet silver golden velvet arrow comet ocean forest thunder blossom courage victory harmony sunrise fearless energy typing arcade battle violet secret winter summer planet rocket thunder motion balance temple legend mighty silent clever vibrant cosmic crimson bright".split(
-    " ",
-  );
+// Shuffle a broad vocabulary once per round instead of sampling with replacement.
+const BANK = [
+  ...new Set(
+    `
+anchor apple apricot arch arrow artist autumn avenue badge bamboo banner basket
+beach beacon beauty beetle bell berry bicycle bird blanket blossom board boat
+bottle branch bread breeze bridge brook brush bubble bucket butter button cabin
+cactus candle canyon captain carrot castle cave cedar cherry chest circle city
+cliff clock clover coast coffee comet compass coral cotton courage cradle creek
+cricket crown crystal curtain cushion daisy dancer dawn desert diamond dinner
+dolphin dragon dream drizzle drum eagle earth echo ember engine evening falcon
+feather fern festival field fire flame flight flower flute forest fountain fox
+freedom frost garden gate gem ginger glacier glass globe golden grain grape
+grass gravel grove guitar harbor harvest hawk hazel heart hill honey horizon
+horse house island jacket jasmine jewel journey jungle kettle kitten ladder
+lagoon lake lantern lemon letter library lily linen lion lizard lotus luggage
+lunar maple marble meadow melody melon midnight mirror mist moment monkey moon
+morning moss mountain museum music needle nest night north notebook ocean olive
+orange orchard otter owl palace panda paper peach pebble pepper petal piano
+picnic pigeon pillow pine planet pocket pond poppy portrait potato pottery
+prairie prism pumpkin puzzle rabbit rainbow raven reef ribbon river robin
+rocket rose ruby sail sailor sand scarlet school season shadow shell shield
+shore silver sky snow soap sparrow spice spider spirit spring squirrel star
+station steel stone story stream street strike summer summit sunrise sunset
+swallow sword temple thunder tiger timber tomato torch tower train trail tree
+tulip turtle valley velvet village violet violin vision volcano voyage walnut
+water wave willow wind window winter wisdom wolf wonder wooden world yellow
+zephyr zebra acorn almond amber anvil armor atlas balcony ballet basil bay
+bench biscuit blackbird bloom bonnet border bow bowl brass bronze cabin cable
+canvas carpet carriage chalk charm chestnut chimney cinema clay cloud cocoa
+collar colony column copper crane crescent crocus cyclone dagger dahlia dart
+december delight dew doorway drift dune dusk elm emerald envelope family
+fable fabric fairy fan farmer fence fiddle finch flag flannel fleet fog forest
+fortune fossil frame galaxy garage garlic gazelle gentle giant gift glow goose
+granite green guardian hammock handle harmony haven helmet heron holly humming
+iceberg idea ink iris ivory jade jar jigsaw joy juniper kayak kestrel key
+kindness kitchen kiwi knight lace lamp lavender leaf leather legend leopard
+light lightning lime linen lock lodge lucky magnolia mandarin mango mantis
+market marsh match maze mermaid meteor mint mitten monarch morning mulberry
+nectar neon noodle nutmeg oasis oatmeal opal opera orbit origami oyster paddle
+paint palm pancake panther parchment parsley pasture patch pearl pencil penguin
+perfume phoenix pilot plum polar pollen pony porch powder prince promise quail
+quartz queen quiet quilt radish rain ranger rapids record redwood rhythm rice
+ridge ring ripple riverbank road rope rosemary saddle saffron sage salmon scarf
+sculpture secret seed sequoia shelter shimmer silk slate sleigh smile smoke
+snail snowflake solar song sorrel south spark spear sphere spinach spiral
+sprout stable stage steam stitch storm sugar sunbeam sunflower swan tangerine
+teapot terrace thistle thread tide toast topaz tractor treasure triangle tunnel
+twilight umbrella velvet vessel walnut waterfall weather wheat whistle whisper
+wildflower wings wish yarn youth zenith zipper balance brave bright clever
+cosmic crimson fearless focus mighty motion power pulse silent swift vibrant
+warrior energy magic chain blade battle arcade typing victory
+`
+      .trim()
+      .split(/\s+/),
+  ),
+];
 const cleanName = (name: string) =>
   name
     .replace(/[<>\u0000-\u001f]/g, "")
@@ -155,9 +208,12 @@ export class BattleEngine {
     return this.seed / 4294967296;
   }
   private makeWords() {
-    return Array.from({ length: 240 }, (_, i) =>
-      i === 0 ? "strike" : BANK[Math.floor(this.random() * BANK.length)],
-    );
+    const deck = [...BANK];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(this.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
   }
   private changed() {
     this.state.revision++;

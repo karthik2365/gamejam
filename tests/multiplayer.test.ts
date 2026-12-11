@@ -101,14 +101,23 @@ test(
       assert.equal(sa?.phase, "fighting");
       let seq = 0;
       const round = sa!.round;
-      for (const char of sa!.words[0])
+      const openingWord = sa!.words[0];
+      const expectedHealth =
+        100 - openingWord.length - Math.floor(openingWord.length / 6);
+      for (const char of openingWord)
         a.send("input", { round, seq: ++seq, kind: "insert", char, epoch });
       const duplicate = { round, seq, kind: "insert", char: "e", epoch };
       a.send("input", duplicate);
       await delay(650);
-      assert.equal(sa!.players.find((p) => p.id === b.sessionId)!.hp, 93);
-      assert.equal(sb!.players.find((p) => p.id === b.sessionId)!.hp, 93);
-      assert.equal(hits, 6);
+      assert.equal(
+        sa!.players.find((p) => p.id === b.sessionId)!.hp,
+        expectedHealth,
+      );
+      assert.equal(
+        sb!.players.find((p) => p.id === b.sessionId)!.hp,
+        expectedHealth,
+      );
+      assert.equal(hits, openingWord.length);
       const recovered = new Promise<void>((resolve) =>
         a.onReconnect(() => resolve()),
       );
@@ -124,7 +133,10 @@ test(
         sa!.players.find((p) => p.id === a.sessionId)!.connected,
         true,
       );
-      assert.equal(sa!.players.find((p) => p.id === b.sessionId)!.hp, 93);
+      assert.equal(
+        sa!.players.find((p) => p.id === b.sessionId)!.hp,
+        expectedHealth,
+      );
       const c = await new Client(url).create("battle", {
         name: "Carol",
         fighter: "yoo-mira",

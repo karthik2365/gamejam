@@ -24,6 +24,12 @@ type AttackVisual = Pick<
   GameEvent,
   "move" | "word" | "special" | "damage" | "combo"
 >;
+type AttackRequest = {
+  side: number;
+  event?: AttackVisual;
+  predicted: boolean;
+  preview: boolean;
+};
 type Frame = {
   x: number;
   y: number;
@@ -86,6 +92,8 @@ class ArenaScene extends Phaser.Scene {
   private phaseVersion = 0;
   private finished = false;
   private motionKinds = ["idle", "idle"];
+  private pendingLetters: (number | null)[] = [null, null];
+  private pendingAttacks: AttackRequest[][] = [[], []];
   constructor() {
     super("arena");
   }
@@ -368,6 +376,8 @@ class ArenaScene extends Phaser.Scene {
       this.busy[i] = false;
       this.motionKinds[i] = "idle";
       this.motionEnds[i] = 0;
+      this.pendingLetters[i] = null;
+      this.pendingAttacks[i] = [];
     });
   }
   private baseline(side: number, pose: string) {
@@ -384,6 +394,17 @@ class ArenaScene extends Phaser.Scene {
       }),
     );
     this.knockdown(0, -1);
+  }
+  private continueMotion(side: number) {
+    if (this.finished) return;
+    const attack = this.pendingAttacks[side].shift();
+    if (attack) {
+      this.attack(attack);
+      return;
+    }
+    const combo = this.pendingLetters[side];
+    this.pendingLetters[side] = null;
+    if (combo !== null) this.letterMotion(side, combo);
   }
   private letterMotion(side: number, combo: number) {
     const actor = this.actors[side];
@@ -432,11 +453,12 @@ class ArenaScene extends Phaser.Scene {
       duration: 145,
       onComplete: () => spark.destroy(),
     });
-    if (
-      this.motionKinds[side] === "attack" ||
-      this.motionKinds[side] === "knockdown"
-    )
+    // Keep the full silhouette readable even when several letters arrive at once.
+    // Coalesce excess letters so animations never build a long delayed backlog.
+    if (this.busy[side]) {
+      this.pendingLetters[side] = combo;
       return;
+    }
     const token = this.cancelMotion(side);
     const pose =
       fighter === "scythe-warrior"
@@ -458,24 +480,47 @@ class ArenaScene extends Phaser.Scene {
               : "attack";
     this.busy[side] = true;
     this.motionKinds[side] = "letter";
-    this.pose(side, pose);
+    this.motionEnds[side] = this.time.now + 360;
+    this.pose(side, "windup");
     this.tweens.add({
       targets: actor,
-      x: this.bases[side] + dir * 18,
-      y: this.baseline(side, pose),
-      duration: 55,
+      x: this.bases[side] - dir * 15,
+      y: this.baseline(side, "windup"),
+      duration: 65,
       ease: "Quad.easeOut",
     });
-    this.later(side, 110, token, () => {
-      this.pose(side, "idle");
+    this.later(side, 75, token, () => {
+      this.pose(side, pose);
+      this.tweens.add({
+        targets: actor,
+        x: this.bases[side] + dir * 85,
+        y: this.baseline(side, pose),
+        duration: 70,
+        ease: "Quad.easeOut",
+      });
+      this.slash(
+        side,
+        "jab",
+        this.bases[side] + dir * 175,
+        pose === "low" ? 355 : 325,
+      );
+    });
+    // Hold the weapon extension, then visibly settle back into stance.
+    this.later(side, 250, token, () => {
+      this.pose(side, "guard");
       this.tweens.add({
         targets: actor,
         x: this.bases[side],
-        y: GROUND_Y,
-        duration: 65,
+        y: this.baseline(side, "guard"),
+        duration: 90,
       });
+    });
+    this.later(side, 360, token, () => {
+      this.pose(side, "idle");
+      actor.setPosition(this.bases[side], GROUND_Y);
       this.busy[side] = false;
       this.motionKinds[side] = "idle";
+      this.continueMotion(side);
     });
   }
   private knockdown(side: number, dir: number) {
@@ -521,21 +566,19 @@ class ArenaScene extends Phaser.Scene {
       actor.setPosition(this.bases[side], GROUND_Y);
       this.busy[side] = false;
       this.motionKinds[side] = "idle";
+      this.continueMotion(side);
     });
   }
-  attack({
-    side,
-    event,
-    predicted,
-    preview,
-  }: {
-    side: number;
-    event?: AttackVisual;
-    predicted: boolean;
-    preview: boolean;
-  }) {
+  attack({ side, event, predicted, preview }: AttackRequest) {
     const actor = this.actors[side];
     if (!actor?.scene || this.finished) return;
+    if (!preview && !predicted && this.busy[side]) {
+      const queue = this.pendingAttacks[side];
+      if (queue.length < 3) queue.push({ side, event, predicted, preview });
+      else if (event?.move === "finisher")
+        queue[queue.length - 1] = { side, event, predicted, preview };
+      return;
+    }
     const token = this.cancelMotion(side),
       dir = side === 0 ? 1 : -1;
     const move =
@@ -600,6 +643,7 @@ class ArenaScene extends Phaser.Scene {
           this.later(side, duration, token, () => {
             this.busy[side] = false;
             this.motionKinds[side] = "idle";
+            this.continueMotion(side);
           });
       };
       if (step.at === 0) apply();
@@ -693,6 +737,7 @@ class ArenaScene extends Phaser.Scene {
           this.pose(targetSide, "idle");
           this.busy[targetSide] = false;
           this.motionKinds[targetSide] = "idle";
+          this.continueMotion(targetSide);
         });
       }
     }

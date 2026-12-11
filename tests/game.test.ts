@@ -13,6 +13,7 @@ function battle(options = {}, fighter: Fighter = "maki") {
   e.ready("b", 1000);
   e.tick(1000);
   e.drainEvents();
+  e.state.words[0] = "strike"; // Fixed fixture; production rounds use shuffled words.
   return e;
 }
 function typeWord(e: BattleEngine, id = "a", now = 1001) {
@@ -210,4 +211,28 @@ test("forfeit ends match and disconnected players cannot rematch", () => {
   const id = e.state.id;
   e.rematch(2000);
   assert.equal(e.state.id, id);
+});
+
+test("round vocabulary has hundreds of unique words and a varied opener", () => {
+  const openers = new Set<string>();
+  for (const seed of [1, 42, 99, 314]) {
+    const e = new BattleEngine("practice", "words", {
+      seed,
+      countdownDuration: 0,
+    });
+    e.addPlayer("a", "A", "gaban");
+    e.addPlayer("b", "B", "scythe-warrior");
+    e.ready("a", 1000);
+    e.ready("b", 1000);
+    const first = [...e.state.words];
+    assert.ok(first.length >= 400);
+    assert.equal(new Set(first).size, first.length);
+    assert.ok(first.every((word) => /^[a-z]+$/.test(word)));
+    openers.add(first[0]);
+    e.tick(e.state.endsAt + 1);
+    e.tick(e.state.nextAt + 1);
+    assert.notDeepEqual(e.state.words, first);
+    assert.equal(new Set(e.state.words).size, e.state.words.length);
+  }
+  assert.ok(openers.size > 1);
 });
