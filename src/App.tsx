@@ -16,8 +16,10 @@ import {
 import { BattleClient } from "./client";
 import VersusIntro from "./VersusIntro";
 import TitleMenu from "./TitleMenu";
+import ExMeter from "./ExMeter";
 import {
   FIGHTERS,
+  EX_MAX,
   fighterName,
   accuracy,
   wpm,
@@ -46,6 +48,8 @@ export default function App() {
   const [titleMenu, setTitleMenu] = useState(
     () => !new URLSearchParams(location.search).has("room"),
   );
+  const [practiceStep, setPracticeStep] = useState<"player" | "bot" | "ready">("player");
+  const [botFighter, setBotFighter] = useState<Fighter>("mikasa");
   const [state, setState] = useState<Snapshot>(game.state),
     [fighter, setFighter] = useState<Fighter>(() =>
       readLocal("fighter", "maki"),
@@ -113,6 +117,8 @@ export default function App() {
       }
       setState(s);
     };
+    // Resubscribe to the current snapshot after Strict Mode / live reload cleanup.
+    setState(game.state);
     game.onEvent = (event: GameEvent) => {
       if (seen.current.has(event.id)) return;
       seen.current.add(event.id);
@@ -122,7 +128,7 @@ export default function App() {
       if (event.type === "attack") {
         animateAttack(event.playerId === game.me ? 0 : 1, event);
         if (event.playerId === game.me && event.move === "finisher") {
-          setComboFlash("LIMIT BREAK");
+          setComboFlash("EX SPECIAL");
           setTimeout(() => setComboFlash(""), 1000);
         }
       }
@@ -165,6 +171,10 @@ export default function App() {
       arenaBus.removeEventListener("impact", impactSound);
       arenaBus.removeEventListener("move-started", moveStarted);
       clearTimeout(toastTimer.current);
+      game.onState = () => {};
+      game.onEvent = () => {};
+      game.onStatus = () => {};
+      game.onError = () => {};
       void game.stop();
     };
   }, [game]);
@@ -173,8 +183,8 @@ export default function App() {
     writeLocal("name", name);
     writeLocal("sound", sound);
     if (!game.engine && !game.room && state.phase === "waiting")
-      game.preview(fighter, name);
-  }, [fighter, name, sound]);
+      game.preview(fighter, name, botFighter);
+  }, [fighter, name, sound, botFighter]);
   useEffect(() => {
     if (state.phase === "fighting" && !modal) input.current?.focus();
   }, [state.phase, modal]);
@@ -250,6 +260,10 @@ export default function App() {
   function typeKey(key: string) {
     if (state.phase !== "fighting" || modal || (online && status !== "online"))
       return;
+    if (key === "Enter") {
+      useEx();
+      return;
+    }
     const currentWord = state.words[index.current] ?? "";
     if (!currentWord) return;
     if (key === "Backspace") {
@@ -264,7 +278,7 @@ export default function App() {
       }
       return;
     }
-    if (key === " " || key === "Enter") {
+    if (key === " ") {
       if (typed.current !== currentWord) typedStreak.current = 0;
       typed.current = "";
       index.current++;
@@ -301,8 +315,18 @@ export default function App() {
       /^[a-zA-Z]$/.test(e.key)
     ) {
       e.preventDefault();
+      if (e.key === "Enter" && e.repeat) return;
       typeKey(e.key);
     }
+  }
+  function useEx() {
+    if (state.phase !== "fighting" || modal || (online && status !== "online")) return;
+    if ((self?.meter ?? 0) < EX_MAX) {
+      notify("Charge EX with 40 correct letters, then press Enter.");
+      return;
+    }
+    game.input({ round: round.current, seq: ++seq.current, kind: "special" });
+    input.current?.focus();
   }
   function handleInput(e: React.ChangeEvent<HTMLInputElement>) {
     const value = e.target.value.toLowerCase().slice(0, 40),
@@ -331,7 +355,7 @@ export default function App() {
     setBusy(true);
     try {
       round.current = -1;
-      await game.practice(fighter, name, botSpeed);
+      await game.practice(fighter, name, botSpeed, botFighter);
       input.current?.focus();
     } finally {
       setBusy(false);
@@ -362,7 +386,8 @@ export default function App() {
     setWordIndex(0);
     game.me = "you";
     setStatus("local");
-    game.preview(fighter, name);
+    setPracticeStep("player");
+    game.preview(fighter, name, botFighter);
     arenaBus.dispatchEvent(new Event("reset"));
   }
   async function copyInvite() {
@@ -377,6 +402,17 @@ export default function App() {
     }
   }
   const chosen = online ? (self?.fighter ?? fighter) : fighter;
+  // Practice always renders the explicit selections; online uses room state.
+  const leftFighter = online ? (self?.fighter ?? fighter) : fighter;
+  const rightFighter = online ? (opponent?.fighter ?? botFighter) : botFighter;
+  const choosingBot = mode === "practice" && practiceStep !== "player";
+  const highlightedFighter = choosingBot ? botFighter : chosen;
+  function selectRosterFighter(next: Fighter) {
+    if (choosingBot) {
+      setBotFighter(next);
+      setPracticeStep("bot");
+    } else setFighter(next);
+  }
   const title =
     state.phase === "countdown"
       ? `${countdown}`
@@ -411,6 +447,7 @@ export default function App() {
             fighter={fighter}
             onPlay={(next) => {
               setMode(next);
+              setPracticeStep("player");
               setTitleMenu(false);
             }}
             onControls={() => setModal("rules")}
@@ -423,60 +460,7 @@ export default function App() {
             blocked={modal !== null}
           />
         )}
-        <header className="topbar">
-          <a className="brand" href="/" aria-label="Keyclash home">
-            <span className="brand-mark">
-              K<span>╱</span>
-            </span>
-            KEYCLASH<span className="brand-label">TYPE TO FIGHT</span>
-          </a>
-          <nav>
-            <button
-              onClick={async () => {
-                await leave();
-                setTitleMenu(true);
-              }}
-            >
-              Main menu
-            </button>
-            <button onClick={() => setModal("rules")}>
-              How to play <span className="keycap">?</span>
-            </button>
-            <button onClick={() => setModal("history")}>Battle log</button>
-            <button
-              className="sound-button"
-              aria-label={sound ? "Mute sound" : "Enable sound"}
-              onClick={() => setSound(!sound)}
-            >
-              {sound ? "♫" : "♪"}
-              <span>{sound ? "ON" : "OFF"}</span>
-            </button>
-            <button
-              className="profile-button"
-              onClick={() => setModal("profile")}
-            >
-              <span className="avatar">{name.slice(0, 1).toUpperCase()}</span>
-              <span>{name}</span>
-            </button>
-          </nav>
-        </header>
         <main>
-          <div className="page-heading">
-            <div>
-              <div className="eyebrow">
-                <span className="tiny-cross">✦</span> THE KEYBOARD IS YOUR
-                WEAPON
-              </div>
-              <h1>
-                TYPE. STRIKE. <span>REPEAT.</span>
-              </h1>
-            </div>
-            <div className="heading-note">
-              Fast fingers. Clean combos.
-              <br />
-              One opponent. No excuses.
-            </div>
-          </div>
           <div className="game-layout">
             <section
               className="battle-column"
@@ -527,7 +511,12 @@ export default function App() {
                 <div className="arena-hud">
                   <div className="player-hud">
                     <div className="player-name">
-                      <span className="player-number">P1</span>
+                      <img
+                        className="hud-fighter-portrait"
+                        src={`/assets/fighters/${leftFighter}-portrait.webp`}
+                        alt={`Player 1: ${fighterName(leftFighter)}`}
+                        draggable={false}
+                      />
                       <strong>{self?.name ?? name}</strong>
                       <span className="round-dots">
                         {[0, 1].map((i) => (
@@ -541,6 +530,12 @@ export default function App() {
                     <div className="health-track">
                       <div style={{ width: `${self?.hp ?? 100}%` }} />
                     </div>
+                    <ExMeter
+                      value={self?.meter ?? 0}
+                      label="Player 1"
+                      onUse={useEx}
+                      enabled={state.phase === "fighting" && (!online || status === "online")}
+                    />
                     <div className="hud-bottom">
                       <strong className={speed > rivalSpeed ? "leading" : ""}>
                         {speed} WPM
@@ -563,13 +558,17 @@ export default function App() {
                         ))}
                       </span>
                       <strong>{opponent?.name ?? "Waiting for player"}</strong>
-                      <span className="player-number">
-                        {online ? "P2" : "CPU"}
-                      </span>
+                      <img
+                        className="hud-fighter-portrait"
+                        src={`/assets/fighters/${rightFighter}-portrait.webp`}
+                        alt={`${online ? "Player 2" : "Computer"}: ${fighterName(rightFighter)}`}
+                        draggable={false}
+                      />
                     </div>
                     <div className="health-track">
                       <div style={{ width: `${opponent?.hp ?? 100}%` }} />
                     </div>
+                    <ExMeter value={opponent?.meter ?? 0} label={online ? "Player 2" : "Computer"} />
                     <div className="hud-bottom">
                       <span>{opponent?.hp ?? 100} HP</span>
                       <strong className={rivalSpeed > speed ? "leading" : ""}>
@@ -579,8 +578,8 @@ export default function App() {
                   </div>
                 </div>
                 <Arena
-                  left={self?.fighter ?? fighter}
-                  right={opponent?.fighter ?? "mikasa"}
+                  left={leftFighter}
+                  right={rightFighter}
                   onReady={setArenaReady}
                   typingPrompt={
                     state.phase === "fighting" ? (
@@ -712,14 +711,14 @@ export default function App() {
                 </div>
                 <div className="limit-stat">
                   <span>
-                    LIMIT BREAK <small>{self?.meter ?? 0}/40</small>
+                    EX METER <small>{self?.meter ?? 0}/40</small>
                   </span>
                   <div className="limit-track">
                     <i
                       style={{ width: `${((self?.meter ?? 0) / 40) * 100}%` }}
                     />
                   </div>
-                  <small>40 correct letters charge your finisher.</small>
+                   <small>40 correct letters · Enter to use EX.</small>
                 </div>
               </div>
               {state.phase === "waiting" && !online && mode === "practice" && (
@@ -767,6 +766,80 @@ export default function App() {
               )}
             </section>
             <aside className="setup-panel" aria-label="Character selection">
+              <header className="roster-heading">
+                <h1>{choosingBot ? practiceStep === "ready" ? "READY TO FIGHT" : "SELECT BOT FIGHTER" : "SELECT YOUR FIGHTER"}</h1>
+                <p>{mode === "practice" ? "VS THE COMPUTER" : "CHALLENGE A FRIEND"}</p>
+              </header>
+              <section className="roster-preview" aria-label={choosingBot ? "Selected bot fighter" : "Selected fighter"}>
+                <img
+                  src={`/assets/fighters/${highlightedFighter}-portrait.webp`}
+                  alt={fighterName(highlightedFighter)}
+                  draggable={false}
+                />
+                <div className="roster-details" aria-live="polite">
+                  <span className="eyebrow">{choosingBot ? "COMPUTER" : "PLAYER 1"}</span>
+                  <h2>{fighterName(highlightedFighter)}</h2>
+                  <p>{TAGS[highlightedFighter]}</p>
+                  <dl>
+                    <div><dt>HP</dt><dd>100</dd></div>
+                    <div><dt>ROUND</dt><dd>60 SEC</dd></div>
+                    <div><dt>MATCH</dt><dd>BEST OF 3</dd></div>
+                  </dl>
+                </div>
+                {mode === "practice" && (
+                  <button
+                    className="primary roster-confirm"
+                    disabled={busy || active || (practiceStep === "ready" && !arenaReady)}
+                    onClick={() => {
+                      if (practiceStep === "player") setPracticeStep("bot");
+                      else if (practiceStep === "bot") setPracticeStep("ready");
+                      else void start();
+                    }}
+                  >
+                    {practiceStep === "player"
+                      ? "Select"
+                      : practiceStep === "bot"
+                        ? "Select bot"
+                        : !arenaReady
+                          ? "Loading fighters…"
+                          : busy ? "Preparing arena…" : "Start battle"}
+                    <span>↵</span>
+                  </button>
+                )}
+              </section>
+              <div
+                className="fighter-grid"
+                role="group"
+                aria-label="Fighter roster"
+                onKeyDown={(event) => {
+                  if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || online || active) return;
+                  event.preventDefault();
+                  const direction = event.key === 'ArrowRight' ? 1 : -1;
+                  const next = (FIGHTERS.indexOf(highlightedFighter) + direction + FIGHTERS.length) % FIGHTERS.length;
+                  selectRosterFighter(FIGHTERS[next]);
+                  event.currentTarget.querySelectorAll('button')[next]?.focus();
+                }}
+              >
+                {FIGHTERS.map((f) => (
+                  <button
+                    key={f}
+                    disabled={active || online}
+                    className={`fighter-card ${highlightedFighter === f ? "active" : ""}`}
+                    onClick={() => selectRosterFighter(f)}
+                    aria-label={`Select ${fighterName(f)}${choosingBot ? " as bot" : ""}`}
+                    aria-pressed={highlightedFighter === f}
+                  >
+                    <img
+                      src={`/assets/fighters/${f}-portrait.webp`}
+                      alt=""
+                      decoding="async"
+                    />
+                    <span>{fighterName(f)}</span>
+                    {highlightedFighter === f && <i>{choosingBot ? "CPU" : "P1"}</i>}
+                  </button>
+                ))}
+              </div>
+              <div className="roster-settings">
               <div
                 className="selection-modes"
                 role="tablist"
@@ -776,7 +849,10 @@ export default function App() {
                   role="tab"
                   aria-selected={mode === "practice"}
                   disabled={online}
-                  onClick={() => setMode("practice")}
+                  onClick={() => {
+                    setMode("practice");
+                    setPracticeStep("player");
+                  }}
                 >
                   Practice
                 </button>
@@ -784,55 +860,30 @@ export default function App() {
                   role="tab"
                   aria-selected={mode === "friends"}
                   disabled={online}
-                  onClick={() => setMode("friends")}
+                  onClick={() => {
+                    setMode("friends");
+                    setPracticeStep("player");
+                  }}
                 >
                   Challenge a friend
                 </button>
               </div>
-              <div className="panel-heading">
-                <span className="eyebrow">BUILD YOUR CHALLENGE</span>
-                <span className="outline-icon">✧</span>
-              </div>
-              <h2>
-                Choose your fighter<span>.</span>
-              </h2>
-              <p>
-                Different energy. Same rules.
-                <br />
-                Your typing makes the difference.
-              </p>
-              <div className="fighter-grid">
-                {FIGHTERS.map((f) => (
-                  <button
-                    key={f}
-                    disabled={active || online}
-                    className={`fighter-card ${chosen === f ? "active" : ""}`}
-                    onClick={() => setFighter(f)}
-                    aria-label={`Select ${fighterName(f)}`}
-                    aria-pressed={chosen === f}
-                  >
-                    <img
-                      src={`/assets/fighters/${f}-portrait.webp`}
-                      alt=""
-                      decoding="async"
-                    />
-                    <span>{fighterName(f)}</span>
-                    {chosen === f && <i>✓</i>}
-                  </button>
-                ))}
-              </div>
-              <div className="fighter-tag">
-                <span>SELECTED / {fighterName(chosen).toUpperCase()}</span>
-                <strong>{TAGS[chosen]}</strong>
-              </div>
-              <div className="setup-divider" />
               {mode === "practice" ? (
                 <>
-                  <div className="mode-description">
-                    <span className="section-icon">◈</span>
+                  <div className="practice-matchup">
                     <div>
-                      <h3>Sharpen your skills</h3>
-                      <p>A worthy rival. Your own pace.</p>
+                      <span>YOU</span>
+                      <strong>{fighterName(fighter)}</strong>
+                      {practiceStep !== "player" && (
+                        <button onClick={() => setPracticeStep("player")}>Change</button>
+                      )}
+                    </div>
+                    <div>
+                      <span>CPU</span>
+                      <strong>{practiceStep === "player" ? "Choose next" : fighterName(botFighter)}</strong>
+                      {practiceStep === "ready" && (
+                        <button onClick={() => setPracticeStep("bot")}>Change</button>
+                      )}
                     </div>
                   </div>
                   <div className="difficulty-label">
@@ -856,20 +907,6 @@ export default function App() {
                     <span>WARM UP</span>
                     <span>NO MERCY</span>
                   </div>
-                  <button
-                    className="primary"
-                    disabled={busy || active || !arenaReady}
-                    onClick={start}
-                  >
-                    {!arenaReady
-                      ? "Loading fighters…"
-                      : busy
-                        ? "Preparing arena…"
-                        : state.phase === "matchEnd"
-                          ? "New practice match"
-                          : "Start battle"}{" "}
-                    <span>↵</span>
-                  </button>
                 </>
               ) : online ? (
                 <div className="room-panel">
@@ -920,13 +957,6 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  <div className="mode-description">
-                    <span className="section-icon">⚔</span>
-                    <div>
-                      <h3>Settle it with words</h3>
-                      <p>A private arena for you and a friend.</p>
-                    </div>
-                  </div>
                   <button
                     className="primary"
                     onClick={() => connect(true)}
@@ -965,12 +995,24 @@ export default function App() {
                   Leave arena
                 </button>
               )}
-              <div className="setup-footnote">
-                <span>⌁</span>{" "}
-                {online
-                  ? "Server-confirmed hits. Instant typing."
-                  : "No signup. No waiting. Just you and the keys."}
               </div>
+              <footer className="roster-footer">
+                <button
+                  disabled={busy}
+                  onClick={async () => {
+                    if (mode === "practice" && practiceStep !== "player") {
+                      setPracticeStep(practiceStep === "ready" ? "bot" : "player");
+                      return;
+                    }
+                    await leave();
+                    setTitleMenu(true);
+                  }}
+                >
+                  ← Back
+                </button>
+                <span>← / → : SELECT <b>·</b> ENTER : PICK</span>
+                <span>TYPE FIGHTER</span>
+              </footer>
             </aside>
           </div>
           {isPlaying && (
@@ -990,15 +1032,6 @@ export default function App() {
               </button>
             </div>
           )}
-          <div className="bottom-strip">
-            <span>
-              <i /> BUILT FOR FAST FINGERS
-            </span>
-            <span>
-              TYPE CLEAN <b>✦</b> BUILD COMBOS <b>✦</b> CLAIM THE ROUND
-            </span>
-            <span>BEST OF 3 · 60 SECOND ROUNDS</span>
-          </div>
         </main>
         {toast && (
           <div className="toast" role="status">
@@ -1063,10 +1096,11 @@ export default function App() {
                   <div className="rule">
                     <b>03</b>
                     <div>
-                      <h3>Break the limit.</h3>
+                      <h3>Charge your EX.</h3>
                       <p>
-                        Forty correct letters charge a finisher. It fires on
-                        your next leading letter. Win two rounds to take the
+                        Forty correct letters fill your EX meter. Press Enter
+                        when full to use your special attack. Space advances to
+                        the next word. Win two rounds to take the
                         match. Equal health or double knockouts draw the round.
                       </p>
                     </div>
@@ -1157,10 +1191,10 @@ export default function App() {
       </div>
       {showVersus && (
         <VersusIntro
-          left={self?.fighter ?? fighter}
-          right={opponent?.fighter ?? "mikasa"}
-          leftTitle={TAGS[self?.fighter ?? fighter]}
-          rightTitle={TAGS[opponent?.fighter ?? "mikasa"]}
+          left={leftFighter}
+          right={rightFighter}
+          leftTitle={TAGS[leftFighter]}
+          rightTitle={TAGS[rightFighter]}
           countdown={countdown}
         />
       )}

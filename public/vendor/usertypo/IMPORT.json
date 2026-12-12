@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/usertypo/usertypo_",
+  "branch": "dev",
+  "commit": "f4bf86b436689f0bf7968d28b53f2c49f3dcbef7",
+  "license": "AGPL-3.0-only",
+  "files": [
+    { "upstream": "LICENSE", "local": "vendor/usertypo/LICENSE", "gitBlobSha": "0ad25db4bd1d86c452db3f9602ccdbe172438f52" },
+    { "upstream": "minigames/src/tug-of-type/game.js", "local": "vendor/usertypo/minigames/src/tug-of-type/game.js", "gitBlobSha": "567da9a4e6a4c726c95e6bc20b00a0216f43bf38" },
+    { "upstream": "minigames/src/type-shooter/game.js", "local": "vendor/usertypo/minigames/src/type-shooter/game.js", "gitBlobSha": "18f6dec996e88949a3a47761b0533b01ee005f88" },
+    { "upstream": "minigames/src/previews.js", "local": "vendor/usertypo/minigames/src/previews.js", "gitBlobSha": "9519e6f4ecb006f41b8c220a4474e2f9b91497b5" },
+    { "upstream": "pages/minigames/tug-of-type.html", "local": "vendor/usertypo/pages/minigames/tug-of-type.html", "gitBlobSha": "5df68421141a4de0e80dd855fa347614f58dd9ca" },
+    { "upstream": "pages/minigames/type-shooter.html", "local": "vendor/usertypo/pages/minigames/type-shooter.html", "gitBlobSha": "ce78beac55ac50857c5af1756edce76c5ecc5986" },
+    { "upstream": "css/material-symbols.css", "local": "vendor/usertypo/css/material-symbols.css", "gitBlobSha": "b9def1cf76f3298ee0d081fc4496ebe06fd95303" },
+    { "upstream": "css/fonts/material-symbols.ttf", "local": "css/fonts/material-symbols.ttf", "gitBlobSha": "9e766e9229171d3aaf5ec633ac20e1fa9bde8365" },
+    { "upstream": "lang/english.json", "local": "lang/english.json", "gitBlobSha": "af55058e371df90c7aeb5eaef9595185970d0777" },
+    { "upstream": "lang/english_1k.json", "local": "lang/english_1k.json", "gitBlobSha": "edb796bfa7bc79cc23b3788e0a35b8a96f2a9d87" },
+    { "upstream": "lang/english_2k.json", "local": "lang/english_2k.json", "gitBlobSha": "1b26e3879ddf641cd4d7c91cf60246c9a89de38d" },
+    { "upstream": "lang/english_5k.json", "local": "lang/english_5k.json", "gitBlobSha": "c2eb33c23e69fcd512b04af9622ccd2e739364d5" },
+    { "upstream": "lang/english_10k.json", "local": "lang/english_10k.json", "gitBlobSha": "b2af27cc7f69539dceca94fe74f62c4c172555aa" },
+    { "upstream": "minigames/src/type-bomb/game.js", "local": "vendor/usertypo/minigames/src/type-bomb/game.js", "gitBlobSha": "c3f4befc517b7804a0ce663988411a7c62f1ef12" },
+    { "upstream": "minigames/src/tile-type/game.js", "local": "vendor/usertypo/minigames/src/tile-type/game.js", "gitBlobSha": "8ed41d8c6db51102dea070900f884fbfecd18bb9" },
+    { "upstream": "minigames/src/tile-type/songs.js", "local": "vendor/usertypo/minigames/src/tile-type/songs.js", "gitBlobSha": "92f9b641d66b104bc618c1b1df73335d10f4d25f" },
+    { "upstream": "pages/minigames/type-bomb.html", "local": "vendor/usertypo/pages/minigames/type-bomb.html", "gitBlobSha": "b6e7c5626fefe7a9424d308b88207db8c648a3d8" },
+    { "upstream": "pages/minigames/tile-type.html", "local": "vendor/usertypo/pages/minigames/tile-type.html", "gitBlobSha": "be4823ed20839581b4434de84e74ead5d7b1762f" },
+    { "upstream": "pages/minigames.html", "local": "vendor/usertypo/pages/minigames.html", "gitBlobSha": "18ab609a8f649c3fa1bc592200dd09e4792c87ba" }
+  ]
+}

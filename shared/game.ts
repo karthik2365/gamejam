@@ -25,10 +25,12 @@ export const FIGHTER_NAMES: Record<Fighter, string> = {
 export type Phase =
   "waiting" | "countdown" | "fighting" | "roundEnd" | "matchEnd";
 export type Mode = "practice" | "friends";
+export const EX_MAX = 40;
+export const EX_DAMAGE = 6;
 export type InputAction = {
   round: number;
   seq: number;
-  kind: "insert" | "delete" | "advance";
+  kind: "insert" | "delete" | "advance" | "special";
   char?: string;
 };
 export type Player = {
@@ -343,20 +345,17 @@ export class BattleEngine {
         p.correct++;
         p.accepted++;
         p.clean++;
-        p.meter = Math.min(40, p.meter + 1);
+        p.meter = Math.min(EX_MAX, p.meter + 1);
         const recent = this.recentLetters.get(id) ?? [];
         recent.push(now);
         this.recentLetters.set(id, recent);
         this.updatePace(now);
         const target = this.state.players.find((other) => other.id !== id);
-        const special = p.meter === 40;
-        const move = getAttackMove(p.clean, special);
+        const move = getAttackMove(p.clean, false);
         this.event({ type: "letter", playerId: id, move, combo: p.clean });
         if (target && p.pace > target.pace) {
           const damage =
-            move === "finisher"
-              ? 6
-              : move === "launcher"
+            move === "launcher"
                 ? 3
                 : move === "jab"
                   ? 1
@@ -364,13 +363,12 @@ export class BattleEngine {
           this.attacks.push({
             playerId: id,
             damage,
-            special,
+            special: false,
             move,
             combo: p.clean,
             word: expected,
             id: `${this.state.id}:${this.state.round}:${id}:${input.seq}`,
           });
-          if (special) p.meter = 0;
         }
       } else {
         p.errors++;
@@ -378,6 +376,19 @@ export class BattleEngine {
         p.clean = 0;
       }
       p.buffer += input.char;
+    } else if (input.kind === "special") {
+      if (p.meter === EX_MAX) {
+        p.meter = 0;
+        this.attacks.push({
+          playerId: id,
+          damage: EX_DAMAGE,
+          special: true,
+          move: "finisher",
+          combo: p.clean,
+          word: expected,
+          id: `${this.state.id}:${this.state.round}:${id}:${input.seq}`,
+        });
+      }
     } else if (input.kind === "advance") {
       if (p.buffer === expected) p.words++;
       else p.clean = 0;

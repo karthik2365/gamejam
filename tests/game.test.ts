@@ -157,12 +157,14 @@ test("only the faster current WPM lands hits, and pace decays", () => {
   assert.equal(e.player("a")!.pace, 0);
   assert.equal(e.player("b")!.pace, 0);
 });
-test("charged letter uses finisher and consumes meter", () => {
+test("charged EX stays full until a special input consumes it", () => {
   const e = battle();
   e.player("a")!.meter = 39;
   e.input("a", { round: 1, seq: 1, kind: "insert", char: "s" }, 1001);
+  assert.equal(e.player("a")!.meter, 40);
+  e.input("a", { round: 1, seq: 2, kind: "special" }, 1002);
   e.tick(1051);
-  const hit = e.drainEvents().find((e) => e.type === "attack")!;
+  const hit = e.drainEvents().find((e) => e.type === "attack" && e.special)!;
   assert.equal(hit.special, true);
   assert.equal(hit.move, "finisher");
   assert.equal(hit.damage, 6);
@@ -195,6 +197,7 @@ test("all six attacks can fire for the four featured fighters", () => {
         );
       }
     }
+    e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "special" }, 1001);
     e.tick(1051);
     const moves = new Set(
       e

@@ -1,6 +1,7 @@
 import { Client, type Room } from "@colyseus/sdk";
 import {
   BattleEngine,
+  EX_MAX,
   practiceOpponent,
   type Snapshot,
   type GameEvent,
@@ -33,10 +34,10 @@ export class BattleClient {
   constructor() {
     this.state = this.preview("maki", "You");
   }
-  preview(fighter: Fighter, name: string) {
+  preview(fighter: Fighter, name: string, botFighter = practiceOpponent(fighter)) {
     const e = new BattleEngine("practice");
     e.addPlayer("you", name, fighter);
-    e.addPlayer("bot", "CPU · Ronin", practiceOpponent(fighter));
+    e.addPlayer("bot", "CPU · Ronin", botFighter);
     this.state = e.snapshot();
     this.onState(this.state);
     return this.state;
@@ -45,7 +46,20 @@ export class BattleClient {
     this.intentional = true;
     clearInterval(this.tickTimer);
     clearInterval(this.pingTimer);
+    this.tickTimer = undefined;
+    this.pingTimer = undefined;
+    const localMatch = this.engine;
     this.engine = undefined;
+    this.botRound = 0;
+    this.botSeq = 0;
+    this.botCorrecting = false;
+    this.nextBot = 0;
+    if (localMatch) {
+      const player = localMatch.player("you")!;
+      const bot = localMatch.player("bot")!;
+      // A stopped simulation must never retain a frozen "fighting" snapshot.
+      this.preview(player.fighter, player.name, bot.fighter);
+    }
     if (this.room) {
       sessionStorage.removeItem("keyclash:reconnect");
       const room = this.room;
@@ -56,7 +70,12 @@ export class BattleClient {
     }
     this.intentional = false;
   }
-  async practice(fighter: Fighter, name: string, wpm: number) {
+  async practice(
+    fighter: Fighter,
+    name: string,
+    wpm: number,
+    botFighter = practiceOpponent(fighter),
+  ) {
     await this.stop();
     this.me = "you";
     this.status = "local";
@@ -66,7 +85,7 @@ export class BattleClient {
     this.botCorrecting = false;
     this.engine = new BattleEngine("practice");
     this.engine.addPlayer("you", name, fighter);
-    this.engine.addPlayer("bot", "CPU · Ronin", practiceOpponent(fighter));
+    this.engine.addPlayer("bot", "CPU · Ronin", botFighter);
     const now = Date.now();
     this.engine.ready("you", now);
     this.engine.ready("bot", now);
@@ -91,11 +110,13 @@ export class BattleClient {
     const p = e.player("bot")!,
       word = e.state.words[p.wordIndex];
     if (!word) return;
-    const kind = this.botCorrecting
-      ? "delete"
-      : p.buffer === word
-        ? "advance"
-        : "insert";
+    const kind = p.meter === EX_MAX
+      ? "special"
+      : this.botCorrecting
+        ? "delete"
+        : p.buffer === word
+          ? "advance"
+          : "insert";
     const char = kind === "insert" ? word[p.buffer.length] : undefined;
     const typo = kind === "insert" && Math.random() < 0.025;
     e.input(
@@ -108,7 +129,7 @@ export class BattleClient {
       },
       now,
     );
-    this.botCorrecting = typo;
+    if (kind !== "special") this.botCorrecting = typo;
     this.nextBot =
       now + (60000 / (this.botWpm * 5)) * (0.7 + Math.random() * 0.6);
   }

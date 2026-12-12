@@ -96,8 +96,8 @@ export const MOVES: Record<AttackMove, MoveDefinition> = {
     ],
   },
   finisher: {
-    title: "Limit breaker",
-    trigger: "40 correct letters, while leading",
+    title: "EX special",
+    trigger: "Full EX meter + Enter",
     anticipation: "windup",
     steps: [
       { at: 0, pose: "guard", advance: -20 },

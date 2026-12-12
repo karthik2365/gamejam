@@ -12,6 +12,11 @@
   --line: #2c2d37;
   --mono: "Space Mono", monospace;
   --display: "Barlow Condensed", Impact, sans-serif;
+  --theme-bg: #000000;
+  --theme-primary: #ffffff;
+  --theme-text: #cccccc;
+  --theme-fg-strong: #ffffff;
+  --theme-error: #ff5050;
 }
 * {
   box-sizing: border-box;
@@ -261,7 +266,7 @@ h1 span {
   top: 20px;
   left: 22px;
   right: 22px;
-  z-index: 4;
+  z-index: 6;
   display: grid;
   grid-template-columns: 1fr 78px 1fr;
   gap: 12px;
@@ -287,6 +292,28 @@ h1 span {
   font: 9px var(--mono);
   padding: 2px 4px;
   border: 1px solid #cba17c55;
+}
+.hud-fighter-portrait {
+  display: block;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  object-fit: cover;
+  object-position: center top;
+  image-rendering: pixelated;
+  border: 1px solid #cba17c80;
+  background: #11121bcc;
+}
+.opponent .hud-fighter-portrait {
+  border-color: #b5adbd80;
+  transform: scaleX(-1);
+}
+@media (max-width: 600px) {
+  .hud-fighter-portrait {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
 }
 .round-dots {
   display: flex;
@@ -329,6 +356,107 @@ h1 span {
 .opponent .health-track > div {
   margin-left: auto;
   background: linear-gradient(90deg, #a299cc, #c5b9eb);
+}
+.ex-meter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  min-height: 16px;
+  font: 8px/1 var(--mono);
+  color: #bbb7cc;
+}
+.ex-label {
+  display: contents;
+}
+.ex-label > strong {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 10px;
+  font-style: italic;
+  color: #f7cf9e;
+}
+.ex-label > span,
+.ex-label > button {
+  grid-column: 3;
+  grid-row: 1;
+  white-space: nowrap;
+}
+.ex-label > button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  font: inherit;
+  color: #bdf7ff;
+}
+.ex-label kbd {
+  margin: 0;
+  padding: 1px 3px;
+  border-color: #89dbe5;
+  color: inherit;
+}
+.ex-track {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  height: 7px;
+  overflow: hidden;
+  padding: 1px;
+  border: 1px solid #c9a99755;
+  background: #11121ed9;
+  transform: skew(-12deg);
+}
+.ex-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ae8057, #ffce97);
+  transition: width 0.08s linear;
+}
+.ex-track:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0, transparent calc(25% - 1px), #111a calc(25% - 1px), #111a 25%);
+}
+.opponent .ex-track {
+  transform: skew(12deg);
+}
+.opponent .ex-fill {
+  margin-left: auto;
+  background: linear-gradient(90deg, #ddd1ff, #8d80b1);
+}
+.ex-meter.is-full .ex-track {
+  border-color: #acfbff;
+  box-shadow: 0 0 8px #67e9ff55;
+}
+.ex-meter.is-full .ex-fill {
+  background: linear-gradient(90deg, #38a9cb, #baffff);
+}
+.ex-meter.is-full .ex-label > strong,
+.ex-meter.is-full .ex-label > span {
+  color: #baffff;
+}
+@media (max-width: 600px) {
+  .ex-meter {
+    gap: 4px;
+    margin-top: 3px;
+    min-height: 11px;
+    font-size: 7px;
+  }
+  .ex-label > strong {
+    font-size: 8px;
+  }
+  .ex-label > button {
+    gap: 3px;
+  }
+  .ex-label kbd {
+    font-size: 7px;
+  }
+  .ex-track {
+    height: 5px;
+  }
 }
 .hud-bottom {
   display: flex;
@@ -2302,6 +2430,21 @@ h3 {
 
 /* A fixed 16:9 composition keeps the pre-match layout stable on every screen. */
 /* Select the roster first; keep the preloaded canvas offscreen until play. */
+body:has(.selection-screen) {
+  background: #000;
+}
+.selection-screen {
+  --orange: #fff;
+  --muted: #aaa;
+  --line: #333;
+  min-height: 100dvh;
+  background: #000;
+  color: #f5f5f5;
+  color-scheme: dark;
+}
+.selection-screen .heading-note {
+  color: #aaa;
+}
 .selection-screen .game-layout {
   display: block;
 }
@@ -2317,6 +2460,8 @@ h3 {
   width: 100%;
   max-width: 1100px;
   margin: 0 auto;
+  background: #111;
+  border-color: #333;
 }
 .selection-screen .fighter-grid {
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -2324,6 +2469,22 @@ h3 {
 }
 .selection-screen .fighter-card {
   height: 210px;
+  border-color: #444;
+  background: radial-gradient(ellipse at 50% 65%, #292929, #111);
+}
+.selection-screen .fighter-card:after {
+  background: linear-gradient(transparent, #111 92%);
+}
+.selection-screen .fighter-card.active {
+  border-color: #fff;
+  background: #222;
+  box-shadow: inset 0 0 0 1px #ffffff26;
+}
+.selection-screen .fighter-card:hover:not(:disabled) {
+  border-color: #bbb;
+}
+.selection-screen .fighter-card > i {
+  color: #000;
 }
 .selection-screen .fighter-card img {
   width: 100%;
@@ -2357,6 +2518,56 @@ h3 {
 .selection-modes button[aria-selected="true"] {
   background: #efba83;
   color: #211821;
+}
+.selection-screen .selection-modes button {
+  background: #111;
+  border-color: #555;
+  color: #ddd;
+}
+.selection-screen .selection-modes button[aria-selected="true"] {
+  background: #fff;
+  border-color: #fff;
+  color: #000;
+}
+.selection-screen .primary {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+  box-shadow: 0 3px 0 #888;
+}
+.selection-screen .primary:hover:not(:disabled) {
+  background: #ddd;
+}
+.selection-screen .primary:active:not(:disabled) {
+  box-shadow: 0 1px 0 #888;
+}
+.selection-screen :is(.setup-panel > p, .mode-description p, .difficulty-label,
+  .difficulty-label small, .range-labels, .setup-footnote, .setup-footnote > span,
+  .fighter-tag span, .room-panel > p, .room-code span, .or-divider,
+  .bottom-strip, .bottom-strip b) {
+  color: #aaa;
+}
+.selection-screen .difficulty-label strong {
+  color: #fff;
+}
+.selection-screen :is(.join-row input, .text-input) {
+  background: #080808;
+  border-color: #555;
+  color: #fff;
+}
+.selection-screen .join-row button {
+  color: #fff;
+  border-color: #888;
+}
+.selection-screen .room-code {
+  border-color: #888;
+  background: #ffffff0a;
+}
+.selection-screen .leave-button {
+  color: #ccc;
+}
+.selection-screen .bottom-strip i {
+  border-color: #888;
 }
 .match-screen {
   position: fixed;
@@ -2699,6 +2910,54 @@ h3 {
 .game-card {
   text-align: center;
   min-width: 0;
+  --mg-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --mg-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background-color: transparent;
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  transform: scale(1);
+  transition: transform 0.38s var(--mg-ease-out), background-color 0.38s var(--mg-ease-out),
+    border-color 0.38s var(--mg-ease-out), box-shadow 0.38s var(--mg-ease-out);
+  will-change: transform;
+}
+.game-card.is-lifted {
+  z-index: 2;
+  transform: scale(1.045);
+  background-color: rgba(68, 68, 68, 0.4);
+  border-color: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 22px 45px -12px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.04), 0 0 28px -6px rgba(255, 255, 255, 0.18);
+  transition: transform 0.55s var(--mg-spring), background-color 0.45s var(--mg-ease-out),
+    border-color 0.45s var(--mg-ease-out), box-shadow 0.55s var(--mg-ease-out);
+}
+.game-preview, .game-details, .game-play {
+  transition: transform 0.45s var(--mg-ease-out);
+}
+.game-card.is-lifted .game-preview {
+  transform: scale(1.04);
+  transition: transform 0.6s var(--mg-spring) 0.04s;
+}
+.game-card.is-lifted .game-details {
+  transform: scale(1.03);
+  transition: transform 0.6s var(--mg-spring) 0.08s;
+}
+.game-card.is-lifted .game-play {
+  transform: scale(1.06);
+  transition: transform 0.5s var(--mg-spring) 0.12s;
+}
+.game-card.is-entering {
+  animation: minigameTileIn 0.5s var(--mg-ease-out) both;
+}
+@keyframes minigameTileIn {
+  from { opacity: 0; transform: translate3d(0, 0.75rem, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes minigameThumbIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .game-preview {
   position: relative;
@@ -2714,6 +2973,23 @@ h3 {
     linear-gradient(90deg, #25252588 1px, transparent 1px);
   background-size: 15px 15px;
   color: #858585;
+  overflow: hidden;
+}
+.imported-game-preview {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.imported-game-preview > canvas {
+  animation: minigameThumbIn 0.35s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-card.is-lifted,
+  .game-card.is-lifted .game-preview,
+  .game-card.is-lifted .game-details,
+  .game-card.is-lifted .game-play { transform: none; }
 }
 .game-preview svg {
   width: 48px;
@@ -2819,6 +3095,17 @@ h3 {
   color: #ddd;
   font-family: var(--mono);
 }
+.imported-game-shell {
+  position: fixed;
+  inset: 0;
+  background: #000;
+}
+.imported-game-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
 @media (max-width: 760px) {
   .games-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2838,7 +3125,7 @@ h3 {
   }
 }
 
-/* Title-menu layout; the established font families are unchanged. */
+/* Monochrome title menu; the established fonts and fighter artwork are unchanged. */
 .title-screen {
   position: fixed;
   inset: 0;
@@ -2846,7 +3133,7 @@ h3 {
   width: 100%;
   margin: 0;
   padding: 0;
-  background: #12192d;
+  background: #000;
 }
 .title-screen > .topbar,
 .title-screen > main {
@@ -2858,21 +3145,9 @@ h3 {
   height: 100dvh;
   overflow: auto;
   isolation: isolate;
-}
-.title-scenery,
-.title-shade {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: -2;
-}
-.title-shade {
-  z-index: -1;
-  background:
-    linear-gradient(90deg, #08091e99, #10152733 72%),
-    linear-gradient(0deg, #08081388, transparent 50%);
+  background: #000;
+  color: #fff;
+  color-scheme: dark;
 }
 .title-content {
   position: relative;
@@ -2887,7 +3162,7 @@ h3 {
   width: 65%;
 }
 .title-heading > p {
-  color: #f3c883;
+  color: #aaa;
   font: 700 14px var(--mono);
   letter-spacing: 0.28em;
   margin: 0 0 5px;
@@ -2896,12 +3171,12 @@ h3 {
   margin: 0;
   font-size: clamp(44px, 8vw, 118px);
   line-height: 1;
-  color: #fff3de;
+  color: #fff;
   letter-spacing: 0.035em;
-  text-shadow: 4px 4px #1c1023;
+  text-shadow: none;
 }
 .title-status {
-  color: #dfd1d5;
+  color: #aaa;
   font: 11px var(--mono);
   letter-spacing: 0.08em;
   margin: 15px 0 14px;
@@ -2909,9 +3184,8 @@ h3 {
 .title-choices {
   width: 57%;
   padding: clamp(12px, 2vh, 25px) 12px;
-  border: 2px solid #f0ca65;
-  background: #100c21d9;
-  box-shadow: 5px 6px 0 #100a1d66;
+  border: 2px solid #fff;
+  background: #0a0a0a;
 }
 .title-choices > button {
   display: flex;
@@ -2921,7 +3195,7 @@ h3 {
   text-align: left;
   text-transform: uppercase;
   font: 400 clamp(18px, 2.65vw, 39px)/1.4 var(--mono);
-  color: #bcb0c4;
+  color: #aaa;
   transition:
     color 0.12s,
     background 0.12s;
@@ -2932,25 +3206,24 @@ h3 {
   color: transparent;
 }
 .title-choices > button.highlighted {
-  background: linear-gradient(90deg, #e7bc4c33, transparent);
-  color: #fff0b9;
-  text-shadow: 2px 2px #201329;
+  background: #fff;
+  color: #000;
 }
 .title-choices > button.highlighted .title-cursor {
-  color: #ffd75c;
+  color: #000;
 }
 .title-choices > button:focus-visible {
-  outline: 1px solid #fff0b9;
-  outline-offset: -1px;
+  outline: 2px solid #fff;
+  outline-offset: 3px;
 }
 .title-description {
   width: 100%;
   min-height: 78px;
   margin-top: 18px;
   padding: 18px 22px;
-  border: 2px solid #8e8198;
-  background: #110d21e8;
-  color: #e2d9e5;
+  border: 2px solid #555;
+  background: #0a0a0a;
+  color: #ddd;
   font: 14px/1.7 var(--mono);
 }
 .title-description p {
@@ -2960,13 +3233,13 @@ h3 {
   margin-top: auto;
   padding-top: 20px;
   text-align: center;
-  color: #d2c4dc;
+  color: #aaa;
   font: 11px/1.6 var(--mono);
   letter-spacing: 0.04em;
 }
 .title-keys span {
   margin: 0 12px;
-  color: #f1c966;
+  color: #fff;
 }
 .title-character {
   position: fixed;
@@ -2984,17 +3257,17 @@ h3 {
   object-fit: contain;
   object-position: center bottom;
   image-rendering: pixelated;
-  filter: drop-shadow(8px 10px 0 #0c10294d);
+  filter: drop-shadow(8px 10px 0 #0008);
 }
 .title-character figcaption {
   position: absolute;
   bottom: 0;
   right: 12%;
-  color: #f8deb0;
+  color: #ddd;
   font: 12px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  text-shadow: 2px 2px #170e20;
+  text-shadow: 2px 2px #000;
 }
 .title-options {
   display: flex;
@@ -3003,12 +3276,17 @@ h3 {
   gap: 12px 20px;
 }
 .title-options button {
-  border: 1px solid #b8a28a;
+  border: 1px solid #aaa;
   padding: 5px 12px;
 }
 .title-options input {
-  accent-color: #f0ca65;
+  accent-color: #fff;
   min-width: 180px;
+}
+.title-options button:focus-visible,
+.title-options input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
 }
 @media (max-width: 760px) {
   .title-content {
@@ -3074,5 +3352,331 @@ h3 {
   }
   .title-keys {
     padding-top: 10px;
+  }
+}
+
+/* Fighting-game roster composition; use the existing display and mono fonts. */
+.selection-screen {
+  max-width: 1600px;
+  padding: 0 32px;
+}
+.selection-screen main {
+  padding: 28px 0 0;
+}
+.selection-screen .setup-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  grid-template-rows: auto minmax(280px, 1fr) auto auto;
+  gap: 24px;
+  min-height: calc(100dvh - 28px);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+.roster-heading {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.roster-heading h1 {
+  margin: 0;
+  font-size: clamp(38px, 5vw, 76px);
+  letter-spacing: 0.06em;
+  color: #fff;
+}
+.roster-heading p {
+  margin: 8px 0 0;
+  font: 12px var(--mono);
+  letter-spacing: 0.14em;
+  color: #aaa;
+}
+.roster-preview {
+  grid-column: 1;
+  grid-row: 2;
+  position: relative;
+  min-height: clamp(280px, 42dvh, 480px);
+  overflow: hidden;
+}
+.roster-preview > img {
+  position: absolute;
+  inset: 0 0 64px auto;
+  width: 70%;
+  height: calc(100% - 64px);
+  object-fit: contain;
+  object-position: center bottom;
+  image-rendering: pixelated;
+  user-select: none;
+}
+.selection-screen .roster-confirm {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  right: 8%;
+  width: 50%;
+  max-width: 340px;
+}
+.practice-matchup {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #333;
+}
+.practice-matchup > div {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.practice-matchup span {
+  color: #aaa;
+  font: 10px var(--mono);
+}
+.practice-matchup strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.practice-matchup button {
+  padding: 5px 0;
+  color: #aaa;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.roster-details {
+  position: relative;
+  z-index: 1;
+  width: 48%;
+  min-height: 100%;
+  padding: 28px 22px;
+  background: linear-gradient(90deg, #000e 65%, transparent);
+}
+.roster-details h2 {
+  margin: 10px 0 8px;
+  font-size: clamp(34px, 4vw, 62px);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.roster-details > p {
+  margin: 0 0 28px;
+  color: #bbb;
+  font: 11px/1.6 var(--mono);
+  letter-spacing: 0.1em;
+}
+.roster-details dl {
+  max-width: 270px;
+  margin: 0;
+  font: 12px/1.7 var(--mono);
+}
+.roster-details dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #333;
+}
+.roster-details dt {
+  color: #aaa;
+}
+.roster-details dd {
+  margin: 0;
+  color: #fff;
+}
+.roster-settings {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  padding: 24px;
+  border: 1px solid #333;
+  background: #0a0a0a;
+}
+.roster-settings .selection-modes {
+  margin-bottom: 24px;
+  gap: 8px;
+}
+.roster-settings .selection-modes button {
+  flex: 1;
+  padding: 10px;
+  font-size: 11px;
+}
+.roster-settings .difficulty-label {
+  display: flex;
+  font-size: 12px;
+}
+.roster-settings .range-labels {
+  font-size: 8px;
+}
+.selection-screen .fighter-grid {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 10px;
+}
+.selection-screen .fighter-card {
+  height: clamp(100px, 11vw, 160px);
+  border-radius: 0;
+  background: #111;
+}
+.selection-screen .fighter-card img {
+  width: 100%;
+  height: 180%;
+  top: -8px;
+  object-fit: contain;
+  object-position: center top;
+}
+.selection-screen .fighter-card > span {
+  bottom: 7px;
+  left: 7px;
+  right: 7px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.selection-screen .fighter-card.active {
+  border-color: #fff;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.selection-screen .fighter-card > i {
+  top: 0;
+  left: 0;
+  right: auto;
+  width: 25px;
+  height: 20px;
+  border-radius: 0;
+  font: 700 10px var(--mono);
+  background: #fff;
+  color: #000;
+}
+.roster-footer {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #333;
+  color: #aaa;
+  font: 10px/1.6 var(--mono);
+  letter-spacing: 0.06em;
+}
+.roster-footer button {
+  padding: 6px 0;
+  color: #fff;
+}
+.roster-footer b {
+  margin: 0 12px;
+  color: #fff;
+}
+@media (max-width: 900px) {
+  .selection-screen {
+    padding: 0 20px;
+  }
+  .selection-screen .setup-panel {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 18px;
+  }
+  .roster-settings {
+    padding: 18px;
+  }
+  .roster-details {
+    padding: 20px 0;
+    width: 55%;
+  }
+  .selection-screen .fighter-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .selection-screen .fighter-card {
+    height: 115px;
+  }
+}
+@media (max-width: 600px) {
+  .selection-screen {
+    padding: 0 16px;
+  }
+  .selection-screen main {
+    padding-top: 20px;
+  }
+  .selection-screen .setup-panel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto;
+    min-height: calc(100dvh - 20px);
+    gap: 20px;
+  }
+  .roster-heading h1 {
+    font-size: clamp(32px, 8vw, 46px);
+  }
+  .roster-heading p {
+    font-size: 10px;
+  }
+  .roster-preview {
+    min-height: 280px;
+  }
+  .roster-details h2 {
+    font-size: 36px;
+  }
+  .roster-details dl {
+    font-size: 10px;
+  }
+  .selection-screen .fighter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .selection-screen .fighter-card {
+    height: 105px;
+  }
+  .roster-settings {
+    grid-column: 1;
+    grid-row: 4;
+    width: 100%;
+  }
+  .roster-footer {
+    grid-row: 5;
+    font-size: 9px;
+  }
+  .roster-footer > span:last-child {
+    display: none;
+  }
+}
+/* Keep EX controls clear of the moving word in narrow fighting arenas. */
+@media (max-width: 600px) {
+  .arena-hud {
+    top: 3px;
+  }
+  .arena-hud .player-name {
+    min-height: 22px;
+    margin-bottom: 2px;
+  }
+  .arena-hud .hud-fighter-portrait {
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
+  }
+  .arena-hud .health-track {
+    height: 8px;
+  }
+  .arena-hud .ex-meter {
+    margin-top: 2px;
+    min-height: 9px;
+  }
+  .arena-hud .ex-label > button {
+    padding: 0;
+  }
+  .arena-hud .ex-label kbd {
+    padding: 0 2px;
+    font-size: 6px;
+    line-height: 1;
+  }
+  .arena-hud .hud-bottom {
+    margin-top: 2px;
+    font-size: 8px;
+    line-height: 1;
+  }
+  .arena-hud .hud-bottom strong {
+    font-size: 9px;
+    line-height: 1;
   }
 }
