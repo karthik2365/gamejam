@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Phaser from "phaser";
 import { AttackCycle, getVisualAttackDefinition } from "../shared/attack-cycle";
-import { MALE_ATTACK_PROFILES, attackMotionX, attackMotionY, fighterLean } from "../shared/male-attacks";
+import { MALE_ATTACK_PROFILES, attackMotionX, attackMotionY } from "../shared/male-attacks";
 import { comboWindow, freshPendingInput, stepMotionDuration } from "../shared/animation-pacing";
 import {
   FIGHTERS,
@@ -366,8 +366,7 @@ class ArenaScene extends Phaser.Scene {
       .setOrigin(frame.originX, frame.originY)
       .setScale(FIGHTER_SCALE * (frame.scale ?? 1))
       .setFlipX(side === 1)
-      // The existing contact-point origin keeps the lean anchored at the feet.
-      .setRotation(fighterLean(f, side, name));
+      .setRotation(0);
     this.poses[side] = name;
   }
   private cancelMotion(side: number) {

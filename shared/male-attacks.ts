@@ -17,15 +17,6 @@ export const MALE_ATTACK_PROFILES: Partial<Record<Fighter, WeaponProfile>> = {
   "spiked-club-fighter": { strike: "windup", approach: "attack", reach: 160 },
 };
 
-export function fighterLean(fighter: Fighter, side: number, pose: string) {
-  if (!MALE_ATTACK_PROFILES[fighter] || pose === "knockdown") return 0;
-  const degrees = pose === "attack" ? 12
-    : pose === "windup" ? 10
-      : pose === "low" || pose === "special" ? 5
-        : 8;
-  return (side === 0 ? 1 : -1) * degrees * Math.PI / 180;
-}
-
 export function attackMotionY(fighter: Fighter, baseline: number, lift = 0) {
   // Male aerial poses previously received both a sheet offset and a second jump.
   return (MALE_ATTACK_PROFILES[fighter] ? GROUND_Y : baseline) - lift;

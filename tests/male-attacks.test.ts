@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { FIGHTERS } from "../shared/game";
 import { MALE_FIGHTERS, MALE_ATTACK_CYCLE, REGULAR_ATTACK_CYCLE, getVisualAttackDefinition } from "../shared/attack-cycle";
-import { MALE_ATTACK_PROFILES, attackMotionX, attackMotionY, fighterLean } from "../shared/male-attacks";
+import { MALE_ATTACK_PROFILES, attackMotionX, attackMotionY } from "../shared/male-attacks";
 import { GROUND_Y } from "../shared/fighter-geometry";
 import { MOVES } from "../shared/moves";
 
@@ -77,25 +77,4 @@ test("male weapon extensions reach the opponent without bodies crossing", () => 
     assert.equal(attackMotionX(fighter, 310, 650, 1, 0, false), 310);
   }
   assert.equal(attackMotionX("maki", 310, 650, 1, 95, true), 405);
-});
-
-test("male fighters lean subtly toward their opponent while female and knockdown poses stay unchanged", () => {
-  for (const fighter of FIGHTERS) {
-    for (const pose of ["idle", "guard", "attack", "windup", "low", "special"]) {
-      const left = fighterLean(fighter, 0, pose);
-      const right = fighterLean(fighter, 1, pose);
-      if (MALE_FIGHTERS.includes(fighter)) {
-        assert.ok(left > 0 && right < 0, `${fighter}/${pose} faces inward`);
-        assert.equal(left, -right);
-        assert.ok(Math.abs(left) <= 12 * Math.PI / 180, `${fighter}/${pose} stays controlled`);
-      } else {
-        assert.equal(left, 0);
-        assert.equal(right, 0);
-      }
-    }
-    assert.equal(fighterLean(fighter, 0, "knockdown"), 0);
-    assert.equal(fighterLean(fighter, 1, "knockdown"), 0);
-  }
-  assert.equal(fighterLean("gaban", 0, "idle"), 8 * Math.PI / 180);
-  assert.equal(fighterLean("gaban", 0, "attack"), 12 * Math.PI / 180);
 });
