@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { fighterName, type Fighter } from "../shared/game";
 import { FIGHTER_STYLES } from "../shared/moves";
+import { STAGE } from "../shared/stage";
 
 const GLYPHS = [
   ["1100011", "1100011", "1100011", "1100011", "0110110", "0110110", "0011100"],
@@ -37,7 +38,7 @@ export default function VersusIntro({
     <section
       className="versus-screen"
       role="status"
-      aria-label={`${fighterName(left)} versus ${fighterName(right)}. Nightfall Rooftop. Match starting.`}
+      aria-label={`${fighterName(left)} versus ${fighterName(right)}. ${STAGE.name}. Match starting.`}
     >
       <div className="versus-composition">
         <div
@@ -73,7 +74,7 @@ export default function VersusIntro({
             onError={finishImage}
           />
         </div>
-        <p className="versus-stage">NIGHTFALL ROOFTOP</p>
+        <p className="versus-stage">{STAGE.name.toUpperCase()}</p>
         <div className="versus-center" aria-hidden="true">
           <svg viewBox="-10 -10 175 90" className="versus-mark">
             <defs>

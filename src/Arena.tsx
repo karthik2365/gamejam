@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Phaser from "phaser";
+import { STAGE } from "../shared/stage";
 import { AttackCycle, getVisualAttackDefinition } from "../shared/attack-cycle";
 import { MALE_ATTACK_PROFILES, attackMotionX, attackMotionY } from "../shared/male-attacks";
 import { comboWindow, freshPendingInput, stepMotionDuration } from "../shared/animation-pacing";
@@ -112,6 +113,7 @@ class ArenaScene extends Phaser.Scene {
   }
   preload() {
     this.load.on("progress", this.onProgress);
+    this.load.image(STAGE.texture, STAGE.image);
     this.load.json("atlas", "/assets/fighters/frames.json");
     FIGHTERS.forEach((f) => {
       this.load.image(f, `/assets/fighters/${f}-poses.webp`);
@@ -247,112 +249,22 @@ class ArenaScene extends Phaser.Scene {
     if (this.actors.length) this.resetActors();
   }
   drawStage() {
-    const g = this.add.graphics();
-    g.fillGradientStyle(0x17182f, 0x17182f, 0x292342, 0x292342, 1);
-    g.fillRect(0, 0, 960, 480);
-    g.fillStyle(0xf0bfa8, 0.08);
-    g.fillCircle(713, 123, 91);
-    g.fillStyle(0xf2d9bd, 0.15);
-    g.fillCircle(713, 123, 68);
-    g.fillStyle(0xf5d9b9, 0.8);
-    g.fillCircle(713, 123, 48);
-    g.fillStyle(0x24223e, 1);
-    g.fillCircle(732, 106, 45);
-    for (let i = 0; i < 65; i++) {
-      const x = (i * 173 + 19) % 960,
-        y = (i * 67 + 24) % 240;
-      g.fillStyle(i % 3 ? 0xb5bedc : 0xf4c795, i % 4 ? 0.35 : 0.65);
-      g.fillRect(x, y, i % 7 ? 1 : 2, 2);
-    }
-    for (let layer = 0; layer < 3; layer++) {
-      g.fillStyle([0x23243d, 0x1d2034, 0x171b2b][layer], 1);
-      for (let i = 0; i < 18; i++) {
-        const x = i * 63 - layer * 20;
-        const h = 35 + ((i * 97 + layer * 33) % 130);
-        g.fillRect(x, 320 - h, 49 + layer * 8, h + 55);
-        if (layer === 2) {
-          for (let row = 0; row < 5; row++)
-            for (let col = 0; col < 3; col++)
-              if ((row + col + i) % 3) {
-                g.fillStyle(i % 4 ? 0xffb375 : 0x6a8ea0, 0.18);
-                g.fillRect(x + 9 + col * 12, 330 - h + row * 18, 4, 6);
-                g.fillStyle(0x171b2b, 1);
-              }
-        }
-      }
-    }
-    g.fillStyle(0x121724, 1);
-    g.fillRect(0, 342, 960, 35);
-    g.lineStyle(2, 0x606581, 0.4);
-    g.lineBetween(0, 340, 960, 340);
-    for (let x = 0; x < 960; x += 80) {
-      g.fillStyle(0x151723, 1);
-      g.fillRect(x, 315, 7, 60);
-      g.lineStyle(2, 0x50556c, 0.4);
-      g.lineBetween(x, 326, x + 80, 326);
-    }
-    g.fillStyle(0x292a38, 1);
-    g.fillRect(0, 376, 960, 104);
-    g.fillStyle(0x666077, 0.55);
-    g.fillRect(0, 376, 960, 4);
-    g.fillStyle(0xa39094, 0.18);
-    g.fillRect(0, 380, 960, 3);
-    g.lineStyle(1, 0x9490a0, 0.12);
-    for (let i = 0; i < 8; i++) {
-      g.lineBetween(480, 377, i * 180 - 150, 480);
-    }
-    for (const y of [396, 429, 472]) g.lineBetween(0, y, 960, y);
-    g.fillStyle(0x11131d, 1);
-    g.fillRect(56, 205, 14, 171);
-    g.fillRect(210, 205, 14, 171);
-    g.fillRect(42, 202, 196, 13);
-    g.fillRect(54, 222, 174, 7);
-    g.fillRect(98, 175, 87, 5);
-    this.add
-      .text(117, 240, "決\n闘", {
-        fontFamily: "serif",
-        fontSize: "24px",
-        color: "#f6b078",
-        align: "center",
-        lineSpacing: 9,
-      })
-      .setAlpha(0.65);
-    g.fillStyle(0xefb47f, 0.1);
-    g.fillEllipse(141, 329, 120, 18);
-    const embers = Array.from({ length: 14 }, (_, i) =>
-      this.add.rectangle(
-        (i * 73) % 960,
-        260 + ((i * 31) % 170),
-        2,
-        2,
-        0xffbf82,
-        0.35,
-      ),
-    );
-    embers.forEach((p, i) =>
-      this.tweens.add({
-        targets: p,
-        y: p.y - 100,
-        x: p.x + 30,
-        alpha: 0,
-        duration: 3500 + i * 300,
-        repeat: -1,
-        delay: i * 100,
-      }),
-    );
-    this.add.text(19, 451, "NIGHTFALL ROOFTOP", {
+    // Cover the 2:1 arena without stretching the supplied 16:9 image. Bottom
+    // alignment preserves its stone fighting platform under the shared floor.
+    const background = this.add.image(480, 480, STAGE.texture).setOrigin(0.5, 1);
+    background.setScale(Math.max(960 / background.width, 480 / background.height));
+    // Give health bars contrast while leaving the courtyard artwork unobscured.
+    const shade = this.add.graphics();
+    shade.fillGradientStyle(0x080815, 0x080815, 0x080815, 0x080815, 0.6, 0.6, 0, 0);
+    shade.fillRect(0, 0, 960, 125);
+    this.add.text(19, 451, STAGE.name.toUpperCase(), {
       fontFamily: "monospace",
       fontSize: "12px",
-      color: "#a5a0b5",
+      color: "#fff2db",
+      stroke: "#251b28",
+      strokeThickness: 3,
       letterSpacing: 2,
     });
-    this.add
-      .text(941, 451, "ARENA / 01", {
-        fontFamily: "monospace",
-        fontSize: "12px",
-        color: "#a5a0b5",
-      })
-      .setOrigin(1, 0);
   }
   pose(side: number, name: string) {
     const a = this.actors[side];
@@ -1087,7 +999,7 @@ export default function Arena({
       ref={ref}
       className="phaser-arena"
       role="group"
-      aria-label={`${left} and ${right} in the Nightfall Rooftop arena`}
+      aria-label={`${left} and ${right} in the ${STAGE.name} arena`}
     >
       {loaded && typingPrompt}
       {!loaded && (

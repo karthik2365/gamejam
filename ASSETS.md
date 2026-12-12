@@ -23,3 +23,8 @@ Original PNG copies are preserved in `original-assets/fighters/`; only the lossl
 Imported `character.png`, `action-poses.png`, and `knockdown.png` from the user's `Spiked Club Fighter` folder. The three original PNGs are preserved unchanged in `original-assets/fighters/`. Their delivery textures use `cwebp -lossless -exact`, with decoded RGBA equality checked against each original. No artwork was generated, resampled, or retouched.
 
 Its six sheet cells map to idle, running attack, airborne special, horizontal windup, low strike, and guard. Custom frame anchors and alpha-derived foot/body contact keep the sprite grounded, including the supplied knockdown pose.
+
+
+## Sunset Temple arena
+
+`public/assets/stages/sunset-temple.png` is the temple courtyard map supplied by the user on 12 December 2026. The PNG is copied without pixel edits. It replaces the procedural rooftop stage. Rendering preserves its aspect ratio and aligns the image bottom with the arena bottom; sprite ground contacts stay on the shared floor plane. `shared/stage.ts` provides the image path and stage name for the arena and VS intro.
