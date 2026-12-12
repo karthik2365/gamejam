@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Phaser from "phaser";
 import { STAGE } from "../shared/stage";
+import { EX_DURATION_MS } from "../shared/ex";
 import { AttackCycle, getVisualAttackDefinition } from "../shared/attack-cycle";
-import { MALE_ATTACK_PROFILES, attackMotionX, attackMotionY } from "../shared/male-attacks";
-import { comboWindow, freshPendingInput, stepMotionDuration } from "../shared/animation-pacing";
+import {
+  MALE_ATTACK_PROFILES,
+  attackMotionX,
+  attackMotionY,
+} from "../shared/male-attacks";
+import {
+  comboWindow,
+  freshPendingInput,
+  stepMotionDuration,
+} from "../shared/animation-pacing";
 import {
   FIGHTERS,
   type Fighter,
@@ -26,7 +35,7 @@ import {
 } from "../shared/fighter-geometry";
 type AttackVisual = Pick<
   GameEvent,
-  "move" | "word" | "special" | "damage" | "combo"
+  "move" | "word" | "special" | "damage" | "combo" | "durationMs"
 >;
 type AttackRequest = {
   side: number;
@@ -50,6 +59,11 @@ type Atlas = Record<
     sheet: string;
     frames: Record<string, Frame>;
     knockdown: { sheet: string; frame: Frame };
+    stance?: { sheet: string; frame: Frame; facesLeft: boolean };
+    actions?: Record<
+      string,
+      { sheet: string; frame: Frame; facesLeft: boolean }
+    >;
   }
 >;
 export const arenaBus = new EventTarget();
@@ -103,6 +117,8 @@ class ArenaScene extends Phaser.Scene {
   private attackCycles = [new AttackCycle(), new AttackCycle()];
   private pendingImpacts: (AttackVisual | null)[] = [null, null];
   private contactActive = [false, false];
+  private exSide: number | null = null;
+  private exEndsAt = 0;
   constructor(
     private readSelection: () => Fighter[],
     private onLoaded: () => void,
@@ -115,9 +131,13 @@ class ArenaScene extends Phaser.Scene {
     this.load.on("progress", this.onProgress);
     this.load.image(STAGE.texture, STAGE.image);
     this.load.json("atlas", "/assets/fighters/frames.json");
+    for (const pose of ["ex-one", "ex-two"])
+      this.load.image(`gaban-${pose}`, `/assets/fighters/gaban-${pose}.webp`);
     FIGHTERS.forEach((f) => {
       this.load.image(f, `/assets/fighters/${f}-poses.webp`);
       this.load.image(`${f}-knockdown`, `/assets/fighters/${f}-knockdown.webp`);
+      if (MALE_ATTACK_PROFILES[f])
+        this.load.image(`${f}-stance`, `/assets/fighters/${f}-stance.webp`);
     });
   }
   create() {
@@ -133,6 +153,19 @@ class ArenaScene extends Phaser.Scene {
       this.textures
         .get(`${f}-knockdown`)
         .add("knockdown", 0, frame.x, frame.y, frame.width, frame.height);
+      const stance = this.atlas[f].stance?.frame;
+      if (stance)
+        this.textures
+          .get(`${f}-stance`)
+          .add("stance", 0, stance.x, stance.y, stance.width, stance.height);
+      for (const [name, action] of Object.entries(
+        this.atlas[f].actions ?? {},
+      )) {
+        const frame = action.frame;
+        this.textures
+          .get(`${f}-${name}`)
+          .add(name, 0, frame.x, frame.y, frame.width, frame.height);
+      }
     }
     this.drawStage();
     this.shadows = this.bases.map((x) =>
@@ -148,10 +181,12 @@ class ArenaScene extends Phaser.Scene {
         .setScale(FIGHTER_SCALE)
         .setFlipX(i === 1),
     );
+    this.actors.forEach((_, side) => this.pose(side, "idle"));
     const onAttack = (e: Event) => {
       const detail = (e as CustomEvent).detail;
       if (detail.preview) this.phaseVersion++;
       const move = detail.event?.move as AttackMove | undefined;
+      if (this.exSide !== null && move !== "finisher") return;
       // Letters drive the ordered animation cycle. Confirmed hits only resolve
       // impact/reactions, so streak milestones cannot replay or skip a pose.
       if (!detail.preview && !detail.predicted && move && move !== "finisher") {
@@ -166,8 +201,7 @@ class ArenaScene extends Phaser.Scene {
             };
           }
         } else this.impact(detail.side, move, detail.event, true, false);
-      }
-      else this.attack(detail);
+      } else this.attack(detail);
     };
     const onLetter = (e: Event) => {
       const { side, combo } = (
@@ -251,11 +285,24 @@ class ArenaScene extends Phaser.Scene {
   drawStage() {
     // Cover the 2:1 arena without stretching the supplied 16:9 image. Bottom
     // alignment preserves its stone fighting platform under the shared floor.
-    const background = this.add.image(480, 480, STAGE.texture).setOrigin(0.5, 1);
-    background.setScale(Math.max(960 / background.width, 480 / background.height));
+    const background = this.add
+      .image(480, 480, STAGE.texture)
+      .setOrigin(0.5, 1);
+    background.setScale(
+      Math.max(960 / background.width, 480 / background.height),
+    );
     // Give health bars contrast while leaving the courtyard artwork unobscured.
     const shade = this.add.graphics();
-    shade.fillGradientStyle(0x080815, 0x080815, 0x080815, 0x080815, 0.6, 0.6, 0, 0);
+    shade.fillGradientStyle(
+      0x080815,
+      0x080815,
+      0x080815,
+      0x080815,
+      0.6,
+      0.6,
+      0,
+      0,
+    );
     shade.fillRect(0, 0, 960, 125);
     this.add.text(19, 451, STAGE.name.toUpperCase(), {
       fontFamily: "monospace",
@@ -270,14 +317,28 @@ class ArenaScene extends Phaser.Scene {
     const a = this.actors[side];
     if (!a?.scene) return;
     const f = this.fighters[side],
-      frame =
-        name === "knockdown"
-          ? this.atlas[f].knockdown.frame
-          : this.atlas[f].frames[name];
-    a.setTexture(name === "knockdown" ? `${f}-knockdown` : f, name)
+      stance = name === "idle" ? this.atlas[f].stance : undefined,
+      action = this.atlas[f].actions?.[name],
+      frame = action
+        ? action.frame
+        : stance
+          ? stance.frame
+          : name === "knockdown"
+            ? this.atlas[f].knockdown.frame
+            : this.atlas[f].frames[name];
+    a.setTexture(
+      action
+        ? `${f}-${name}`
+        : stance
+          ? `${f}-stance`
+          : name === "knockdown"
+            ? `${f}-knockdown`
+            : f,
+      stance ? "stance" : name,
+    )
       .setOrigin(frame.originX, frame.originY)
       .setScale(FIGHTER_SCALE * (frame.scale ?? 1))
-      .setFlipX(side === 1)
+      .setFlipX((action ?? stance)?.facesLeft ? side === 0 : side === 1)
       .setRotation(0);
     this.poses[side] = name;
   }
@@ -291,15 +352,31 @@ class ArenaScene extends Phaser.Scene {
     return this.motionTokens[side];
   }
   private later(side: number, delay: number, token: number, fn: () => void) {
-    this.timers[side].push(
-      this.time.delayedCall(delay, () => {
-        if (this.actors[side]?.scene && token === this.motionTokens[side]) fn();
-      }),
-    );
+    const timer = this.time.delayedCall(delay, () => {
+      this.timers[side] = this.timers[side].filter(
+        (pending) => pending !== timer,
+      );
+      if (this.actors[side]?.scene && token === this.motionTokens[side]) fn();
+    });
+    this.timers[side].push(timer);
+  }
+  private recoverMotion(side: number) {
+    this.cancelMotion(side);
+    this.pose(side, "idle");
+    this.actors[side]
+      .setPosition(this.bases[side], GROUND_Y)
+      .setAlpha(1)
+      .clearTint();
+    this.busy[side] = false;
+    this.motionKinds[side] = "idle";
+    this.motionEnds[side] = 0;
+    this.continueMotion(side);
   }
   private resetActors() {
     this.phaseVersion++;
     this.finished = false;
+    this.exSide = null;
+    this.exEndsAt = 0;
     this.actors.forEach((actor, i) => {
       this.cancelMotion(i);
       actor
@@ -324,8 +401,10 @@ class ArenaScene extends Phaser.Scene {
   private baseline(side: number, pose: string) {
     const atlas = this.atlas[this.fighters[side]];
     return poseBaseline(
-      (pose === "knockdown" ? atlas.knockdown.frame : atlas.frames[pose])
-        .offsetY,
+      (
+        atlas.actions?.[pose]?.frame ??
+        (pose === "knockdown" ? atlas.knockdown.frame : atlas.frames[pose])
+      ).offsetY,
     );
   }
   private showKnockdown() {
@@ -337,7 +416,7 @@ class ArenaScene extends Phaser.Scene {
     this.knockdown(0, -1);
   }
   private continueMotion(side: number) {
-    if (this.finished) return;
+    if (this.finished || this.exSide !== null) return;
     const attack = this.pendingAttacks[side].shift();
     if (attack) {
       this.attack(attack);
@@ -345,12 +424,15 @@ class ArenaScene extends Phaser.Scene {
     }
     const combo = this.pendingLetters[side];
     this.pendingLetters[side] = null;
-    if (combo !== null && freshPendingInput(this.time.now, this.pendingLetterTimes[side]))
+    if (
+      combo !== null &&
+      freshPendingInput(this.time.now, this.pendingLetterTimes[side])
+    )
       this.letterMotion(side, combo);
   }
   private letterMotion(side: number, combo: number) {
     const actor = this.actors[side];
-    if (!actor?.scene || this.finished) return;
+    if (!actor?.scene || this.finished || this.exSide !== null) return;
     const fighter = this.fighters[side];
     const style = FIGHTER_STYLES[fighter];
     const dir = side === 0 ? 1 : -1;
@@ -359,8 +441,12 @@ class ArenaScene extends Phaser.Scene {
       const pulse = this.add.graphics().setDepth(2);
       pulse.lineStyle(1, style.color, 0.45);
       pulse.strokeCircle(actor.x + dir * 25, GROUND_Y - 110, 5);
-      this.tweens.add({ targets: pulse, alpha: 0, duration: 80,
-        onComplete: () => pulse.destroy() });
+      this.tweens.add({
+        targets: pulse,
+        alpha: 0,
+        duration: 80,
+        onComplete: () => pulse.destroy(),
+      });
     }
     if (!MALE_ATTACK_PROFILES[fighter]) {
       const x = actor.x + dir * 64;
@@ -380,7 +466,10 @@ class ArenaScene extends Phaser.Scene {
     if (this.busy[side]) {
       this.pendingLetters[side] = combo;
       this.pendingLetterTimes[side] = this.time.now;
-      if (this.motionKinds[side] !== "letter" || this.time.now < this.chainReadyAt[side])
+      if (
+        this.motionKinds[side] !== "letter" ||
+        this.time.now < this.chainReadyAt[side]
+      )
         return;
       // Recovery is cancellable, but wind-up, contact and multi-hit swings are not.
       this.busy[side] = false;
@@ -404,20 +493,40 @@ class ArenaScene extends Phaser.Scene {
     this.chainReadyAt[side] = this.time.now + window;
     actor.setAlpha(1).setRotation(0).clearTint();
     arenaBus.dispatchEvent(
-      new CustomEvent("move-started", { detail: { side, move, preview: false } }),
+      new CustomEvent("move-started", {
+        detail: { side, move, preview: false },
+      }),
     );
     for (const [i, step] of definition.steps.entries()) {
       const apply = () => {
         this.pose(side, step.pose);
         if (!step.impact) this.contactActive[side] = false;
-        const y = attackMotionY(fighter, this.baseline(side, step.pose), step.lift);
-        if (MALE_ATTACK_PROFILES[fighter] && !step.lift && Math.abs(actor.y - GROUND_Y) < 1)
+        const y = attackMotionY(
+          fighter,
+          this.baseline(side, step.pose),
+          step.lift,
+        );
+        if (
+          MALE_ATTACK_PROFILES[fighter] &&
+          !step.lift &&
+          Math.abs(actor.y - GROUND_Y) < 1
+        )
           actor.setY(y);
-        const duration = stepMotionDuration(definition, i, !!MALE_ATTACK_PROFILES[fighter]);
+        const duration = stepMotionDuration(
+          definition,
+          i,
+          !!MALE_ATTACK_PROFILES[fighter],
+        );
         this.tweens.add({
           targets: actor,
-          x: attackMotionX(fighter, this.bases[side], this.actors[1 - side].x,
-            dir, step.advance, !!step.impact),
+          x: attackMotionX(
+            fighter,
+            this.bases[side],
+            this.actors[1 - side].x,
+            dir,
+            step.advance,
+            !!step.impact,
+          ),
           y,
           duration,
           ease: step.lift ? "Sine.easeOut" : "Quad.easeOut",
@@ -431,8 +540,12 @@ class ArenaScene extends Phaser.Scene {
               this.pendingImpacts[side] = null;
               if (hit) this.impact(side, hit.move ?? "jab", hit, true, false);
             } else {
-              this.slash(side, effectMove, this.bases[side] + dir * 175,
-                step.pose === "low" ? 355 : step.pose === "special" ? 255 : 325);
+              this.slash(
+                side,
+                effectMove,
+                this.bases[side] + dir * 175,
+                step.pose === "low" ? 355 : step.pose === "special" ? 255 : 325,
+              );
               if (effectMove === "launcher") this.afterimage(side, style.color);
             }
           });
@@ -452,14 +565,20 @@ class ArenaScene extends Phaser.Scene {
     }
     this.later(side, window, token, () => {
       const queued = this.pendingLetters[side] !== null;
-      if (this.pendingAttacks[side].length ||
-        (queued && freshPendingInput(this.time.now, this.pendingLetterTimes[side]))) {
+      if (
+        this.pendingAttacks[side].length ||
+        (queued &&
+          freshPendingInput(this.time.now, this.pendingLetterTimes[side]))
+      ) {
         this.busy[side] = false;
         this.continueMotion(side);
       } else if (queued) this.pendingLetters[side] = null;
     });
   }
   private knockdown(side: number, dir: number) {
+    // Repeated heavy hits must not cancel and restart the get-up timer.
+    // Hit flashes/damage still resolve while this recovery finishes.
+    if (this.motionKinds[side] === "knockdown") return;
     const actor = this.actors[side];
     const token = this.cancelMotion(side);
     this.busy[side] = true;
@@ -508,6 +627,9 @@ class ArenaScene extends Phaser.Scene {
   attack({ side, event, predicted, preview }: AttackRequest) {
     const actor = this.actors[side];
     if (!actor?.scene || this.finished) return;
+    const isEx = !preview && !predicted && event?.move === "finisher";
+    if (isEx) this.beginEx(side, event?.durationMs ?? EX_DURATION_MS);
+    else if (this.exSide !== null) return;
     if (!preview && !predicted && this.busy[side]) {
       const queue = this.pendingAttacks[side];
       if (queue.length < 3) queue.push({ side, event, predicted, preview });
@@ -526,6 +648,7 @@ class ArenaScene extends Phaser.Scene {
       this.pendingImpacts[side] = null;
     actor.setAlpha(1).setRotation(0).setScale(FIGHTER_SCALE).clearTint();
     if (predicted) {
+      this.motionEnds[side] = this.time.now + 790;
       this.pose(side, definition.anticipation);
       this.tweens.add({
         targets: actor,
@@ -566,13 +689,26 @@ class ArenaScene extends Phaser.Scene {
               );
         this.tweens.add({
           targets: actor,
-          x: attackMotionX(this.fighters[side], this.bases[side], this.actors[1 - side].x,
-            dir, step.advance, !!step.impact),
-          y: attackMotionY(this.fighters[side], this.baseline(side, step.pose), step.lift),
+          x: attackMotionX(
+            this.fighters[side],
+            this.bases[side],
+            this.actors[1 - side].x,
+            dir,
+            step.advance,
+            !!step.impact,
+          ),
+          y: attackMotionY(
+            this.fighters[side],
+            this.baseline(side, step.pose),
+            step.lift,
+          ),
           duration,
           ease: step.lift ? "Sine.easeOut" : "Quad.easeOut",
         });
-        if (!MALE_ATTACK_PROFILES[this.fighters[side]] && (move === "finisher" || move === "launcher"))
+        if (
+          !MALE_ATTACK_PROFILES[this.fighters[side]] &&
+          (move === "finisher" || move === "launcher")
+        )
           this.afterimage(side, FIGHTER_STYLES[this.fighters[side]].color);
         if (step.impact)
           this.later(side, duration, token, () => {
@@ -591,13 +727,38 @@ class ArenaScene extends Phaser.Scene {
       else this.later(side, step.at, token, apply);
     }
   }
+  private beginEx(side: number, duration: number) {
+    this.exSide = side;
+    this.exEndsAt = this.time.now + duration;
+    for (let i = 0; i < this.actors.length; i++) {
+      this.cancelMotion(i);
+      this.pendingLetters[i] = null;
+      this.pendingAttacks[i] = [];
+      this.pendingImpacts[i] = null;
+      this.actors[i]
+        .setPosition(this.bases[i], GROUND_Y)
+        .clearTint()
+        .setAlpha(1);
+      this.pose(i, i === side ? "idle" : "guard");
+      this.busy[i] = i !== side;
+      this.motionKinds[i] = i === side ? "idle" : "ex-stun";
+      this.motionEnds[i] = this.exEndsAt;
+    }
+  }
+  private endEx() {
+    const target = this.exSide === null ? null : 1 - this.exSide;
+    this.exSide = null;
+    this.exEndsAt = 0;
+    if (target !== null && this.motionKinds[target] === "ex-stun")
+      this.recoverMotion(target);
+  }
   private afterimage(side: number, color: number) {
     const actor = this.actors[side];
     const ghost = this.add
-      .image(actor.x, actor.y, this.fighters[side], this.poses[side])
+      .image(actor.x, actor.y, actor.texture.key, actor.frame.name)
       .setOrigin(actor.originX, actor.originY)
-      .setScale(FIGHTER_SCALE)
-      .setFlipX(side === 1)
+      .setScale(actor.scaleX, actor.scaleY)
+      .setFlipX(actor.flipX)
       .setRotation(actor.rotation)
       .setTint(color)
       .setAlpha(0.22);
@@ -655,10 +816,19 @@ class ArenaScene extends Phaser.Scene {
       flash.lineStyle(main ? 3 : 2, 0xffe6bd, 0.9);
       for (let i = 0; i < 6; i++) {
         const angle = (i * Math.PI) / 3;
-        flash.lineBetween(x + Math.cos(angle) * 5, y + Math.sin(angle) * 5,
-          x + Math.cos(angle) * 20, y + Math.sin(angle) * 20);
+        flash.lineBetween(
+          x + Math.cos(angle) * 5,
+          y + Math.sin(angle) * 5,
+          x + Math.cos(angle) * 20,
+          y + Math.sin(angle) * 20,
+        );
       }
-      this.tweens.add({ targets: flash, alpha: 0, duration: 120, onComplete: () => flash.destroy() });
+      this.tweens.add({
+        targets: flash,
+        alpha: 0,
+        duration: 120,
+        onComplete: () => flash.destroy(),
+      });
     } else this.slash(side, move, x, y);
     if (target?.scene) {
       target.setTint(main ? 0xffd2b6 : 0xfff5de);
@@ -667,18 +837,26 @@ class ArenaScene extends Phaser.Scene {
       });
       // A fighter already attacking keeps that action: simultaneous hits can trade.
       const reaction = getHitReaction(move, main);
-      const attacking = this.motionKinds[targetSide] === "attack" ||
+      const attacking =
+        this.motionKinds[targetSide] === "attack" ||
         (!!MALE_ATTACK_PROFILES[this.fighters[targetSide]] &&
-          this.motionKinds[targetSide] === "letter" && this.contactActive[targetSide]);
-      if (
-        reaction === "knockdown" &&
-        !attacking
-      ) {
+          this.motionKinds[targetSide] === "letter" &&
+          this.contactActive[targetSide]);
+      if (this.exSide === side && this.motionKinds[targetSide] === "ex-stun") {
+        // EX owns the whole sequence. Hit reactions cannot create counterattack
+        // timers or restart knockdowns beyond the shared protection window.
+        this.pose(targetSide, main ? "guard" : "knockdown");
+        target.setPosition(
+          this.bases[targetSide] + dir * (main ? 12 : 28),
+          GROUND_Y,
+        );
+      } else if (reaction === "knockdown" && !attacking) {
         this.knockdown(targetSide, dir);
       } else if (reaction && !this.busy[targetSide]) {
         const token = this.cancelMotion(targetSide);
         this.busy[targetSide] = true;
         this.motionKinds[targetSide] = "reaction";
+        this.motionEnds[targetSide] = this.time.now + 320;
         this.pose(targetSide, "guard");
         this.tweens.add({
           targets: target,
@@ -752,18 +930,31 @@ class ArenaScene extends Phaser.Scene {
         trail.strokePath();
       }
     } else {
-      const color = fighter === "gaban" ? low ? 0x9cf040 : 0xf25b68
-        : FIGHTER_STYLES[fighter].color;
+      const color =
+        fighter === "gaban"
+          ? low
+            ? 0x9cf040
+            : 0xf25b68
+          : FIGHTER_STYLES[fighter].color;
       trail.lineStyle(heavy ? 4 : 3, color, 0.75);
       const radius = fighter === "spiked-club-fighter" ? 38 : 52;
       trail.beginPath();
-      trail.arc(tip - dir * 20, y, radius,
+      trail.arc(
+        tip - dir * 20,
+        y,
+        radius,
         dir === 1 ? -Math.PI * 0.65 : Math.PI * 0.35,
-        dir === 1 ? Math.PI * 0.35 : Math.PI * 1.35);
+        dir === 1 ? Math.PI * 0.35 : Math.PI * 1.35,
+      );
       trail.strokePath();
     }
-    this.tweens.add({ targets: trail, alpha: 0, delay: 40, duration: 140,
-      onComplete: () => trail.destroy() });
+    this.tweens.add({
+      targets: trail,
+      alpha: 0,
+      delay: 40,
+      duration: 140,
+      onComplete: () => trail.destroy(),
+    });
   }
   private slash(side: number, move: AttackMove, x: number, y: number) {
     const fighter = this.fighters[side],
@@ -801,20 +992,6 @@ class ArenaScene extends Phaser.Scene {
       g.lineStyle(2, style.color, 0.85);
       for (let i = 0; i < 9; i++)
         g.strokeRect(x - dir * i * 14, y - 4 + Math.sin(i * 0.8) * 13, 10, 7);
-    } else if (fighter === "mitsuri") {
-      g.lineStyle(3, style.color, 0.7);
-      g.beginPath();
-      for (let i = 0; i < 24; i++) {
-        const px = x - dir * 100 + dir * i * 6,
-          py = y + Math.sin(i * 0.5) * 20;
-        if (i === 0) g.moveTo(px, py);
-        else g.lineTo(px, py);
-      }
-      g.strokePath();
-    } else if (fighter === "mikasa") {
-      g.lineStyle(3, style.color, 0.75);
-      g.lineBetween(x - 42, y - 42, x + 42, y + 42);
-      g.lineBetween(x + 42, y - 42, x - 42, y + 42);
     } else if (fighter === "gaban") {
       for (const [offset, color] of [
         [-22, 0xf25b68],
@@ -852,11 +1029,6 @@ class ArenaScene extends Phaser.Scene {
       g.beginPath();
       g.arc(x, y, 80, Math.PI * 0.65, Math.PI * 1.9);
       g.strokePath();
-    } else if (fighter === "yoo-mira") {
-      g.lineStyle(4, style.color, 0.85);
-      g.lineBetween(x - dir * 65, y + 38, x + dir * 42, y - 48);
-      g.lineStyle(1, 0xfff2d4, 0.9);
-      g.lineBetween(x - dir * 60, y + 34, x + dir * 47, y - 52);
     } else {
       g.lineStyle(5, style.color, 0.75);
       g.lineBetween(x - dir * 50, y + 42, x + dir * 35, y - 48);
@@ -879,6 +1051,8 @@ class ArenaScene extends Phaser.Scene {
   }
   private finishPose(winnerSide: number | null) {
     this.finished = true;
+    this.exSide = null;
+    this.exEndsAt = 0;
     this.actors.forEach((actor, side) => {
       this.cancelMotion(side);
       this.busy[side] = true;
@@ -892,7 +1066,10 @@ class ArenaScene extends Phaser.Scene {
           duration: 180,
         });
       } else if (side === winnerSide) {
-        this.pose(side, "guard");
+        this.pose(
+          side,
+          this.atlas[this.fighters[side]].stance ? "idle" : "guard",
+        );
         actor.setPosition(this.bases[side], GROUND_Y);
       } else {
         this.pose(side, "knockdown");
@@ -908,7 +1085,17 @@ class ArenaScene extends Phaser.Scene {
     });
   }
   update() {
+    if (this.exSide !== null && this.time.now >= this.exEndsAt) this.endEx();
     this.actors.forEach((actor, i) => {
+      // A cancelled/stale completion must never hold the action queue forever.
+      // Round-end poses deliberately stay still until the next round resets them.
+      if (
+        !this.finished &&
+        this.busy[i] &&
+        this.motionEnds[i] > 0 &&
+        this.time.now > this.motionEnds[i] + 150
+      )
+        this.recoverMotion(i);
       if (!this.busy[i] && !this.finished) actor.y = GROUND_Y;
       const lift = Math.max(0, GROUND_Y - actor.y);
       this.shadows[i]
@@ -958,7 +1145,9 @@ export default function Arena({
     const arenaScene = new ArenaScene(
       () => selection.current,
       update,
-      (value) => { if (!disposed) setProgress(value); },
+      (value) => {
+        if (!disposed) setProgress(value);
+      },
     );
     scene.current = arenaScene;
     // Keep the prompt attached to the sprite without React renders per frame.
@@ -981,12 +1170,21 @@ export default function Arena({
       audio: { noAudio: true },
       banner: false,
     });
-    const resize = new ResizeObserver(() => game.scale.refresh());
+    const fitArena = () => {
+      if (disposed || !game.isBooted) return;
+      // refresh() alone reuses the old parent dimensions from selection mode.
+      // Read the new arena bounds before scaling the canvas and typing anchor.
+      game.scale.getParentBounds();
+      game.scale.refresh();
+    };
+    const resize = new ResizeObserver(fitArena);
     resize.observe(ref.current);
+    document.addEventListener("fullscreenchange", fitArena);
     return () => {
       disposed = true;
       if (scene.current === arenaScene) scene.current = null;
       resize.disconnect();
+      document.removeEventListener("fullscreenchange", fitArena);
       arenaBus.removeEventListener("typing-anchor", followFighter);
       game.destroy(true);
     };

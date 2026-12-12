@@ -7,13 +7,15 @@ import { MALE_ATTACK_PROFILES, attackMotionX, attackMotionY } from "../shared/ma
 import { GROUND_Y } from "../shared/fighter-geometry";
 import { MOVES } from "../shared/moves";
 
-test("male weapon attacks stay grounded except for one controlled short hop", () => {
+test("male weapon attacks stay grounded apart from controlled hops and Gaban's EX", () => {
   for (const fighter of MALE_FIGHTERS) {
     for (const move of [...MALE_ATTACK_CYCLE, "finisher"] as const) {
       const definition = getVisualAttackDefinition(move, fighter);
       for (const step of definition.steps) {
         assert.ok(Math.abs(step.advance) <= 100, `${fighter}/${move} stride`);
-        if (move === "aerial-slam" && step.pose === "special")
+        if (fighter === "gaban" && move === "finisher" && step.pose.startsWith("ex-"))
+          assert.ok((step.lift ?? 0) <= 24);
+        else if (move === "aerial-slam" && step.pose === "special")
           assert.equal(step.lift, 24);
         else {
           assert.equal(step.lift ?? 0, 0, `${fighter}/${move} grounded`);
@@ -53,17 +55,14 @@ test("male choreography only references available supplied sprite frames", async
   for (const fighter of MALE_FIGHTERS)
     for (const move of [...MALE_ATTACK_CYCLE, "finisher"] as const)
       for (const step of getVisualAttackDefinition(move, fighter).steps)
-        assert.ok(atlas[fighter].frames[step.pose], `${fighter}/${move}/${step.pose}`);
+        assert.ok(atlas[fighter].frames[step.pose] ?? atlas[fighter].actions?.[step.pose], `${fighter}/${move}/${step.pose}`);
 });
 
-test("female fighters keep their original attack definitions and height behavior", () => {
-  for (const fighter of FIGHTERS.filter((fighter) => !MALE_FIGHTERS.includes(fighter))) {
-    for (const move of [...REGULAR_ATTACK_CYCLE, "finisher"] as const)
-      assert.deepEqual(getVisualAttackDefinition(move, fighter), { ...MOVES[move], effectMove: move });
-    assert.equal(attackMotionY(fighter, 383.6, 65), 318.6);
+test("all active fighters use the shared ground plane for attack height", () => {
+  for (const fighter of FIGHTERS) {
+    assert.equal(attackMotionY(fighter, 383.6), GROUND_Y);
+    assert.equal(attackMotionY(fighter, 383.6, 24), GROUND_Y - 24);
   }
-  assert.equal(attackMotionY("gaban", 383.6), GROUND_Y);
-  assert.equal(attackMotionY("gaban", 383.6, 24), GROUND_Y - 24);
 });
 
 test("male weapon extensions reach the opponent without bodies crossing", () => {
@@ -76,5 +75,4 @@ test("male weapon extensions reach the opponent without bodies crossing", () => 
     assert.ok(left <= 480 && right >= 480);
     assert.equal(attackMotionX(fighter, 310, 650, 1, 0, false), 310);
   }
-  assert.equal(attackMotionX("maki", 310, 650, 1, 95, true), 405);
 });

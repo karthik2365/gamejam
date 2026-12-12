@@ -30,9 +30,9 @@ test("pending inputs expire instead of replaying long after typing stops", () =>
   assert.equal(freshPendingInput(999, 1000), false);
 });
 
-test("female attack motion timings remain unchanged", () => {
+test("base move timings retain their generic duration behavior", () => {
   for (const move of REGULAR_ATTACK_CYCLE) {
-    const definition = getVisualAttackDefinition(move, "maki");
+    const definition = getVisualAttackDefinition(move);
     definition.steps.forEach((step, index) => {
       const original = step.pose === "idle" ? 90 : Math.min(85, (definition.steps[index + 1]?.at ?? step.at + 90) - step.at);
       assert.equal(stepMotionDuration(definition, index, false), original);

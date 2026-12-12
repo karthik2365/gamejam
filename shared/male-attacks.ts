@@ -1,6 +1,7 @@
 import type { Fighter } from "./game";
 import type { AttackMove, MoveDefinition, MotionStep, Pose } from "./moves";
 import { GROUND_Y } from "./fighter-geometry";
+import { EX_DURATION_MS } from "./ex";
 
 type WeaponProfile = {
   strike: Pose;
@@ -133,13 +134,19 @@ export function getMaleAttackDefinition(
     case "finisher":
       title = "Weapon finisher";
       effectMove = "finisher";
-      steps = [
+      steps = fighter === "gaban" ? [
+        { at: 0, pose: "guard", advance: -12 },
+        { at: 160, pose: "ex-one", advance: 65, lift: 24, impact: "main" },
+        { at: 590, pose: "ex-two", advance: 95, lift: 18, impact: "echo" },
+        { at: 1050, pose: "guard", advance: 40 },
+        { at: EX_DURATION_MS - 90, pose: "idle", advance: 0 },
+      ] : [
         { at: 0, pose: "guard", advance: -12 },
         { at: 150, pose: strike, advance: 65, impact: "main" },
         { at: 350, pose: "guard", advance: 50 },
         { at: 470, pose: "low", advance: 95, impact: "echo" },
         { at: 710, pose: "guard", advance: 40 },
-        { at: 900, pose: "idle", advance: 0 },
+        { at: EX_DURATION_MS - 90, pose: "idle", advance: 0 },
       ];
       break;
     default:

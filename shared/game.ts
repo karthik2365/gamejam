@@ -1,22 +1,18 @@
 import { getAttackMove, type AttackMove } from "./moves";
+import { EX_DURATION_MS } from "./ex";
 export const FIGHTERS = [
-  "maki",
-  "mikasa",
   "kurapika",
-  "mitsuri",
-  "yoo-mira",
   "scythe-warrior",
   "gaban",
   "chainsaw-fighter",
   "spiked-club-fighter",
 ] as const;
 export type Fighter = (typeof FIGHTERS)[number];
+export const DEFAULT_FIGHTER: Fighter = "gaban";
+export const normalizeFighter = (value: unknown): Fighter =>
+  FIGHTERS.includes(value as Fighter) ? value as Fighter : DEFAULT_FIGHTER;
 export const FIGHTER_NAMES: Record<Fighter, string> = {
-  maki: "Maki",
-  mikasa: "Mikasa",
   kurapika: "Kurapika",
-  mitsuri: "Mitsuri",
-  "yoo-mira": "Yoo Mira",
   "scythe-warrior": "Scythe Warrior",
   gaban: "Gaban",
   "chainsaw-fighter": "Chainsaw Fighter",
@@ -69,6 +65,7 @@ export type Snapshot = {
   reason: string;
   revision: number;
   serverNow: number;
+  ex: { playerId: string; until: number } | null;
   saved?: boolean;
 };
 export type GameEvent = {
@@ -84,6 +81,7 @@ export type GameEvent = {
   phase?: Phase;
   winnerId?: string | null;
   message?: string;
+  durationMs?: number;
 };
 // Shuffle a broad vocabulary once per round instead of sampling with replacement.
 const BANK = [
@@ -167,6 +165,7 @@ export class BattleEngine {
     combo: number;
     word: string;
     id: string;
+    durationMs?: number;
   }[] = [];
   private seed: number;
   private serial = 0;
@@ -203,6 +202,7 @@ export class BattleEngine {
       reason: "",
       revision: 0,
       serverNow: Date.now(),
+      ex: null,
     };
   }
   private random() {
@@ -235,7 +235,7 @@ export class BattleEngine {
     const p: Player = {
       id,
       name: cleanName(name),
-      fighter: FIGHTERS.includes(fighter) ? fighter : "maki",
+      fighter: normalizeFighter(fighter),
       hp: 100,
       wins: 0,
       ready: false,
@@ -287,6 +287,7 @@ export class BattleEngine {
     this.state.endsAt = this.state.startsAt + this.roundDuration;
     this.state.winner = null;
     this.state.reason = "";
+    this.state.ex = null;
     this.attacks = [];
     this.lastResolve = now;
     this.recentLetters.clear();
@@ -352,8 +353,9 @@ export class BattleEngine {
         this.updatePace(now);
         const target = this.state.players.find((other) => other.id !== id);
         const move = getAttackMove(p.clean, false);
-        this.event({ type: "letter", playerId: id, move, combo: p.clean });
-        if (target && p.pace > target.pace) {
+        if (!this.state.ex)
+          this.event({ type: "letter", playerId: id, move, combo: p.clean });
+        if (!this.state.ex && target && p.pace > target.pace) {
           const damage =
             move === "launcher"
                 ? 3
@@ -377,8 +379,12 @@ export class BattleEngine {
       }
       p.buffer += input.char;
     } else if (input.kind === "special") {
-      if (p.meter === EX_MAX) {
+      if (p.meter === EX_MAX && !this.state.ex) {
         p.meter = 0;
+        this.state.ex = { playerId: id, until: now + EX_DURATION_MS };
+        // EX wins priority immediately, including hits still waiting in the
+        // normal resolution window. Neither side can queue regular attacks.
+        this.attacks = [];
         this.attacks.push({
           playerId: id,
           damage: EX_DAMAGE,
@@ -387,7 +393,9 @@ export class BattleEngine {
           combo: p.clean,
           word: expected,
           id: `${this.state.id}:${this.state.round}:${id}:${input.seq}`,
+          durationMs: EX_DURATION_MS,
         });
+        this.resolve();
       }
     } else if (input.kind === "advance") {
       if (p.buffer === expected) p.words++;
@@ -405,6 +413,10 @@ export class BattleEngine {
   }
   tick(now: number) {
     this.state.serverNow = now;
+    if (this.state.ex && now >= this.state.ex.until) {
+      this.state.ex = null;
+      this.changed();
+    }
     if (this.state.phase === "countdown" && now >= this.state.startsAt) {
       this.state.phase = "fighting";
       this.lastResolve = now;
@@ -471,6 +483,7 @@ export class BattleEngine {
       : "roundEnd";
     this.state.nextAt = now + this.breakDuration;
     this.attacks = [];
+    this.state.ex = null;
     this.changed();
     this.event({ type: "phase", phase: this.state.phase, winnerId: winner });
   }
@@ -495,6 +508,7 @@ export class BattleEngine {
     this.state.reason = "Opponent left";
     this.state.phase = "matchEnd";
     this.attacks = [];
+    this.state.ex = null;
     this.changed();
     this.event({
       type: "phase",
@@ -524,6 +538,7 @@ export class BattleEngine {
       serverNow: now,
       players: this.state.players.map((p) => ({ ...p })),
       words: [...this.state.words],
+      ex: this.state.ex ? { ...this.state.ex } : null,
     };
   }
 }

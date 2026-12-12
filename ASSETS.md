@@ -1,30 +1,49 @@
-# Character assets
+# Character and stage assets
 
-The character images were supplied by the user in `/Users/diddikarthik/Desktop/Pixel Characters`.
+Artwork was supplied in the user's Desktop Pixel Characters collection. Source PNGs are copied unchanged into original-assets/fighters/; runtime textures are delivered from public/assets/fighters/. The original Desktop artwork is untouched. No license or attribution documents accompanied these character sources.
 
-The eight PNG files in `public/assets/fighters/` are byte-for-byte copies of the originals. No image generation, background removal, cropping, resampling, or other pixel modification was performed. The originals already contain alpha transparency. Their hidden RGB channels include a smoky backdrop, which some image viewers display despite alpha transparency.
+## Five male collections
 
-Each action sheet is 1536 × 1024 RGBA and contains six distinct poses, not a uniform animation strip. Some weapons cross a nominal 512 × 512 grid. `frames.json` therefore defines custom frame rectangles with three pixels of padding around each connected character silhouette. The rectangles are for runtime texture views; the underlying images remain unchanged.
+The active roster is Kurapika, Scythe Warrior, Gaban, Chainsaw Fighter, and Spiked Club Fighter. [male-characters.json](original-assets/fighters/male-characters.json) lists all **32 source PNGs**, their original names, repository paths, byte counts, SHA-256 hashes, and uses.
 
-Pose names, in reading order: `idle`, `attack` (horizontal strike), `windup` (overhead or aerial pose), `low` (low strike), `special` (airborne strike), `guard` (ready or defensive pose). These are animation associations selected for this game rather than labels in the source artwork. Feet sit at `originY: 1`; `originX` estimates the fighter body axis to avoid centering on long weapons. `offsetY` is in source pixels and lifts airborne poses. Apply a single source scale across poses to preserve crouching and jumping proportions.
+Each collection includes a portrait, six-pose action sheet, knockdown, fighting stance, and separate left/right running images. Gaban also has two EX images. The archive script copies the complete collections and verifies byte equality:
 
-Characters: Maki, Mikasa, Kurapika, Mitsuri. Each portrait is 1024 × 1536 RGBA. The source directories contain no license or attribution documents. No generated-asset prompts exist because no images were generated or edited.
+```sh
+python3 scripts/archive-male-characters.py "/path/to/Pixel Characters"
+```
 
-## Lossless WebP delivery copies
+Without a path, it uses the Desktop collection. Separate running images are archived source assets; runtime approach animations currently use the action sheets. Removed fighters are absent from the playable roster, active atlas, and public fighter textures. Previously archived original artwork remains separate from game delivery assets.
 
-The application uses `.webp` delivery copies encoded with `cwebp -lossless`; the original PNG copies remain unchanged. Verification with Pillow compared decoded RGBA pixels against each original PNG: all eight images have exactly matching alpha values and exactly matching RGBA values at every pixel whose alpha is greater than zero. RGB values beneath fully transparent pixels may be discarded by the encoder and do not affect the visible image. `frames.json` now references the WebP delivery copies.
+## Lossless delivery and frame geometry
 
-Total original PNG size: 11,808,342 bytes. Total WebP size: 5,213,420 bytes (55.8% smaller). No visual edits were made.
+Runtime textures are lossless WebP copies; source PNGs remain in the repository. Current import scripts use cwebp with lossless/exact options and compare decoded RGBA pixels against the supplied PNGs. Alpha transparency is retained, including glow around Gaban's EX attacks.
 
-Original PNG copies are preserved in `original-assets/fighters/`; only the lossless WebP copies are sent to browsers. The original Desktop files are untouched.
+Each action sheet contains six distinct poses rather than a uniform animation strip. Weapons may cross nominal cell boundaries. The atlas therefore defines custom texture rectangles, body origins, ground contacts, and scales. These are rendering metadata and do not crop or resample the underlying source artwork.
 
-## Spiked Club Fighter
+Pose associations are fighter-specific. Idle, attack, windup, low, special, and guard map supplied artwork to combat motion. The ground-alignment script calibrates visible foot/body support points so grounded poses and knockdowns share the arena floor.
 
-Imported `character.png`, `action-poses.png`, and `knockdown.png` from the user's `Spiked Club Fighter` folder. The three original PNGs are preserved unchanged in `original-assets/fighters/`. Their delivery textures use `cwebp -lossless -exact`, with decoded RGBA equality checked against each original. No artwork was generated, resampled, or retouched.
+## Default fighting stances
 
-Its six sheet cells map to idle, running attack, airborne special, horizontal windup, low strike, and guard. Custom frame anchors and alpha-derived foot/body contact keep the sprite grounded, including the supplied knockdown pose.
+All five supplied fighting pose.png images have separate stance textures. The stance importer records source hashes, facing direction, boot midpoint, ground-contact origin, and scale. Left-facing artwork is mirrored for player one so fighters face each other. Visible height matches the existing game scale.
 
+Fighters use these poses by default, between attacks, after recovery, and for a round win. Guard reactions remain distinct from the default pose.
+
+## Gaban EX actions
+
+The supplied EX attack 1.png and EX attack 2.png are preserved as gaban-ex-one.png and gaban-ex-two.png, with lossless WebP delivery copies. The Gaban EX importer verifies identical RGBA pixels and records body/boot anchors and hashes.
+
+Both actions retain their full image bounds and transparent energy trails. They play as the red axe arc and crossing slash during Gaban's 1.3-second protected EX sequence. Controlled lifts belong to the attack animation; recovery returns to the normal floor and stance.
+
+## Import tools
+
+The source archive script needs Python 3. Texture and geometry import scripts also require Pillow and cwebp. Their source/executable defaults reflect the original macOS development machine and can be changed for another environment. Playing or building the checked-in game needs no image import tools.
+
+- scripts/archive-male-characters.py: all five complete original collections and hash manifest.
+- scripts/import-fighters.py: the four featured base action sheets, portraits, and knockdowns, followed by ground calibration, available male stances, and Gaban EX actions. Kurapika's base artwork remains checked in.
+- scripts/import-standing-poses.py: separate default stance artwork for all five fighters.
+- scripts/import-gaban-ex.py: Gaban's two new EX images.
+- scripts/align-ground.py: shared floor-contact metadata.
 
 ## Sunset Temple arena
 
-`public/assets/stages/sunset-temple.png` is the temple courtyard map supplied by the user on 12 December 2026. The PNG is copied without pixel edits. It replaces the procedural rooftop stage. Rendering preserves its aspect ratio and aligns the image bottom with the arena bottom; sprite ground contacts stay on the shared floor plane. `shared/stage.ts` provides the image path and stage name for the arena and VS intro.
+The supplied temple courtyard PNG is included unchanged in public/assets/stages/sunset-temple.png. It replaces the procedural rooftop stage. Rendering preserves its aspect ratio and aligns its bottom with the arena bottom. The shared stage module supplies the image path and stage name to the arena and VS intro.

@@ -73,7 +73,7 @@ export function getVisualAttackDefinition(move: VisualAttackMove, fighter?: Figh
 
 export class AttackCycle {
   private index = 0;
-  constructor(private fighter: Fighter = "maki") {}
+  constructor(private fighter: Fighter = "gaban") {}
 
   next(): VisualAttackMove {
     const sequence = MALE_FIGHTERS.includes(this.fighter)

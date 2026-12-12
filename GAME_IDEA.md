@@ -18,6 +18,8 @@ The main interaction is now **one action for each correct letter**, rather than 
 6. Show a VS intro with both selected characters, their names, and the stage name. Use the supplied One Piexel screenshots as the visual direction for portrait placement and the split composition.
 7. Show the 3, 2, 1 countdown, then begin fighting in a full-window arena, requesting browser full screen where supported.
 
+Keep the match free of the bottom control strip. Escape returns to character selection; browser full screen may consume the first Escape. The result screen also provides a return button. Keep typing responsive after focus or screen-size changes.
+
 The title menu includes online play, versus computer, controls, options, a local player profile, and the battle log. Keep the established fonts; the previously requested global pixel-font conversion was removed.
 
 ## Typing and combat
@@ -31,6 +33,7 @@ The title menu includes online play, versus computer, controls, options, a local
 - Keep attacks readable. Each action needs a visible wind-up, weapon extension, and recovery. Rapid letters must not repeatedly cut off the current animation.
 - Use the full supplied action set: quick strikes, thrusts, sweeps, overhead strikes, launchers, finishers, guard reactions, and knockdowns with recovery.
 - Characters must stand on the same ground plane. Only deliberate attack lifts and knockback should take them off the ground.
+- At full EX, Enter immediately interrupts the current action and starts a protected 1.3-second special. The opponent cannot attack or counter with EX during this sequence. Typing continues to count, but neither fighter queues normal attacks during EX. Gaban uses the two supplied EX axe-slash poses in order, then both fighters recover and normal combat resumes.
 - Getting hit must not lock the typing input.
 
 ## Current balance defaults
@@ -57,7 +60,7 @@ Special moves take priority where streak milestones overlap. Characters currentl
 
 Use the character artwork supplied in the Desktop `Pixel Characters` folder, including newly added action and knockdown images. Preserve the original files and import game-ready textures separately.
 
-The current roster is Maki, Mikasa, Kurapika, Mitsuri, Yoo Mira, Scythe Warrior, Gaban, Chainsaw Fighter, and Spiked Club Fighter.
+The current roster is male-only: Kurapika, Scythe Warrior, Gaban, Chainsaw Fighter, and Spiked Club Fighter. Maki, Mikasa, Mitsuri, and Yoo Mira have been removed from selection and gameplay.
 
 The latest action-design focus is these four characters:
 

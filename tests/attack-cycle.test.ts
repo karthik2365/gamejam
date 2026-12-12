@@ -7,11 +7,11 @@ import {
 import { FIGHTERS } from "../shared/game";
 import { MOVES } from "../shared/moves";
 
-test("regular attack visuals play all five actions in order and then repeat", () => {
+test("default fighter cycles through all eight regular actions and repeats", () => {
   const cycle = new AttackCycle();
   assert.deepEqual(
-    Array.from({ length: 15 }, () => cycle.next()),
-    [...REGULAR_ATTACK_CYCLE, ...REGULAR_ATTACK_CYCLE, ...REGULAR_ATTACK_CYCLE],
+    Array.from({ length: 16 }, () => cycle.next()),
+    [...MALE_ATTACK_CYCLE, ...MALE_ATTACK_CYCLE],
   );
   assert.equal(new Set(REGULAR_ATTACK_CYCLE).size, 5);
 });
@@ -62,8 +62,8 @@ test("extra actions have distinct choreography and return to a grounded stance",
 test("switching fighters resets the cycle and selects the correct action set", () => {
   const cycle = new AttackCycle("gaban");
   for (let i = 0; i < 6; i++) cycle.next();
-  cycle.reset("maki");
-  assert.deepEqual(Array.from({ length: 6 }, () => cycle.next()), [...REGULAR_ATTACK_CYCLE, "jab"]);
+  cycle.reset("kurapika");
+  assert.deepEqual(Array.from({ length: 8 }, () => cycle.next()), MALE_ATTACK_CYCLE);
   cycle.reset("gaban");
   assert.deepEqual(Array.from({ length: 8 }, () => cycle.next()), MALE_ATTACK_CYCLE);
 });

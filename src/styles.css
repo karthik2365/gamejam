@@ -2506,8 +2506,7 @@ body:has(.selection-screen) {
   margin-bottom: 28px;
   flex-wrap: wrap;
 }
-.selection-modes button,
-.match-controls button {
+.selection-modes button {
   border: 1px solid #66564c;
   background: #191720;
   color: #f5e9db;
@@ -2591,7 +2590,7 @@ body:has(.selection-screen) {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
 }
 .match-screen .game-layout {
   display: grid;
@@ -2602,7 +2601,7 @@ body:has(.selection-screen) {
   padding: 0;
 }
 .match-screen .battle-column {
-  width: min(100vw, calc((100dvh - 58px) * 2));
+  width: min(100vw, calc(100dvh * 2));
   border: 0;
   background: transparent;
 }
@@ -2610,21 +2609,6 @@ body:has(.selection-screen) {
   width: 100%;
   border: 0;
   border-radius: 0;
-}
-.match-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 8px;
-  min-height: 58px;
-}
-.match-controls span {
-  color: #b8acbf;
-  font: 12px var(--mono);
-}
-.match-controls button {
-  padding: 9px 12px;
 }
 @media (max-width: 700px) {
   .selection-screen .fighter-grid {
@@ -2635,17 +2619,6 @@ body:has(.selection-screen) {
   }
   .selection-screen .fighter-card img {
     height: 230px;
-  }
-  .match-controls {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .match-controls button {
-    font-size: 12px;
-    padding: 8px;
-  }
-  .match-controls span {
-    display: none;
   }
 }
 @media (max-width: 420px) {
@@ -3510,7 +3483,7 @@ body:has(.selection-screen) {
 .selection-screen .fighter-grid {
   grid-column: 1 / -1;
   grid-row: 3;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 .selection-screen .fighter-card {
@@ -3641,42 +3614,128 @@ body:has(.selection-screen) {
     display: none;
   }
 }
-/* Keep EX controls clear of the moving word in narrow fighting arenas. */
+/* Fighting-game HUD: broad angled health frames with a full-width EX gauge. */
+.arena-hud {
+  top: clamp(6px, 1.5vw, 22px);
+  left: clamp(12px, 2vw, 30px);
+  right: clamp(12px, 2vw, 30px);
+  grid-template-columns: minmax(0, 1fr) clamp(54px, 7vw, 104px) minmax(0, 1fr);
+  gap: clamp(8px, 1.2vw, 18px);
+}
+.arena-hud .player-name {
+  min-height: clamp(22px, 3.5vw, 50px);
+  margin-bottom: clamp(4px, 0.6vw, 9px);
+  gap: clamp(5px, 0.8vw, 12px);
+}
+.arena-hud .player-name strong {
+  font-size: clamp(11px, 1.2vw, 18px);
+  max-width: none;
+  text-shadow: 0 2px 4px #000;
+}
+.arena-hud .hud-fighter-portrait {
+  width: clamp(22px, 3.5vw, 50px);
+  height: clamp(22px, 3.5vw, 50px);
+  flex-basis: clamp(22px, 3.5vw, 50px);
+  border: 2px solid #d6bda1;
+}
+.arena-hud .health-track {
+  height: clamp(18px, 2.4vw, 36px);
+  padding: 3px;
+  border: 2px solid #f2d5ae;
+  background: #1b1119eb;
+  transform: skew(-16deg);
+  box-shadow: 0 3px 0 #08060ddb, 0 0 0 1px #0a070d, inset 0 0 7px #000;
+}
+.arena-hud .health-track > div {
+  background: linear-gradient(180deg, #fff0cb 0%, #efbb73 20%, #f5a94e 70%, #bd6a28 100%);
+  box-shadow: inset 0 2px 0 #fff7df8a;
+}
+.arena-hud .opponent .health-track {
+  transform: skew(16deg);
+  border-color: #e4d8fa;
+}
+.arena-hud .opponent .health-track > div {
+  background: linear-gradient(180deg, #eee9ff 0%, #c7b7ef 20%, #a28acb 70%, #655087 100%);
+}
+.arena-hud .ex-meter {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  gap: 0;
+  margin-top: clamp(5px, 0.6vw, 9px);
+  isolation: isolate;
+  font-size: clamp(8px, 0.85vw, 13px);
+}
+.arena-hud .ex-track {
+  grid-column: 1;
+  grid-row: 1;
+  height: clamp(14px, 1.5vw, 23px);
+  padding: 2px;
+  border: 1px solid #cdb798;
+  background: #12101ce8;
+  box-shadow: 0 2px 0 #08060d;
+  z-index: 0;
+}
+.arena-hud .ex-label > strong,
+.arena-hud .ex-label > span,
+.arena-hud .ex-label > button {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0 clamp(6px, 0.8vw, 12px);
+  text-shadow: 0 1px 3px #000, 0 0 3px #000;
+}
+.arena-hud .ex-label > strong {
+  justify-self: start;
+  color: #fff1d1;
+  font-size: clamp(10px, 1vw, 15px);
+}
+.arena-hud .ex-label > span,
+.arena-hud .ex-label > button {
+  justify-self: end;
+  padding: 0;
+  color: #fff4e5;
+}
+.arena-hud .ex-label kbd {
+  font-size: inherit;
+  line-height: 1;
+  padding: 0 3px;
+}
+.arena-hud .ex-meter.is-full .ex-track {
+  border-color: #d3fdff;
+  box-shadow: 0 0 12px #55e3ff90, 0 2px 0 #08060d;
+}
+.arena-hud .hud-bottom {
+  margin-top: clamp(4px, 0.5vw, 7px);
+  font-size: clamp(9px, 0.9vw, 13px);
+  text-shadow: 0 1px 3px #000;
+}
+.arena-hud .hud-bottom strong {
+  font-size: clamp(10px, 1vw, 15px);
+}
+.arena-hud .timer {
+  padding-top: clamp(14px, 2.5vw, 37px);
+}
+.arena-hud .timer strong {
+  font-size: clamp(36px, 5vw, 74px);
+  line-height: 0.9;
+  text-shadow: 0 3px 0 #201221, 0 0 12px #000;
+}
+.arena-hud .timer span {
+  font-size: clamp(8px, 0.8vw, 12px);
+}
 @media (max-width: 600px) {
-  .arena-hud {
-    top: 3px;
+  .arena-hud .round-dots {
+    gap: 3px;
   }
-  .arena-hud .player-name {
-    min-height: 22px;
-    margin-bottom: 2px;
+  .arena-hud .round-dots i {
+    width: 5px;
+    height: 5px;
   }
-  .arena-hud .hud-fighter-portrait {
-    width: 22px;
-    height: 22px;
-    flex-basis: 22px;
+  .arena-hud .ex-track {
+    padding: 1px;
   }
   .arena-hud .health-track {
-    height: 8px;
-  }
-  .arena-hud .ex-meter {
-    margin-top: 2px;
-    min-height: 9px;
-  }
-  .arena-hud .ex-label > button {
-    padding: 0;
-  }
-  .arena-hud .ex-label kbd {
-    padding: 0 2px;
-    font-size: 6px;
-    line-height: 1;
-  }
-  .arena-hud .hud-bottom {
-    margin-top: 2px;
-    font-size: 8px;
-    line-height: 1;
-  }
-  .arena-hud .hud-bottom strong {
-    font-size: 9px;
-    line-height: 1;
+    padding: 2px;
   }
 }

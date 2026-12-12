@@ -93,7 +93,7 @@ test(
       );
       const third = new Client(url);
       await assert.rejects(() =>
-        third.joinById(a.roomId, { name: "Eve", fighter: "mitsuri" }),
+        third.joinById(a.roomId, { name: "Eve", fighter: "gaban" }),
       );
       a.send("ready", {});
       b.send("ready", {});
@@ -139,7 +139,7 @@ test(
       );
       const c = await new Client(url).create("battle", {
         name: "Carol",
-        fighter: "yoo-mira",
+        fighter: "chainsaw-fighter",
       });
       let isolated: Snapshot | undefined;
       c.onMessage("snapshot", (s) => {
@@ -152,7 +152,7 @@ test(
       c.send("sync", {});
       await delay(450);
       assert.equal(isolated?.players.length, 1);
-      assert.equal(isolated?.players[0].fighter, "yoo-mira");
+      assert.equal(isolated?.players[0].fighter, "chainsaw-fighter");
       assert.equal(isolated?.phase, "waiting");
       await c.leave();
       await b.leave();

@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build && esbuild server/index.ts --bundle --platform=node --format=esm --packages=external --outfile=build/server.js",
     "start": "node build/server.js",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "test:local": "node --import tsx --test tests/game.test.ts tests/moves.test.ts tests/animation-pacing.test.ts tests/attack-cycle.test.ts tests/ex-meter.test.ts tests/imported-games.test.ts tests/male-attacks.test.ts tests/practice.test.ts tests/standing-poses.test.ts tests/roster.test.ts tests/gaban-ex.test.ts tests/character-archive.test.ts"
   },
   "dependencies": {
     "@colyseus/core": "0.18.30",

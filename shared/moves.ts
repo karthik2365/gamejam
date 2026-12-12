@@ -9,7 +9,7 @@ export const ATTACK_MOVES = [
   "finisher",
 ] as const;
 export type AttackMove = (typeof ATTACK_MOVES)[number];
-export type Pose = "idle" | "attack" | "windup" | "low" | "special" | "guard";
+export type Pose = "idle" | "attack" | "windup" | "low" | "special" | "guard" | "ex-one" | "ex-two";
 // Reactions are visual: players can continue typing and trade attacks.
 export function getHitReaction(move: AttackMove, main: boolean) {
   if (!main) return null;
@@ -114,30 +114,6 @@ export const FIGHTER_STYLES: Record<
   Fighter,
   { color: number; hex: string; names: Record<AttackMove, string> }
 > = {
-  maki: {
-    color: 0xade3a5,
-    hex: "#ade3a5",
-    names: {
-      jab: "Quick cut",
-      thrust: "Polearm drive",
-      sweep: "Low reaper",
-      overhead: "Overhead cleave",
-      launcher: "Rising edge",
-      finisher: "Cursed breaker",
-    },
-  },
-  mikasa: {
-    color: 0xffaa91,
-    hex: "#ffaa91",
-    names: {
-      jab: "Twin fang",
-      thrust: "Cross slash",
-      sweep: "Low cross",
-      overhead: "Sky cleave",
-      launcher: "Aerial cross",
-      finisher: "Twin blade storm",
-    },
-  },
   kurapika: {
     color: 0xffd67c,
     hex: "#ffd67c",
@@ -148,30 +124,6 @@ export const FIGHTER_STYLES: Record<
       overhead: "Chain hammer",
       launcher: "Sky chain",
       finisher: "Judgment chain",
-    },
-  },
-  mitsuri: {
-    color: 0xffa9cf,
-    hex: "#ffa9cf",
-    names: {
-      jab: "Ribbon flick",
-      thrust: "Love thrust",
-      sweep: "Petal sweep",
-      overhead: "Heart cleave",
-      launcher: "Petal rise",
-      finisher: "Love tempest",
-    },
-  },
-  "yoo-mira": {
-    color: 0xffbe86,
-    hex: "#ffbe86",
-    names: {
-      jab: "Bokken tap",
-      thrust: "Straight drive",
-      sweep: "Low sword cut",
-      overhead: "Moonlight cleave",
-      launcher: "Rising moon",
-      finisher: "Moonlight tempest",
     },
   },
   "scythe-warrior": {

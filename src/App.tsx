@@ -19,6 +19,7 @@ import TitleMenu from "./TitleMenu";
 import ExMeter from "./ExMeter";
 import {
   FIGHTERS,
+  normalizeFighter,
   EX_MAX,
   fighterName,
   accuracy,
@@ -31,11 +32,7 @@ import { readLocal, saveMatch, writeLocal, type History } from "./storage";
 import { playSound, playCombatSound } from "./audio";
 
 const TAGS: Record<Fighter, string> = {
-  maki: "CURSED PRECISION",
-  mikasa: "SILENT STRIKER",
   kurapika: "CHAIN OF FOCUS",
-  mitsuri: "LOVE & LETHALITY",
-  "yoo-mira": "SWORD OF FOCUS",
   "scythe-warrior": "REAP THE RHYTHM",
   gaban: "TWIN AXE LEGEND",
   "chainsaw-fighter": "FULL THROTTLE",
@@ -48,11 +45,13 @@ export default function App() {
   const [titleMenu, setTitleMenu] = useState(
     () => !new URLSearchParams(location.search).has("room"),
   );
-  const [practiceStep, setPracticeStep] = useState<"player" | "bot" | "ready">("player");
-  const [botFighter, setBotFighter] = useState<Fighter>("mikasa");
+  const [practiceStep, setPracticeStep] = useState<"player" | "bot" | "ready">(
+    "player",
+  );
+  const [botFighter, setBotFighter] = useState<Fighter>("scythe-warrior");
   const [state, setState] = useState<Snapshot>(game.state),
     [fighter, setFighter] = useState<Fighter>(() =>
-      readLocal("fighter", "maki"),
+      normalizeFighter(readLocal<unknown>("fighter", null)),
     ),
     [name, setName] = useState<string>(() => readLocal("name", "Challenger")),
     [mode, setMode] = useState<"practice" | "friends">(() =>
@@ -295,8 +294,10 @@ export default function App() {
         char === currentWord[typed.current.length];
       playSound(valid ? "key" : "error", sound);
       typed.current += char;
-      if (valid) animateLetter(0, ++typedStreak.current);
-      else typedStreak.current = 0;
+      if (valid) {
+        typedStreak.current++;
+        if (!game.state.ex) animateLetter(0, typedStreak.current);
+      } else typedStreak.current = 0;
       setBuffer(typed.current);
       game.input({
         round: round.current,
@@ -320,7 +321,9 @@ export default function App() {
     }
   }
   function useEx() {
-    if (state.phase !== "fighting" || modal || (online && status !== "online")) return;
+    if (game.state.ex) return;
+    if (state.phase !== "fighting" || modal || (online && status !== "online"))
+      return;
     if ((self?.meter ?? 0) < EX_MAX) {
       notify("Charge EX with 40 correct letters, then press Enter.");
       return;
@@ -390,6 +393,55 @@ export default function App() {
     game.preview(fighter, name, botFighter);
     arenaBus.dispatchEvent(new Event("reset"));
   }
+  useEffect(() => {
+    if (!isPlaying || modal) return;
+    const focusTyping = () => {
+      if (state.phase === "fighting")
+        input.current?.focus({ preventScroll: true });
+    };
+    const key = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        void leave();
+        return;
+      }
+      // Fullscreen changes and clicking the letterbox can move focus away from
+      // the hidden input. Keep physical typing working across the whole arena.
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable)
+      )
+        return;
+      if (
+        event.key === "Backspace" ||
+        event.key === " " ||
+        event.key === "Enter" ||
+        /^[a-zA-Z]$/.test(event.key)
+      ) {
+        event.preventDefault();
+        if (event.repeat && event.key === "Enter") return;
+        typeKey(event.key);
+        focusTyping();
+      }
+    };
+    window.addEventListener("focus", focusTyping);
+    document.addEventListener("fullscreenchange", focusTyping);
+    document.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("focus", focusTyping);
+      document.removeEventListener("fullscreenchange", focusTyping);
+      document.removeEventListener("keydown", key);
+    };
+  });
   async function copyInvite() {
     const link = new URL(import.meta.env.VITE_PUBLIC_GAME_URL || location.href);
     link.search = "";
@@ -534,7 +586,10 @@ export default function App() {
                       value={self?.meter ?? 0}
                       label="Player 1"
                       onUse={useEx}
-                      enabled={state.phase === "fighting" && (!online || status === "online")}
+                      enabled={
+                        state.phase === "fighting" &&
+                        (!online || status === "online")
+                      }
                     />
                     <div className="hud-bottom">
                       <strong className={speed > rivalSpeed ? "leading" : ""}>
@@ -568,7 +623,10 @@ export default function App() {
                     <div className="health-track">
                       <div style={{ width: `${opponent?.hp ?? 100}%` }} />
                     </div>
-                    <ExMeter value={opponent?.meter ?? 0} label={online ? "Player 2" : "Computer"} />
+                    <ExMeter
+                      value={opponent?.meter ?? 0}
+                      label={online ? "Player 2" : "Computer"}
+                    />
                     <div className="hud-bottom">
                       <span>{opponent?.hp ?? 100} HP</span>
                       <strong className={rivalSpeed > speed ? "leading" : ""}>
@@ -658,18 +716,23 @@ export default function App() {
                             : `${self?.wins ?? 0} — ${opponent?.wins ?? 0} · BEST OF THREE`}
                     </span>
                     {state.phase === "matchEnd" && (
-                      <button
-                        className="primary small"
-                        disabled={online && !opponent?.connected}
-                        onClick={() => {
-                          if (online) {
-                            game.rematch();
-                            notify("Rematch requested.");
-                          } else game.rematch();
-                        }}
-                      >
-                        Rematch
-                      </button>
+                      <>
+                        <button
+                          className="primary small"
+                          disabled={online && !opponent?.connected}
+                          onClick={() => {
+                            if (online) {
+                              game.rematch();
+                              notify("Rematch requested.");
+                            } else game.rematch();
+                          }}
+                        >
+                          Rematch
+                        </button>
+                        <button className="secondary small" onClick={leave}>
+                          Character selection
+                        </button>
+                      </>
                     )}
                   </div>
                 )}
@@ -718,7 +781,7 @@ export default function App() {
                       style={{ width: `${((self?.meter ?? 0) / 40) * 100}%` }}
                     />
                   </div>
-                   <small>40 correct letters · Enter to use EX.</small>
+                  <small>40 correct letters · Enter to use EX.</small>
                 </div>
               </div>
               {state.phase === "waiting" && !online && mode === "practice" && (
@@ -767,29 +830,59 @@ export default function App() {
             </section>
             <aside className="setup-panel" aria-label="Character selection">
               <header className="roster-heading">
-                <h1>{choosingBot ? practiceStep === "ready" ? "READY TO FIGHT" : "SELECT BOT FIGHTER" : "SELECT YOUR FIGHTER"}</h1>
-                <p>{mode === "practice" ? "VS THE COMPUTER" : "CHALLENGE A FRIEND"}</p>
+                <h1>
+                  {choosingBot
+                    ? practiceStep === "ready"
+                      ? "READY TO FIGHT"
+                      : "SELECT BOT FIGHTER"
+                    : "SELECT YOUR FIGHTER"}
+                </h1>
+                <p>
+                  {mode === "practice"
+                    ? "VS THE COMPUTER"
+                    : "CHALLENGE A FRIEND"}
+                </p>
               </header>
-              <section className="roster-preview" aria-label={choosingBot ? "Selected bot fighter" : "Selected fighter"}>
+              <section
+                className="roster-preview"
+                aria-label={
+                  choosingBot ? "Selected bot fighter" : "Selected fighter"
+                }
+              >
                 <img
                   src={`/assets/fighters/${highlightedFighter}-portrait.webp`}
                   alt={fighterName(highlightedFighter)}
                   draggable={false}
                 />
                 <div className="roster-details" aria-live="polite">
-                  <span className="eyebrow">{choosingBot ? "COMPUTER" : "PLAYER 1"}</span>
+                  <span className="eyebrow">
+                    {choosingBot ? "COMPUTER" : "PLAYER 1"}
+                  </span>
                   <h2>{fighterName(highlightedFighter)}</h2>
                   <p>{TAGS[highlightedFighter]}</p>
                   <dl>
-                    <div><dt>HP</dt><dd>100</dd></div>
-                    <div><dt>ROUND</dt><dd>60 SEC</dd></div>
-                    <div><dt>MATCH</dt><dd>BEST OF 3</dd></div>
+                    <div>
+                      <dt>HP</dt>
+                      <dd>100</dd>
+                    </div>
+                    <div>
+                      <dt>ROUND</dt>
+                      <dd>60 SEC</dd>
+                    </div>
+                    <div>
+                      <dt>MATCH</dt>
+                      <dd>BEST OF 3</dd>
+                    </div>
                   </dl>
                 </div>
                 {mode === "practice" && (
                   <button
                     className="primary roster-confirm"
-                    disabled={busy || active || (practiceStep === "ready" && !arenaReady)}
+                    disabled={
+                      busy ||
+                      active ||
+                      (practiceStep === "ready" && !arenaReady)
+                    }
                     onClick={() => {
                       if (practiceStep === "player") setPracticeStep("bot");
                       else if (practiceStep === "bot") setPracticeStep("ready");
@@ -802,7 +895,9 @@ export default function App() {
                         ? "Select bot"
                         : !arenaReady
                           ? "Loading fighters…"
-                          : busy ? "Preparing arena…" : "Start battle"}
+                          : busy
+                            ? "Preparing arena…"
+                            : "Start battle"}
                     <span>↵</span>
                   </button>
                 )}
@@ -812,12 +907,21 @@ export default function App() {
                 role="group"
                 aria-label="Fighter roster"
                 onKeyDown={(event) => {
-                  if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || online || active) return;
+                  if (
+                    !["ArrowLeft", "ArrowRight"].includes(event.key) ||
+                    online ||
+                    active
+                  )
+                    return;
                   event.preventDefault();
-                  const direction = event.key === 'ArrowRight' ? 1 : -1;
-                  const next = (FIGHTERS.indexOf(highlightedFighter) + direction + FIGHTERS.length) % FIGHTERS.length;
+                  const direction = event.key === "ArrowRight" ? 1 : -1;
+                  const next =
+                    (FIGHTERS.indexOf(highlightedFighter) +
+                      direction +
+                      FIGHTERS.length) %
+                    FIGHTERS.length;
                   selectRosterFighter(FIGHTERS[next]);
-                  event.currentTarget.querySelectorAll('button')[next]?.focus();
+                  event.currentTarget.querySelectorAll("button")[next]?.focus();
                 }}
               >
                 {FIGHTERS.map((f) => (
@@ -835,173 +939,185 @@ export default function App() {
                       decoding="async"
                     />
                     <span>{fighterName(f)}</span>
-                    {highlightedFighter === f && <i>{choosingBot ? "CPU" : "P1"}</i>}
+                    {highlightedFighter === f && (
+                      <i>{choosingBot ? "CPU" : "P1"}</i>
+                    )}
                   </button>
                 ))}
               </div>
               <div className="roster-settings">
-              <div
-                className="selection-modes"
-                role="tablist"
-                aria-label="Choose game mode"
-              >
-                <button
-                  role="tab"
-                  aria-selected={mode === "practice"}
-                  disabled={online}
-                  onClick={() => {
-                    setMode("practice");
-                    setPracticeStep("player");
-                  }}
+                <div
+                  className="selection-modes"
+                  role="tablist"
+                  aria-label="Choose game mode"
                 >
-                  Practice
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={mode === "friends"}
-                  disabled={online}
-                  onClick={() => {
-                    setMode("friends");
-                    setPracticeStep("player");
-                  }}
-                >
-                  Challenge a friend
-                </button>
-              </div>
-              {mode === "practice" ? (
-                <>
-                  <div className="practice-matchup">
-                    <div>
-                      <span>YOU</span>
-                      <strong>{fighterName(fighter)}</strong>
-                      {practiceStep !== "player" && (
-                        <button onClick={() => setPracticeStep("player")}>Change</button>
-                      )}
-                    </div>
-                    <div>
-                      <span>CPU</span>
-                      <strong>{practiceStep === "player" ? "Choose next" : fighterName(botFighter)}</strong>
-                      {practiceStep === "ready" && (
-                        <button onClick={() => setPracticeStep("bot")}>Change</button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="difficulty-label">
-                    <label htmlFor="bot-speed">CPU typing speed</label>
-                    <strong>
-                      {botSpeed} <small>WPM</small>
-                    </strong>
-                  </div>
-                  <input
-                    id="bot-speed"
-                    className="range"
-                    type="range"
-                    min="15"
-                    max="100"
-                    step="5"
-                    value={botSpeed}
-                    disabled={active}
-                    onChange={(e) => setBotSpeed(Number(e.target.value))}
-                  />
-                  <div className="range-labels">
-                    <span>WARM UP</span>
-                    <span>NO MERCY</span>
-                  </div>
-                </>
-              ) : online ? (
-                <div className="room-panel">
-                  <div className="eyebrow">PRIVATE ARENA</div>
                   <button
-                    className="room-code"
-                    onClick={copyInvite}
-                    title="Copy invitation"
+                    role="tab"
+                    aria-selected={mode === "practice"}
+                    disabled={online}
+                    onClick={() => {
+                      setMode("practice");
+                      setPracticeStep("player");
+                    }}
                   >
-                    {game.room?.roomId}
-                    <span>COPY INVITE ⧉</span>
+                    Practice
                   </button>
-                  <p>
-                    {opponent
-                      ? "Your rival has arrived."
-                      : "Send the invite to a friend."}
-                  </p>
-                  <div className="ready-list">
-                    {state.players.map((p) => (
-                      <div key={p.id}>
-                        <span>{p.name}</span>
-                        <strong>
-                          {!p.connected
-                            ? "OFFLINE"
-                            : p.ready
-                              ? "READY"
-                              : "WAITING"}
-                        </strong>
+                  <button
+                    role="tab"
+                    aria-selected={mode === "friends"}
+                    disabled={online}
+                    onClick={() => {
+                      setMode("friends");
+                      setPracticeStep("player");
+                    }}
+                  >
+                    Challenge a friend
+                  </button>
+                </div>
+                {mode === "practice" ? (
+                  <>
+                    <div className="practice-matchup">
+                      <div>
+                        <span>YOU</span>
+                        <strong>{fighterName(fighter)}</strong>
+                        {practiceStep !== "player" && (
+                          <button onClick={() => setPracticeStep("player")}>
+                            Change
+                          </button>
+                        )}
                       </div>
-                    ))}
+                      <div>
+                        <span>CPU</span>
+                        <strong>
+                          {practiceStep === "player"
+                            ? "Choose next"
+                            : fighterName(botFighter)}
+                        </strong>
+                        {practiceStep === "ready" && (
+                          <button onClick={() => setPracticeStep("bot")}>
+                            Change
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="difficulty-label">
+                      <label htmlFor="bot-speed">CPU typing speed</label>
+                      <strong>
+                        {botSpeed} <small>WPM</small>
+                      </strong>
+                    </div>
+                    <input
+                      id="bot-speed"
+                      className="range"
+                      type="range"
+                      min="15"
+                      max="100"
+                      step="5"
+                      value={botSpeed}
+                      disabled={active}
+                      onChange={(e) => setBotSpeed(Number(e.target.value))}
+                    />
+                    <div className="range-labels">
+                      <span>WARM UP</span>
+                      <span>NO MERCY</span>
+                    </div>
+                  </>
+                ) : online ? (
+                  <div className="room-panel">
+                    <div className="eyebrow">PRIVATE ARENA</div>
+                    <button
+                      className="room-code"
+                      onClick={copyInvite}
+                      title="Copy invitation"
+                    >
+                      {game.room?.roomId}
+                      <span>COPY INVITE ⧉</span>
+                    </button>
+                    <p>
+                      {opponent
+                        ? "Your rival has arrived."
+                        : "Send the invite to a friend."}
+                    </p>
+                    <div className="ready-list">
+                      {state.players.map((p) => (
+                        <div key={p.id}>
+                          <span>{p.name}</span>
+                          <strong>
+                            {!p.connected
+                              ? "OFFLINE"
+                              : p.ready
+                                ? "READY"
+                                : "WAITING"}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                    {state.phase === "waiting" && (
+                      <button
+                        className="primary"
+                        disabled={self?.ready || !arenaReady}
+                        onClick={() => {
+                          enterFullscreen();
+                          game.ready();
+                        }}
+                      >
+                        {!arenaReady
+                          ? "Loading fighters…"
+                          : self?.ready
+                            ? "Waiting for opponent…"
+                            : "Ready to fight"}
+                      </button>
+                    )}
                   </div>
-                  {state.phase === "waiting" && (
+                ) : (
+                  <>
                     <button
                       className="primary"
-                      disabled={self?.ready || !arenaReady}
-                      onClick={() => {
-                        enterFullscreen();
-                        game.ready();
-                      }}
+                      onClick={() => connect(true)}
+                      disabled={busy}
                     >
-                      {!arenaReady
-                        ? "Loading fighters…"
-                        : self?.ready
-                          ? "Waiting for opponent…"
-                          : "Ready to fight"}
+                      {busy ? "Connecting…" : "Create a room"}
+                      <span>＋</span>
                     </button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <button
-                    className="primary"
-                    onClick={() => connect(true)}
-                    disabled={busy}
-                  >
-                    {busy ? "Connecting…" : "Create a room"}
-                    <span>＋</span>
+                    <div className="or-divider">
+                      <span />
+                      OR JOIN A CHALLENGE
+                      <span />
+                    </div>
+                    <div className="join-row">
+                      <input
+                        aria-label="Room code"
+                        placeholder="ROOM CODE"
+                        value={code}
+                        maxLength={12}
+                        onChange={(e) => setCode(e.target.value.toUpperCase())}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && code) void connect(false);
+                        }}
+                      />
+                      <button
+                        disabled={busy || !code.trim()}
+                        onClick={() => connect(false)}
+                      >
+                        Join
+                      </button>
+                    </div>
+                  </>
+                )}
+                {(active || online || state.phase === "matchEnd") && (
+                  <button className="leave-button" onClick={leave}>
+                    Leave arena
                   </button>
-                  <div className="or-divider">
-                    <span />
-                    OR JOIN A CHALLENGE
-                    <span />
-                  </div>
-                  <div className="join-row">
-                    <input
-                      aria-label="Room code"
-                      placeholder="ROOM CODE"
-                      value={code}
-                      maxLength={12}
-                      onChange={(e) => setCode(e.target.value.toUpperCase())}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && code) void connect(false);
-                      }}
-                    />
-                    <button
-                      disabled={busy || !code.trim()}
-                      onClick={() => connect(false)}
-                    >
-                      Join
-                    </button>
-                  </div>
-                </>
-              )}
-              {(active || online || state.phase === "matchEnd") && (
-                <button className="leave-button" onClick={leave}>
-                  Leave arena
-                </button>
-              )}
+                )}
               </div>
               <footer className="roster-footer">
                 <button
                   disabled={busy}
                   onClick={async () => {
                     if (mode === "practice" && practiceStep !== "player") {
-                      setPracticeStep(practiceStep === "ready" ? "bot" : "player");
+                      setPracticeStep(
+                        practiceStep === "ready" ? "bot" : "player",
+                      );
                       return;
                     }
                     await leave();
@@ -1010,28 +1126,13 @@ export default function App() {
                 >
                   ← Back
                 </button>
-                <span>← / → : SELECT <b>·</b> ENTER : PICK</span>
+                <span>
+                  ← / → : SELECT <b>·</b> ENTER : PICK
+                </span>
                 <span>TYPE FIGHTER</span>
               </footer>
             </aside>
           </div>
-          {isPlaying && (
-            <div className="match-controls">
-              <button onClick={leave}>Back to character selection</button>
-              <span>
-                {online
-                  ? `${game.ping} MS · ${status.toUpperCase()}`
-                  : "PRACTICE"}
-              </span>
-              <button onClick={enterFullscreen}>Full screen</button>
-              <button
-                aria-label={sound ? "Mute sound" : "Enable sound"}
-                onClick={() => setSound(!sound)}
-              >
-                {sound ? "Sound on" : "Sound off"}
-              </button>
-            </div>
-          )}
         </main>
         {toast && (
           <div className="toast" role="status">
@@ -1077,8 +1178,8 @@ export default function App() {
                       <h3>Type and move.</h3>
                       <p>
                         Every correct letter animates your fighter. Press Space
-                        to display the next word. You land damage when your current
-                        WPM is higher than your rival’s.
+                        to display the next word. You land damage when your
+                        current WPM is higher than your rival’s.
                       </p>
                     </div>
                   </div>
@@ -1100,14 +1201,16 @@ export default function App() {
                       <p>
                         Forty correct letters fill your EX meter. Press Enter
                         when full to use your special attack. Space advances to
-                        the next word. Win two rounds to take the
-                        match. Equal health or double knockouts draw the round.
+                        the next word. Win two rounds to take the match. Equal
+                        health or double knockouts draw the round.
                       </p>
                     </div>
                   </div>
                   <p className="muted">
                     Practice is local. Friend battles use the arena server. Your
-                    profile and battle log stay on this device.
+                    profile and battle log stay on this device. Press Escape to
+                    return to character selection; in full screen, you may need
+                    to press it twice.
                   </p>
                   <button className="primary" onClick={() => setModal(null)}>
                     Got it. Let’s fight.

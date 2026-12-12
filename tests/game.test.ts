@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BattleEngine, wpm, type Fighter } from "../shared/game";
-function battle(options = {}, fighter: Fighter = "maki") {
+function battle(options = {}, fighter: Fighter = "kurapika") {
   const e = new BattleEngine("friends", "test", {
     seed: 42,
     countdownDuration: 0,
     ...options,
   });
   e.addPlayer("a", "Alice", fighter);
-  e.addPlayer("b", "Bob", "mikasa");
+  e.addPlayer("b", "Bob", "scythe-warrior");
   e.ready("a", 1000);
   e.ready("b", 1000);
   e.tick(1000);
@@ -197,7 +197,8 @@ test("all six attacks can fire for the four featured fighters", () => {
         );
       }
     }
-    e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "special" }, 1001);
+    e.tick(1051); // Resolve regular attacks before EX deliberately clears queued hits.
+    e.input("a", { round: 1, seq: p.lastSeq + 1, kind: "special" }, 1052);
     e.tick(1051);
     const moves = new Set(
       e

@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path('/Users/diddikarthik/Desktop/Pixel Characters')
 # Each entry maps the sheet's six cells to the appropriate combat pose and body anchor.
 FIGHTERS = {
-    'yoo-mira': ('Yoo Mira', 508, ['idle', 'attack', 'windup', 'low', 'special', 'guard'], [245, 700, 1268, 211, 700, 1248]),
     'scythe-warrior': ('Scythe Warrior', 550, ['idle', 'windup', 'special', 'attack', 'low', 'guard'], [252, 742, 1270, 250, 755, 1270]),
     'gaban': ('gaban', 512, ['idle', 'attack', 'special', 'windup', 'low', 'guard'], [278, 785, 1280, 275, 790, 1300]),
     'chainsaw-fighter': ('Chainsaw Fighter', 512, ['idle', 'attack', 'special', 'windup', 'low', 'guard'], [268, 765, 1280, 262, 735, 1280]),
@@ -69,3 +68,5 @@ atlas_path.write_text(json.dumps(atlas, indent=2)+'\n')
 # Recalibrate contact origins after replacing sheets.
 import runpy
 runpy.run_path(str(ROOT / 'scripts/align-ground.py'))
+runpy.run_path(str(ROOT / 'scripts/import-standing-poses.py'))
+runpy.run_path(str(ROOT / 'scripts/import-gaban-ex.py'))
