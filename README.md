@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="docs/tutorial-banner.svg" alt="Tutorial — five typing games, one keyboard" width="100%">
-</p>
+<h1 align="center">Tutorial</h1>
 
 <p align="center">
   <strong>Learn the rules. Find your rhythm. Win with your keyboard.</strong><br>
@@ -8,34 +6,30 @@
 </p>
 
 <p align="center">
-  <a href="#tile-type">🔵 Tile Type</a> ·
-  <a href="#type-bomb">🟠 Type Bomb</a> ·
-  <a href="#tug-of-type">🟣 Tug of Type</a> ·
-  <a href="#type-shooter">🟢 Type Shooter</a> ·
-  <a href="#type-fighter">🔴 Type Fighter</a>
+  <strong>Tile Type · Type Bomb · Tug of Type · Type Shooter · Type Fighter</strong>
 </p>
 
 ---
 
-## 🎮 **Start here**
+## **Start here**
 
 All five games turn **typing speed and accuracy** into a different kind of challenge. You type the displayed letters; the game turns them into musical notes, bomb passes, rope pulls, cannon shots, or fighting damage.
 
 | Game | What typing does | Modes | Main goal |
 | --- | --- | --- | --- |
-| 🔵 **Tile Type** | Clears moving tiles and plays musical notes | Solo | Complete increasingly fast song laps |
-| 🟠 **Type Bomb** | Passes a ticking bomb to your rival | Bot · Online 2-player | Win two rounds without the bomb exploding in your hands |
-| 🟣 **Tug of Type** | Pulls a rope toward your side | Bot · Online 2-player | Gain six net pulls |
-| 🟢 **Type Shooter** | Fires balls at word-carrying glass targets | Solo · Bot · Online 2-player | Survive in solo, or reach the coin goal in a match |
-| 🔴 **Type Fighter** | Earns damage and charges special attacks | Bot · Online 2-player | Win two fighting rounds |
+| **Tile Type** | Clears moving tiles and plays musical notes | Solo | Complete increasingly fast song laps |
+| **Type Bomb** | Passes a ticking bomb to your rival | Bot · Online 2-player | Win two rounds without the bomb exploding in your hands |
+| **Tug of Type** | Pulls a rope toward your side | Bot · Online 2-player | Gain six net pulls |
+| **Type Shooter** | Fires balls at word-carrying glass targets | Solo · Bot · Online 2-player | Survive in solo, or reach the coin goal in a match |
+| **Type Fighter** | Earns damage and charges special attacks | Bot · Online 2-player | Win two fighting rounds |
 
 > **Current branch behavior:** this version opens into the minigames hub. Other site pages are temporarily redirected to the hub, and the account button is disabled. Online modes require the configured multiplayer backend; a repository clone does not provision those services.
 
-## 🔓 **Unlock the next challenge**
+## **Unlock the next challenge**
 
 The games currently unlock one at a time:
 
-**🔵 Tile Type → 🟠 Type Bomb → 🟣 Tug of Type → 🟢 Type Shooter → 🔴 Type Fighter**
+**Tile Type → Type Bomb → Tug of Type → Type Shooter → Type Fighter**
 
 | To unlock | Complete this challenge |
 | --- | --- |
@@ -51,7 +45,7 @@ Unlock progress is stored in **this browser's localStorage**. It survives a norm
 
 <a id="tile-type"></a>
 
-## 🔵 **01 · Tile Type**
+## **01 · Tile Type**
 
 **A musical typing challenge: every correct tile plays the next note.**
 
@@ -77,13 +71,13 @@ Choose a song, then type the letters on its moving tiles before they reach the w
 
 **Example:** clear the letters in order to keep the melody moving. Typing quickly helps, but preserving your hearts matters too.
 
-[View Tile Type source](minigames/src/tile-type/game.js)
+View Tile Type source: `minigames/src/tile-type/game.js`
 
 ---
 
 <a id="type-bomb"></a>
 
-## 🟠 **02 · Type Bomb**
+## **02 · Type Bomb**
 
 **A typing version of hot potato: finish the word and throw the danger away.**
 
@@ -109,13 +103,13 @@ If the fuse expires during a throw, the bomb lands before exploding. The first h
 
 **Example:** you receive **spark**. Finish it within three seconds to throw the bomb across. Your rival must now type **spark** before returning it.
 
-[View Type Bomb source](minigames/src/type-bomb/game.js)
+View Type Bomb source: `minigames/src/type-bomb/game.js`
 
 ---
 
 <a id="tug-of-type"></a>
 
-## 🟣 **03 · Tug of Type**
+## **03 · Tug of Type**
 
 **A word-by-word race that becomes a tug of war.**
 
@@ -139,13 +133,13 @@ Wrong letters turn red and require Backspace. Bot opponents adapt around your ty
 
 **Example:** you win three words, then your rival wins one. Your net lead is two pulls; you still need four more net pulls to finish.
 
-[View Tug of Type source](minigames/src/tug-of-type/game.js)
+View Tug of Type source: `minigames/src/tug-of-type/game.js`
 
 ---
 
 <a id="type-shooter"></a>
 
-## 🟢 **04 · Type Shooter**
+## **04 · Type Shooter**
 
 **A moving cannon, glass targets, and words that become ammunition.**
 
@@ -188,13 +182,13 @@ Type a green cube's word to collect one power-up. Hold one at a time and press <
 
 **Controls:** type a target's word; <kbd>Backspace</kbd> corrects or releases the current target depending on mode; <kbd>\</kbd> drops the selected word; <kbd>Enter</kbd> uses a power-up. In solo, <kbd>Esc</kbd> pauses and <kbd>Tab</kbd> restarts.
 
-[View Type Shooter source](minigames/src/type-shooter/game.js)
+View Type Shooter source: `minigames/src/type-shooter/game.js`
 
 ---
 
 <a id="type-fighter"></a>
 
-## 🔴 **05 · Type Fighter**
+## **05 · Type Fighter**
 
 **A pixel fighting game where accurate typing earns attacks and fills EX.**
 
@@ -235,11 +229,11 @@ Gaban's special uses his two supplied EX images: a **red axe arc** followed by a
 
 **Controls:** <kbd>A–Z</kbd> types; <kbd>Backspace</kbd> corrects; <kbd>Tab</kbd> restarts the word; <kbd>Enter</kbd> spends full EX; <kbd>Esc</kbd> leaves the match. Word changes are automatic in this version.
 
-[View Type Fighter source](minigames/src/type-fighter/game.js)
+View Type Fighter source: `minigames/src/type-fighter/game.js`
 
 ---
 
-## 💾 **What gets saved?**
+## **What gets saved?**
 
 | Item | Current behavior |
 | --- | --- |
@@ -250,7 +244,7 @@ Gaban's special uses his two supplied EX images: a **red axe arc** followed by a
 
 **Unlock progress and the coin wallet are separate.** A page refresh can keep your unlocked games while resetting your coins.
 
-## 🌐 **How multiplayer works**
+## **How multiplayer works**
 
 Tile Type is solo. The other four games include bot matches and online two-player modes. Their shared multiplayer code uses **WebSockets, Cloudflare Workers, and Durable Objects**.
 
@@ -260,12 +254,12 @@ Tile Type is solo. The other four games include bot matches and online two-playe
 
 These instructions describe the checked-in code. Running the frontend does not configure your own authentication, database, or multiplayer deployments.
 
-## 📚 **Project and source**
+## **Project and source**
 
-**Repository:** [karthik2365/gamejam — dev](https://github.com/karthik2365/gamejam/tree/dev)<br>
-**Upstream project:** [usertypo/usertypo_](https://github.com/usertypo/usertypo_)<br>
-**License:** [AGPLv3](LICENSE) · **Import details:** [UPSTREAM.md](UPSTREAM.md)<br>
-**Original upstream README:** [docs/UPSTREAM_README.md](docs/UPSTREAM_README.md)
+**Repository:** karthik2365/gamejam — dev: `https://github.com/karthik2365/gamejam/tree/dev`<br>
+**Upstream project:** usertypo/usertypo_: `https://github.com/usertypo/usertypo_`<br>
+**License:** AGPLv3: `LICENSE` · **Import details:** `UPSTREAM.md`<br>
+**Original upstream README:** `docs/UPSTREAM_README.md`
 
 The sections below retain the upstream architecture and developer setup information. Their service names and configuration defaults describe the imported project.
 
@@ -299,7 +293,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Multiplayer and leaderboards use the Cloudflare workers in `js/config/public.js` unless you override `MULTIPLAYER_SERVER_URL` / `LEADERBOARDS_WORKER_URL`. To run workers locally: `npm run worker:multiplayer:dev` and `npm run worker:leaderboards:dev`.
+Open `http://localhost:3000`. Multiplayer and leaderboards use the Cloudflare workers in `js/config/public.js` unless you override `MULTIPLAYER_SERVER_URL` / `LEADERBOARDS_WORKER_URL`. To run workers locally: `npm run worker:multiplayer:dev` and `npm run worker:leaderboards:dev`.
 
 Useful scripts:
 
@@ -326,7 +320,7 @@ Useful scripts:
 | `LEADERBOARDS_WORKER_URL` | Local `.env` override | No |
 | `WEB3FORMS_ACCESS_KEY` / `RESEND_API_KEY` | Optional contact | **Yes** |
 
-See [docs/architecture.md](./docs/architecture.md) for the current stack.
+See docs/architecture.md: `./docs/architecture.md` for the current stack.
 
 ## Ads
 
@@ -338,8 +332,8 @@ Ads are not user-toggleable.
 
 - Never paste secret keys into GitHub issues, PRs, or chat.
 - Do not weaken Supabase Row Level Security for demos.
-- Report vulnerabilities privately — see [SECURITY.md](./SECURITY.md).
+- Report vulnerabilities privately — see SECURITY.md: `./SECURITY.md`.
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md).
+See CONTRIBUTING.md: `./CONTRIBUTING.md`.
