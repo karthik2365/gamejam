@@ -40,7 +40,7 @@ The games currently unlock one at a time:
 | To unlock | Complete this challenge |
 | --- | --- |
 | **Tile Type** | Available from the start |
-| **Type Bomb** | Finish your first song in Tile Type |
+| **Type Bomb** | Finish a complete Tile Type song run: all six laps |
 | **Tug of Type** | Win a Type Bomb match against the bot |
 | **Type Shooter** | Win a Tug of Type match against the bot |
 | **Type Fighter** | Complete Type Shooter level 6, reaching level 7 |
