@@ -1,0 +1,2037 @@
+<style type="text/css">
+/* --- Config Bar: Testpage-matching expand/collapse --- */
+        #config-bar.is-open > div {
+            width: 12rem !important;
+            align-items: stretch !important;
+            padding: 1rem !important;
+        }
+        #config-bar.is-open .cfg-inner {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        #config-bar.is-open .opacity-0 {
+            opacity: 1 !important;
+        }
+        #config-bar.is-open .max-h-0 {
+            max-height: 10.657rem;
+        }
+
+        /* Config bar glow */
+        @keyframes configBarGlow {
+            0%, 100% { box-shadow: 0 0 8px rgba(0, 208, 255, var(--gi-100, 1.0)), 0 0 18px rgba(0, 208, 255, var(--gi-60, 0.6)), 0 8px 32px rgba(0,0,0,0.3); }
+            50%      { box-shadow: 0 0 12px rgba(0, 208, 255, var(--gi-100, 1.0)), 0 0 25px rgba(0, 208, 255, var(--gi-80, 0.8)), 0 0 40px rgba(0, 208, 255, var(--gi-40, 0.4)), 0 8px 32px rgba(0,0,0,0.3); }
+        }
+        #config-bar > div {
+            box-shadow: 0 0 8px rgba(0, 208, 255, var(--gi-100, 1.0)), 0 0 18px rgba(0, 208, 255, var(--gi-60, 0.6)), 0 8px 32px rgba(0,0,0,0.3);
+            border-color: rgba(0, 208, 255, 0.5) !important;
+            animation: configBarGlow 3s ease-in-out infinite;
+        }
+
+        /* --- MODIFIER COLLAPSE LOGIC --- */
+        .cfg-btn, .cfg-divider {
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+            border: none !important;
+            outline: none !important;
+        }
+        .cfg-btn {
+            background: transparent !important;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        /* When collapsed — hide ALL buttons so bar stays a fixed thin strip */
+        aside#config-bar:not(:hover):not(.is-open) .cfg-btn {
+            max-height: 0 !important;
+            opacity: 0 !important;
+            margin-bottom: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            border: none !important;
+        }
+
+        /* Hide dividers when collapsed */
+        aside#config-bar:not(:hover):not(.is-open) .cfg-divider {
+            margin: 0 !important;
+            height: 0 !important;
+            opacity: 0 !important;
+            border: none !important;
+        }
+
+        /* When hovered or open */
+        aside#config-bar:hover .cfg-btn,
+        aside#config-bar.is-open .cfg-btn { max-height: 1.705rem !important; opacity: 1 !important; }
+        aside#config-bar:hover .cfg-btn:not(:last-child),
+        aside#config-bar.is-open .cfg-btn:not(:last-child) { margin-bottom: 0.75rem !important; }
+        aside#config-bar:hover > div { width: 12rem !important; align-items: stretch !important; padding: 1rem !important; }
+        aside#config-bar:hover .cfg-inner { opacity: 1 !important; }
+
+        /* Expanding Bubble Menu — width/height animated via JS (same path open & close) */
+        /* Header Logo */
+
+        #lb-country-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1.25rem;
+            pointer-events: none;
+        }
+        #lb-country-modal.is-open {
+            display: flex;
+            pointer-events: auto;
+        }
+        #lb-country-modal .lb-country-panel {
+            width: min(22rem, 100%);
+            max-height: min(28rem, 78vh);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            padding: 1rem 1rem 0.85rem;
+            transform: scale(0.96);
+            opacity: 0;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+        #lb-country-modal.is-open .lb-country-panel {
+            transform: scale(1);
+            opacity: 1;
+        }
+        #lb-country-search {
+            width: 100%;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            border: 1px solid rgba(var(--theme-primary-rgb), 0.28);
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            color: var(--theme-fg-strong, #e2e8f0);
+            font-size: 0.8rem;
+            padding: 0.55rem 0.75rem;
+            outline: none;
+            box-shadow: none;
+            accent-color: var(--theme-primary, #00d0ff);
+            caret-color: var(--theme-primary, #00d0ff);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        #lb-country-search:hover {
+            border-color: rgba(var(--theme-primary-rgb), 0.42);
+        }
+        #lb-country-search:focus,
+        #lb-country-search:focus-visible {
+            border-color: rgba(var(--theme-primary-rgb), 0.7);
+            outline: none;
+            box-shadow: 0 0 0 1px rgba(var(--theme-primary-rgb), 0.35),
+                0 0 12px rgba(var(--theme-primary-rgb), 0.2);
+        }
+        #lb-country-search::-webkit-search-decoration,
+        #lb-country-search::-webkit-search-cancel-button,
+        #lb-country-search::-webkit-search-results-button,
+        #lb-country-search::-webkit-search-results-decoration {
+            -webkit-appearance: none;
+        }
+        #lb-country-list {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            min-height: 8rem;
+            max-height: 18rem;
+            padding-right: 0.15rem;
+        }
+        .lb-country-row {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            width: 100%;
+            text-align: left;
+            border: 1px solid transparent;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            background: transparent;
+            color: var(--theme-text, #cbd5e1);
+            padding: 0.55rem 0.65rem;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .lb-country-row:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--theme-fg-strong, #fff);
+        }
+        .lb-country-row.is-selected {
+            border-color: rgba(var(--theme-primary-rgb), 0.45);
+            background: rgba(var(--theme-primary-rgb), 0.12);
+            color: var(--theme-fg-strong, #fff);
+        }
+        .lb-country-flag {
+            font-size: 1.15rem;
+            line-height: 1;
+            width: 1.5rem;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .lb-country-meta {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.1rem;
+        }
+        .lb-country-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .lb-country-users {
+            font-size: 0.65rem;
+            color: #64748b;
+            font-family: ui-monospace, monospace;
+        }
+        .lb-user-flag {
+            width: 1.25rem;
+            height: 0.94rem;
+            object-fit: cover;
+            border-radius: 2px;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, var(--gi-18, 0.18));
+            /* Hidden for normal users; allowlisted admins reveal via html.lb-admin-flags */
+            display: none;
+            vertical-align: middle;
+        }
+        .lb-country-flag {
+            width: 1.35rem;
+            height: 1rem;
+            object-fit: cover;
+            border-radius: 2px;
+            flex-shrink: 0;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, var(--gi-12, 0.12));
+            display: none;
+        }
+        html.lb-admin-flags .lb-user-flag,
+        html.lb-admin-flags .lb-country-flag {
+            display: inline-block;
+        }
+        /* --- Pill-row leaderboard --- */
+        /* ── Podium: top three, styled like the Community tiles ──
+           1st in the middle and biggest, 2nd left, 3rd right. No card until the
+           mouse rests on a player for HOVER_DELAY_MS (same as Community). */
+        #lb-podium {
+            display: grid;
+            grid-template-columns: minmax(0, 16rem) minmax(0, 19.5rem) minmax(0, 16rem);
+            justify-content: center;
+            align-items: end;
+            gap: 1.5rem 2.5rem;
+            margin: 0.5rem 0 1.75rem;
+        }
+        #lb-podium[hidden] { display: none; }
+        @media (max-width: 760px) {
+            #lb-podium { grid-template-columns: minmax(0, 19rem); align-items: start; }
+            #lb-podium .lb-podium-player.is-first { order: -1; }
+            #lb-podium .lb-podium-player.is-empty { display: none; }
+        }
+        /* Empty place (fewer than three on the board) and loading placeholders */
+        .lb-podium-player.is-empty,
+        .lb-podium-player.is-loading {
+            pointer-events: none;
+            cursor: default;
+        }
+        .lb-podium-player.is-empty { opacity: 0.45; }
+        .lb-podium-ghost {
+            display: block;
+            border-radius: 9999px;
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.07);
+        }
+        .lb-podium-ghost-avatar {
+            width: var(--pod-avatar);
+            height: var(--pod-avatar);
+            border: 0.3rem solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.08);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.04);
+        }
+        .lb-podium-ghost-line { height: 0.8rem; margin: 0.35rem auto 0; }
+        .lb-podium-ghost-line.is-name { height: 1.05rem; width: 8rem; margin-top: 0; }
+        .lb-podium-player.is-first .lb-podium-ghost-line.is-name { width: 9.5rem; }
+        .lb-podium-ghost-line.is-meta { width: 7rem; }
+        .lb-podium-ghost-line.is-small { width: 4.5rem; }
+        .lb-podium-ghost-value { display: inline-block; width: 3.2rem; height: 1.9rem; border-radius: 0.5rem; }
+        .lb-podium-player.is-first .lb-podium-ghost-value { width: 4rem; height: 2.3rem; }
+        .lb-podium-ghost-minor { display: inline-block; width: 2.2rem; height: 0.85rem; border-radius: 0.35rem; }
+        .lb-podium-player.is-loading .lb-podium-ghost { animation: lbGhostPulse 1.3s ease-in-out infinite; }
+        @keyframes lbGhostPulse {
+            0%, 100% { opacity: 0.55; }
+            50% { opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .lb-podium-player.is-loading .lb-podium-ghost { animation: none; }
+        }
+        .lb-podium-player {
+            --cp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+            --cp-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+            --pod-avatar: 6.5rem;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            min-width: 0;
+            padding: 1.6rem 1.2rem 1.4rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            border: 1px solid transparent;
+            background-color: transparent;
+            box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+            backdrop-filter: blur(0);
+            -webkit-backdrop-filter: blur(0);
+            outline: none;
+            cursor: pointer;
+            transform: scale(1);
+            transform-origin: 50% 50%;
+            transition:
+                transform 0.38s var(--cp-ease-out),
+                background-color 0.38s var(--cp-ease-out),
+                border-color 0.38s var(--cp-ease-out),
+                box-shadow 0.38s var(--cp-ease-out),
+                backdrop-filter 0.38s var(--cp-ease-out);
+            will-change: transform;
+            animation: lbPodiumIn 0.55s var(--cp-ease-out) backwards;
+        }
+        .lb-podium-player.is-first { --pod-avatar: 10rem; padding-top: 1rem; animation-delay: 0.05s; }
+        .lb-podium-player.is-second { animation-delay: 0.15s; }
+        .lb-podium-player.is-third { animation-delay: 0.25s; }
+        @keyframes lbPodiumIn {
+            from { opacity: 0; transform: translate3d(0, 0.9rem, 0) scale(0.97); }
+            to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+        }
+        .lb-podium-player.is-lifted {
+            z-index: 2;
+            cursor: pointer;
+            transform: scale(1.045);
+            background-color: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.1);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            box-shadow:
+                0 22px 45px -12px rgba(0, 0, 0, 0.55),
+                0 0 0 1px rgba(var(--theme-primary-rgb, 255, 255, 255), 0.04),
+                0 0 28px -6px rgba(var(--theme-primary-rgb, 255, 255, 255), 0.18);
+            transition:
+                transform 0.55s var(--cp-spring),
+                background-color 0.45s var(--cp-ease-out),
+                border-color 0.45s var(--cp-ease-out),
+                box-shadow 0.55s var(--cp-ease-out),
+                backdrop-filter 0.45s var(--cp-ease-out);
+        }
+        .lb-podium-player:focus-visible { border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.45); }
+        .lb-podium-avatar-wrap,
+        .lb-podium-stats {
+            transition: transform 0.45s var(--cp-ease-out);
+        }
+        .lb-podium-player.is-lifted .lb-podium-avatar-wrap {
+            transform: scale(1.04);
+            transition: transform 0.6s var(--cp-spring) 0.04s;
+        }
+        .lb-podium-player.is-lifted .lb-podium-stats {
+            transform: scale(1.03);
+            transition: transform 0.6s var(--cp-spring) 0.08s;
+        }
+
+        /* Place chip above the avatar */
+        .lb-podium-place {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            margin-bottom: 0.7rem;
+            padding: 0.2rem 0.7rem;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--theme-text, #cbd5e1);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.06);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.14);
+        }
+        .lb-podium-place .material-symbols-outlined { font-size: 0.95rem; line-height: 1; }
+        .lb-podium-player.is-first .lb-podium-place {
+            color: var(--theme-on-primary, #000);
+            background: var(--theme-primary, #fff);
+            border-color: var(--theme-primary, #fff);
+            box-shadow: 0 0 16px rgba(var(--theme-primary-rgb, 255, 255, 255), 0.35);
+        }
+
+        .lb-podium-avatar-wrap { position: relative; margin-bottom: 0.9rem; }
+        .lb-podium-player .lb-podium-avatar { --pla-size: var(--pod-avatar); }
+        .lb-podium-presence {
+            position: absolute;
+            top: 0.3rem;
+            right: 0.3rem;
+            width: 1.15rem;
+            height: 1.15rem;
+            border-radius: 9999px;
+            border: 3px solid var(--theme-bg, #000);
+            z-index: 3;
+        }
+        .lb-podium-player.is-first .lb-podium-presence { top: 0.5rem; right: 0.5rem; }
+        .lb-podium-presence.is-online { background: #22c55e; }
+        .lb-podium-presence.is-offline { background: #64748b; }
+
+        .lb-podium-name-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            max-width: 100%;
+            min-width: 0;
+        }
+        .lb-podium-name {
+            min-width: 0;
+            font-size: 1.1rem;
+            font-weight: 700;
+            line-height: 1.3;
+            color: var(--theme-fg-strong, #fff);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .lb-podium-player.is-first .lb-podium-name { font-size: 1.3rem; }
+        .lb-podium-player.is-me .lb-podium-name { color: var(--theme-primary, #fff); }
+        .lb-podium-badges { display: inline-flex; align-items: center; gap: 0.15rem; flex-shrink: 0; }
+        .lb-podium-badges:empty { display: none; }
+        .lb-podium-meta {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            margin-top: 0.3rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--theme-text-muted, #94a3b8);
+            min-height: 1.1rem;
+        }
+        .lb-podium-meta .lb-user-flag { width: 1.15rem; height: 0.86rem; }
+        .lb-podium-followers {
+            margin-top: 0.25rem;
+            min-height: 1.05rem;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--theme-text-muted, #94a3b8);
+        }
+        .lb-podium-followers strong {
+            color: var(--theme-text, #e2e8f0);
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Board stats: WPM big, the rest in a row under it */
+        .lb-podium-stats {
+            width: 100%;
+            margin-top: 1rem;
+            padding: 0.75rem 0.6rem 0.65rem;
+            border-radius: calc(var(--theme-box-radius, 1.375rem) * 0.7);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.05);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.08);
+        }
+        .lb-podium-wpm {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 0.35rem;
+        }
+        .lb-podium-wpm-value {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1.05;
+            color: var(--theme-primary, #fff);
+            font-variant-numeric: tabular-nums;
+        }
+        .lb-podium-player.is-first .lb-podium-wpm-value { font-size: 2.5rem; }
+        .lb-podium-label {
+            font-size: 0.64rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--theme-text-muted, #94a3b8);
+        }
+        .lb-podium-minor {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            margin-top: 0.6rem;
+            padding-top: 0.55rem;
+            border-top: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.08);
+        }
+        .lb-podium-minor > div { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; min-width: 0; }
+        .lb-podium-minor-value {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--theme-text, #e2e8f0);
+            font-variant-numeric: tabular-nums;
+        }
+        .lb-podium-date {
+            margin-top: 0.5rem;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--theme-text-muted, #94a3b8);
+        }
+
+        /* Pages under the table (same look as the Community pager) */
+        #lb-pager {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 1.75rem;
+        }
+        #lb-pager[hidden] { display: none; }
+        .lb-page-btn {
+            min-width: 2.4rem;
+            height: 2.4rem;
+            padding: 0 0.7rem;
+            border-radius: 9999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+            color: var(--theme-text, #cbd5e1);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.05);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.1);
+            transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .lb-page-btn .material-symbols-outlined { font-size: 1.2rem; line-height: 1; }
+        .lb-page-btn:hover:not(:disabled):not(.is-current),
+        .lb-page-btn:focus-visible {
+            outline: none;
+            color: var(--theme-primary, #fff);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12);
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.3);
+        }
+        .lb-page-btn.is-current {
+            cursor: default;
+            color: var(--theme-primary, #fff);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.18);
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.5);
+            box-shadow: 0 0 10px rgba(var(--theme-primary-rgb, 255, 255, 255), var(--gi-25, 0.25));
+        }
+        .lb-page-btn:disabled { opacity: 0.35; cursor: default; }
+
+        @media (prefers-reduced-motion: reduce) {
+            .lb-podium-player,
+            .lb-podium-player.is-lifted,
+            .lb-podium-avatar-wrap,
+            .lb-podium-stats {
+                animation: none;
+                transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s !important;
+            }
+            .lb-podium-player.is-lifted,
+            .lb-podium-player.is-lifted .lb-podium-avatar-wrap,
+            .lb-podium-player.is-lifted .lb-podium-stats { transform: none; }
+        }
+
+        #lb-table-wrap {
+            border-collapse: separate;
+            border-spacing: 0 0.45rem;
+            width: 100%;
+            text-align: left;
+        }
+        #lb-table-wrap thead tr {
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        #lb-table-wrap thead tr th:first-child { border-radius: 9999px 0 0 9999px; }
+        #lb-table-wrap thead tr th:last-child  { border-radius: 0 9999px 9999px 0; }
+        #lb-table-wrap tbody tr {
+            background: rgba(var(--theme-bg-secondary-rgb, 68,68,68), 0.25);
+            border: 1px solid var(--theme-panel-border, rgba(255,255,255,0.08));
+            transition: background 0.2s ease, box-shadow 0.2s ease;
+            cursor: default;
+        }
+        #lb-table-wrap tbody tr:hover {
+            background: rgba(var(--theme-bg-secondary-rgb, 68,68,68), 0.45);
+        }
+        #lb-table-wrap tbody tr td:first-child { border-radius: 9999px 0 0 9999px; border-left: 1px solid var(--theme-panel-border, rgba(255,255,255,0.08)); }
+        #lb-table-wrap tbody tr td:last-child  { border-radius: 0 9999px 9999px 0; border-right: 1px solid var(--theme-panel-border, rgba(255,255,255,0.08)); }
+        #config-bar [data-cfg-hidden] { display: none !important; }
+
+        /* Single-cell rows (loading / messages): round both ends */
+        #lb-table-wrap tbody tr td:only-child {
+            border-radius: 9999px;
+            border-left: 1px solid var(--theme-panel-border, rgba(255,255,255,0.08));
+            border-right: 1px solid var(--theme-panel-border, rgba(255,255,255,0.08));
+        }
+        #lb-table-wrap tbody tr td { border-top: 1px solid var(--theme-panel-border, rgba(255,255,255,0.08)); border-bottom: 1px solid var(--theme-panel-border, rgba(255,255,255,0.08)); }
+        #lb-table-wrap tbody tr.lb-row-me {
+            background: rgba(var(--theme-primary-rgb), 0.10);
+        }
+        #lb-table-wrap tbody tr.lb-row-me td {
+            border-color: rgba(var(--theme-primary-rgb), 0.35);
+        }
+        #lb-table-wrap tbody tr.lb-row-me:hover {
+            background: rgba(var(--theme-primary-rgb), 0.18);
+        }
+        /* Theme-aware avatar glow for own row */
+        .lb-avatar-glow { box-shadow: 0 0 10px rgba(var(--theme-primary-rgb), 0.45); }
+        /* Theme-aware text colors for leaderboard rows */
+        .lb-text-strong { color: var(--theme-fg-strong, #ffffff); }
+        .lb-text-strong-80 { color: var(--theme-fg-strong, #ffffff); opacity: 0.8; }
+        .lb-name-hover { color: var(--theme-text-muted, #cbd5e1); }
+        .group:hover .lb-name-hover { color: var(--theme-fg-strong, #ffffff); }
+</style>
+
+<aside id="config-bar"
+        class="fixed left-0 top-1/2 -translate-y-1/2 z-30 group zen-element transition-all duration-500">
+        <div class="border border-l-0 !border-l-0 rounded-r-2xl p-0 group-hover:p-4 flex flex-col w-2 group-hover:w-48 min-h-[10.658rem] transition-all duration-500 ease-in-out items-center group-hover:items-stretch overflow-x-hidden overflow-y-auto max-h-[calc(100vh-8rem)] [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-track]:my-4 [&::-webkit-scrollbar-thumb]:bg-white/10 hover:[&::-webkit-scrollbar-thumb]:bg-white/20 [&::-webkit-scrollbar-thumb]:rounded-full glass-panel bg-surface/85 !backdrop-blur-sm"
+                    style="border-color: rgba(var(--theme-primary-rgb), 0.5); box-shadow: 0 0 8px rgba(var(--theme-primary-rgb), var(--gi-100, 1.0)), 0 0 18px rgba(var(--theme-primary-rgb), var(--gi-60, 0.6)), 0 8px 32px rgba(0,0,0,0.3);">
+            <div class="cfg-inner opacity-0 group-hover:opacity-100 transition-opacity duration-300 w-full flex flex-col min-w-[7.673rem] pointer-events-none"
+                id="inner-config-content">
+
+                <!-- Board: what the leaderboard ranks -->
+                <div class="flex flex-col w-full transition-all duration-500 shrink-0">
+                    <button id="cfg-board-wpm"
+                        class="cfg-btn is-board flex items-center gap-4 text-xs font-mono text-primary font-bold h-8 px-[0.373rem] rounded cursor-pointer w-full shrink-0"
+                        onclick="setBoard('wpm',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]">speed</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]">wpm</span>
+                    </button>
+                    <button id="cfg-board-xp"
+                        class="cfg-btn is-board flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setBoard('xp',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0">bolt</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75">xp</span>
+                    </button>
+                    <button id="cfg-board-streak"
+                        class="cfg-btn is-board flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setBoard('streak',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0">local_fire_department</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75">streak</span>
+                    </button>
+                    <button id="cfg-board-time"
+                        class="cfg-btn is-board flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setBoard('time',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0">timer</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75">time typed</span>
+                    </button>
+                </div>
+
+                <div class="cfg-divider w-full h-px bg-white/5 my-2 shrink-0 transition-all duration-500"></div>
+
+                <!-- Scope -->
+                <div class="flex flex-col w-full transition-all duration-500 shrink-0">
+                    <button id="cfg-global"
+                        class="cfg-btn is-scope flex items-center gap-4 text-xs font-mono text-primary font-bold h-8 px-[0.373rem] rounded cursor-pointer w-full shrink-0"
+                        onclick="setScope('global',this)">
+                        <span
+                            class="material-symbols-outlined text-[0.959rem] shrink-0 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]">public</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]">global</span>
+                    </button>
+                    <button id="cfg-country"
+                        class="cfg-btn is-scope flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setScope('country',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0">flag</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75">country</span>
+                    </button>
+                    <button id="cfg-friends"
+                        class="cfg-btn is-scope flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setScope('friends',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0">group</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75">friends</span>
+                    </button>
+                </div>
+
+                <div class="cfg-divider w-full h-px bg-white/5 my-2 shrink-0 transition-all duration-500" data-cfg-for="timeframe"></div>
+
+                <!-- Timeframe -->
+                <div class="flex flex-col w-full transition-all duration-500 shrink-0" data-cfg-for="timeframe">
+                    <button id="cfg-alltime"
+                        class="cfg-btn is-time flex items-center gap-4 text-xs font-mono text-primary font-bold h-8 px-[0.373rem] rounded cursor-pointer w-full shrink-0"
+                        onclick="setTime('alltime',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]">all_inclusive</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]">all
+                            time</span>
+                    </button>
+                    <button id="cfg-weekly"
+                        class="cfg-btn is-time flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setTime('weekly',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0">date_range</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75">weekly</span>
+                    </button>
+                    <button id="cfg-daily"
+                        class="cfg-btn is-time flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setTime('daily',this)">
+                        <span
+                            class="material-symbols-outlined text-[0.959rem] shrink-0">today</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75">daily</span>
+                    </button>
+                </div>
+
+                <div class="cfg-divider w-full h-px bg-white/5 my-2 shrink-0 transition-all duration-500" data-cfg-for="wpm"></div>
+
+                <!-- Mode: time / words -->
+                <div class="flex flex-col w-full transition-all duration-500 shrink-0" data-cfg-for="wpm">
+                    <button id="cfg-mode-time"
+                        class="cfg-btn is-mode flex items-center gap-4 text-xs font-mono text-primary font-bold h-8 px-[0.373rem] rounded cursor-pointer w-full shrink-0"
+                        onclick="setMode('time',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]">schedule</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]">time</span>
+                    </button>
+                    <button id="cfg-mode-words"
+                        class="cfg-btn is-mode flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setMode('words',this)">
+                        <span class="material-symbols-outlined text-[0.959rem] shrink-0">text_fields</span>
+                        <span
+                            class="opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap duration-300 delay-75">words</span>
+                    </button>
+                </div>
+
+                <div class="cfg-divider w-full h-px bg-white/5 my-2 shrink-0 transition-all duration-500" data-cfg-for="wpm"></div>
+
+                <!-- Amount (seconds or word counts) -->
+                <div class="flex flex-col w-full transition-all duration-500 shrink-0" id="cfg-amount-section" data-cfg-for="wpm">
+                    <button id="cfg-amt-0"
+                        class="cfg-btn is-dur flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.32rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setDurIndex(0,this)">
+                        <span class="w-5 text-center shrink-0 amt-val">15</span>
+                        <span
+                            class="opt-label opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap -ml-1 duration-300 delay-75">seconds</span>
+                    </button>
+                    <button id="cfg-amt-1"
+                        class="cfg-btn is-dur flex items-center gap-4 text-xs font-mono text-primary font-bold h-8 px-[0.32rem] rounded cursor-pointer w-full shrink-0"
+                        onclick="setDurIndex(1,this)">
+                        <span class="w-5 text-center shrink-0 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)] amt-val">30</span>
+                        <span
+                            class="opt-label opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap -ml-1 drop-shadow-[0_0_5px_rgba(0,208,255,0.4)] duration-300 delay-75">seconds</span>
+                    </button>
+                    <button id="cfg-amt-2"
+                        class="cfg-btn is-dur flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.32rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0"
+                        onclick="setDurIndex(2,this)">
+                        <span class="w-5 text-center shrink-0 amt-val">60</span>
+                        <span
+                            class="opt-label opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap -ml-1 duration-300 delay-75">seconds</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </aside>
+
+<!-- Main Content -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-6 pt-0 pb-4 flex flex-col lg:flex-row gap-6 relative z-10">
+
+        <!-- Left: Leaderboard Area -->
+        <div class="flex-1 flex flex-col gap-4">
+
+            <!-- Title -->
+            <div
+                class="flex flex-col relative opacity-0 animate-fade-in-up [animation-delay:200ms] px-1 py-2">
+                <div>
+                    <h1 class="text-3xl font-bold text-slate-100 mb-1">Leaderboards</h1>
+                    <p id="lb-status" class="text-slate-400 text-sm">English · See where you stand and climb the ranks.</p>
+                </div>
+            </div>
+
+            <!-- Podium: top three (rendered by JS, stays on every page) -->
+            <div id="lb-podium" aria-label="Top three" hidden></div>
+
+            <!-- Leaderboard Table — pill rows, no card -->
+            <div class="opacity-0 animate-fade-in-up [animation-delay:300ms]">
+                <table id="lb-table-wrap">
+                    <thead>
+                        <tr id="lb-thead-row">
+                            <th class="py-3 px-5 text-xs font-semibold text-slate-400 uppercase tracking-wider w-16">
+                                Rank</th>
+                            <th class="py-3 px-5 text-xs font-semibold text-slate-400 uppercase tracking-wider">User
+                            </th>
+                            <th
+                                class="py-3 px-5 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right">
+                                WPM</th>
+                            <th
+                                class="py-3 px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right hidden md:table-cell">
+                                Raw</th>
+                            <th
+                                class="py-3 px-5 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right">
+                                Acc</th>
+                            <th
+                                class="py-3 px-4 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right hidden md:table-cell">
+                                Cons</th>
+                            <th
+                                class="py-3 px-5 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right hidden sm:table-cell">
+                                Date</th>
+                        </tr>
+                    </thead>
+                    <tbody class="font-mono text-sm" id="lb-tbody">
+                        <!-- Rows injected by JS -->
+                    </tbody>
+                </table>
+                <nav id="lb-pager" aria-label="Leaderboard pages" hidden></nav>
+            </div>
+        </div>
+    </main>
+
+    <!-- Country picker (menu-bubble glass, no page dim) -->
+    <div id="lb-country-modal" aria-hidden="true">
+        <div class="lb-country-panel glass-panel bg-surface/85 !backdrop-blur-sm border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
+            role="dialog" aria-modal="true" aria-labelledby="lb-country-title">
+            <div class="flex items-center justify-between gap-3 px-1">
+                <div>
+                    <h2 id="lb-country-title" class="text-sm font-bold text-white tracking-wide">Select country</h2>
+                    <p class="text-[0.7rem] text-slate-500 mt-0.5">Only countries with usertypo_ players</p>
+                </div>
+                <button type="button" id="lb-country-close"
+                    class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 transition-colors"
+                    aria-label="Close">
+                    <span class="material-symbols-outlined text-[1.1rem]">close</span>
+                </button>
+            </div>
+            <input id="lb-country-search" type="search" placeholder="Search countries…" autocomplete="off" />
+            <div id="lb-country-list" role="listbox" aria-label="Countries"></div>
+        </div>
+    </div>
+
+    <!-- Footer (matching testpage) -->
+
+<script>
+// --- SPA lifecycle (auto-injected) ---
+const __pageAbort = new AbortController();
+const __pageSignal = __pageAbort.signal;
+const __pageTimers = [];
+const __origDocAEL = document.addEventListener.bind(document);
+const __origWinAEL = window.addEventListener.bind(window);
+const __origSetInterval = window.setInterval.bind(window);
+const __origSetTimeout = window.setTimeout.bind(window);
+const __origClearInterval = window.clearInterval.bind(window);
+const __origClearTimeout = window.clearTimeout.bind(window);
+function __spaMergeSignal(options) {
+    if (options && typeof options === 'object') {
+        if (options.signal) return options;
+        return Object.assign({}, options, { signal: __pageSignal });
+    }
+    if (typeof options === 'boolean') return { capture: options, signal: __pageSignal };
+    return { signal: __pageSignal };
+}
+document.addEventListener = function(type, listener, options) {
+    return __origDocAEL(type, listener, __spaMergeSignal(options));
+};
+window.addEventListener = function(type, listener, options) {
+    return __origWinAEL(type, listener, __spaMergeSignal(options));
+};
+window.setInterval = function(handler, timeout) {
+    const id = __origSetInterval(handler, timeout);
+    __pageTimers.push({ kind: 'interval', id: id });
+    return id;
+};
+window.setTimeout = function(handler, timeout) {
+    const id = __origSetTimeout(handler, timeout);
+    __pageTimers.push({ kind: 'timeout', id: id });
+    return id;
+};
+
+window.__spaPageInit = function() {
+            var TIME_AMOUNTS = [15, 30, 60];
+            var WORD_AMOUNTS = [10, 25, 50];
+            var lbState = {
+                board: 'wpm',
+                scope: 'global',
+                timeframe: 'alltime',
+                mode: 'time',
+                amount: 30,
+                countryCode: null,
+            };
+            var lbRequestId = 0;
+            var PAGE_SIZE = 25;      // ranks per page; page 1 starts at 4th (1-3 are the podium)
+            var BOARD_LIMIT = 100;   // most the leaderboard returns; loaded once, paged here
+            var HOVER_DELAY_MS = 500;
+            var SCROLL_SETTLE_MS = 150;
+            var boardEntries = [];
+            var boardPage = 1;
+            var boardMe = null;
+            var podiumGen = 0;
+            var countryCache = null;
+            var countryModalOpen = false;
+
+            function amountsForMode(mode) {
+                return mode === 'words' ? WORD_AMOUNTS : TIME_AMOUNTS;
+            }
+
+            function defaultAmountForMode(mode) {
+                return mode === 'words' ? 25 : 30;
+            }
+
+            function amountUnitLabel(mode) {
+                return mode === 'words' ? 'words' : 'seconds';
+            }
+
+            function formatBoardFilterLabel(mode, amount) {
+                if (mode === 'words') return amount + ' words';
+                return 'timed ' + amount + 's';
+            }
+
+            function syncAmountButtons() {
+                var amounts = amountsForMode(lbState.mode);
+                var unit = amountUnitLabel(lbState.mode);
+                var selectedIndex = amounts.indexOf(lbState.amount);
+                if (selectedIndex < 0) {
+                    lbState.amount = defaultAmountForMode(lbState.mode);
+                    selectedIndex = amounts.indexOf(lbState.amount);
+                }
+                amounts.forEach(function (amt, index) {
+                    var btn = document.getElementById('cfg-amt-' + index);
+                    if (!btn) return;
+                    var valEl = btn.querySelector('.amt-val');
+                    var labelEl = btn.querySelector('.opt-label');
+                    if (valEl) valEl.textContent = String(amt);
+                    if (labelEl) labelEl.textContent = unit;
+                    btn.classList.remove('text-primary', 'font-bold', 'text-slate-400');
+                    btn.querySelectorAll('.drop-shadow-\\[0_0_5px_rgba\\(0\\,208\\,255\\,0\\.4\\)\\]').forEach(function (s) {
+                        s.classList.remove('drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]');
+                    });
+                    if (index === selectedIndex) {
+                        btn.classList.add('text-primary', 'font-bold');
+                        if (valEl) valEl.classList.add('drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]');
+                        if (labelEl) labelEl.classList.add('drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]');
+                    } else {
+                        btn.classList.add('text-slate-400');
+                        if (valEl) valEl.classList.remove('drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]');
+                        if (labelEl) labelEl.classList.remove('drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]');
+                    }
+                });
+            }
+
+            function getCurrentUserId() {
+                if (!window.usertypoAuth) return null;
+                try {
+                    var state = window.usertypoAuth.getState();
+                    return state.isSignedIn && state.user ? state.user.id : null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function escapeHtml(value) {
+                if (window.usertypoEscape && typeof window.usertypoEscape.html === 'function') {
+                    return window.usertypoEscape.html(value);
+                }
+                return String(value == null ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function setStatus(text) {
+                var el = document.getElementById('lb-status');
+                if (el) el.textContent = text;
+            }
+
+            function setActive(selector, clickedEl) {
+                if (!clickedEl) return;
+                document.querySelectorAll(selector).forEach(function (b) {
+                    b.classList.remove('text-primary', 'font-bold');
+                    b.classList.add('text-slate-400');
+                    b.querySelectorAll('.drop-shadow-\\[0_0_5px_rgba\\(0\\,208\\,255\\,0\\.4\\)\\]').forEach(function (s) {
+                        s.classList.remove('drop-shadow-[0_0_5px_rgba(0,208,255,0.4)]');
+                    });
+                });
+                clickedEl.classList.add('text-primary', 'font-bold');
+                clickedEl.classList.remove('text-slate-400');
+            }
+
+            function forceAlltimeTime30() {
+                lbState.timeframe = 'alltime';
+                lbState.mode = 'time';
+                lbState.amount = 30;
+                var alltimeBtn = document.getElementById('cfg-alltime');
+                var modeTimeBtn = document.getElementById('cfg-mode-time');
+                if (alltimeBtn) setActive('.is-time', alltimeBtn);
+                if (modeTimeBtn) setActive('.is-mode', modeTimeBtn);
+                syncAmountButtons();
+            }
+
+            function renderAvatar(entry, colorClass, isMe) {
+                if (window.usertypoPlayerAvatar) {
+                    return window.usertypoPlayerAvatar.fromPlayer({
+                        avatarUrl: entry.avatarUrl,
+                        name: entry.username,
+                        level: entry.level,
+                        percentToNext: entry.percentToNext,
+                        userId: entry.userId,
+                    }, {
+                        size: 'xs',
+                        className: isMe ? 'lb-avatar-glow' : '',
+                    });
+                }
+                var lb = window.usertypoLeaderboards;
+                var letter = escapeHtml(lb ? lb.initialFor(entry.username) : '?');
+                var safeAvatar = window.usertypoEscape && typeof window.usertypoEscape.url === 'function'
+                    ? window.usertypoEscape.url(entry.avatarUrl, '')
+                    : '';
+                if (safeAvatar) {
+                    return '<div class="w-7 h-7 rounded-full ' + colorClass + ' flex items-center justify-center overflow-hidden border border-transparent' + (isMe ? ' lb-avatar-glow' : '') + '">' +
+                        '<img src="' + escapeHtml(safeAvatar) + '" alt="" class="w-full h-full object-cover" loading="lazy" />' +
+                        '</div>';
+                }
+                return '<div class="w-7 h-7 rounded-full ' + colorClass + ' flex items-center justify-center font-sans font-bold text-xs' + (isMe ? ' lb-avatar-glow' : ' border border-transparent group-hover:border-white/10 transition-colors') + '">' + letter + '</div>';
+            }
+
+            function renderFlag(entry) {
+                if (!entry || !entry.countryCode || !window.usertypoLeaderboards) return '';
+                if (typeof window.usertypoLeaderboards.flagHtml === 'function') {
+                    return window.usertypoLeaderboards.flagHtml(entry.countryCode, { className: 'lb-user-flag' });
+                }
+                return '';
+            }
+
+            function clearPodiumAndPager() {
+                var podium = document.getElementById('lb-podium');
+                if (podium) { podium.hidden = true; podium.innerHTML = ''; }
+                var pager = document.getElementById('lb-pager');
+                if (pager) { pager.hidden = true; pager.innerHTML = ''; }
+                podiumHovered = null;
+                clearTimeout(podiumHoverTimer);
+            }
+
+            function renderLoading() {
+                clearPodiumAndPager();
+                renderPodiumLoading();
+                var tbody = document.getElementById('lb-tbody');
+                if (!tbody) return;
+                tbody.innerHTML = '<tr><td colspan="7" class="py-10 px-5 text-center text-slate-500 text-sm">Loading leaderboard...</td></tr>';
+            }
+
+            function renderMessage(message) {
+                clearPodiumAndPager();
+                var tbody = document.getElementById('lb-tbody');
+                if (!tbody) return;
+                tbody.innerHTML = '<tr><td colspan="7" class="py-10 px-5 text-center text-slate-500 text-sm">' + escapeHtml(message) + '</td></tr>';
+            }
+
+            // ── Podium (top three) ──
+            var podiumHoverTimer = null;
+            var podiumHovered = null;
+            var podiumScrolling = false;
+            var podiumScrollTimer = null;
+            var podPtrX = -1;
+            var podPtrY = -1;
+            var joinedFormat = (function () {
+                try { return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }
+                catch (_) { return null; }
+            })();
+            var PLACE_LABELS = ['1st', '2nd', '3rd'];
+            var PLACE_CLASSES = ['is-first', 'is-second', 'is-third'];
+
+            function joinedText(iso) {
+                if (!iso) return '';
+                var d = new Date(iso);
+                if (isNaN(d.getTime())) return '';
+                return 'Joined ' + (joinedFormat ? joinedFormat.format(d) : d.toDateString());
+            }
+
+            // Live presence is only shared between friends (chat hub).
+            function podiumPresenceOf(userId) {
+                var chat = window.usertypoChat;
+                if (!chat || typeof chat.isPresenceLive !== 'function' || !chat.isPresenceLive()) return null;
+                return chat.presenceOf(userId, false);
+            }
+
+            function applyPodiumPresence(tile) {
+                var dot = tile.querySelector('.lb-podium-presence');
+                if (!dot) return;
+                var state = podiumPresenceOf(tile.dataset.userId);
+                dot.hidden = !state;
+                dot.className = 'lb-podium-presence' +
+                    (state === 'away' ? ' presence-away-dot' : state === 'online' ? ' is-online' : ' is-offline');
+                var label = state === 'away' ? 'Away' : state === 'online' ? 'Online' : 'Offline';
+                dot.title = label;
+                dot.setAttribute('aria-label', label);
+            }
+
+            function podiumTile(entry, place, myUserId) {
+                var lb = window.usertypoLeaderboards;
+                var isMe = !!(myUserId && entry.userId === myUserId);
+                var avatar = window.usertypoPlayerAvatar
+                    ? window.usertypoPlayerAvatar.render({
+                        avatarUrl: entry.avatarUrl,
+                        name: entry.username,
+                        level: entry.level,
+                        percentToNext: Number(entry.percentToNext) || 0,
+                        size: 'host',
+                        clickable: false, // the whole tile opens the profile instead
+                        className: 'lb-podium-avatar',
+                    })
+                    : '';
+                var badges = window.usertypoBadges && entry.badges && entry.badges.length
+                    ? window.usertypoBadges.render(entry.badges, { size: 'xs', max: 3 })
+                    : '';
+                var wpm = lb.formatWpm ? lb.formatWpm(entry.wpm) : String(Math.round(entry.wpm));
+                var raw = lb.formatWpm ? lb.formatWpm(entry.rawWpm) : '—';
+                var acc = lb.formatAccuracy(entry.accuracy);
+                var cons = lb.formatConsistency ? lb.formatConsistency(entry.consistency) : lb.formatAccuracy(entry.consistency);
+                var date = lb.formatRelativeTime(entry.createdAt);
+                var el = document.createElement('div');
+                el.className = 'lb-podium-player ' + PLACE_CLASSES[place] + (isMe ? ' is-me' : '');
+                el.setAttribute('role', 'button');
+                el.setAttribute('tabindex', '0');
+                var scoreText = wpm + ' WPM';
+                if (lbState.board !== 'wpm') {
+                    var view = statView(lbState.board);
+                    scoreText = view.big(entry) + ' ' + view.bigLabel;
+                }
+                el.setAttribute('aria-label', PLACE_LABELS[place] + ' place, ' + (entry.username || 'player') + ', ' + scoreText + '. View profile');
+                el.dataset.userId = entry.userId || '';
+                el.innerHTML =
+                    '<span class="lb-podium-place">' +
+                        (place === 0 ? '<span class="material-symbols-outlined" aria-hidden="true">emoji_events</span>' : '') +
+                        PLACE_LABELS[place] +
+                    '</span>' +
+                    '<div class="lb-podium-avatar-wrap">' + avatar +
+                        '<span class="lb-podium-presence" role="img" hidden></span>' +
+                    '</div>' +
+                    '<div class="lb-podium-name-row">' +
+                        '<span class="lb-podium-name">' + escapeHtml(entry.username || 'Player') + '</span>' +
+                        '<span class="lb-podium-badges">' + badges + '</span>' +
+                    '</div>' +
+                    '<div class="lb-podium-meta"><span data-pod-joined></span>' + renderFlag(entry) + '</div>' +
+                    '<div class="lb-podium-followers" data-pod-followers></div>' +
+                    '<div class="lb-podium-stats">' + (lbState.board !== 'wpm' ? statPodiumStats(entry) + '</div>' : '') +
+                        (lbState.board !== 'wpm' ? '' : '<div class="lb-podium-wpm"><span class="lb-podium-wpm-value">' + escapeHtml(wpm) + '</span>' +
+                            '<span class="lb-podium-label">WPM</span></div>' +
+                        '<div class="lb-podium-minor">' +
+                            '<div><span class="lb-podium-minor-value">' + escapeHtml(raw) + '</span><span class="lb-podium-label">Raw</span></div>' +
+                            '<div><span class="lb-podium-minor-value">' + escapeHtml(acc) + '</span><span class="lb-podium-label">Acc</span></div>' +
+                            '<div><span class="lb-podium-minor-value">' + escapeHtml(cons) + '</span><span class="lb-podium-label">Cons</span></div>' +
+                        '</div>' +
+                        '<div class="lb-podium-date">' + escapeHtml(date) + '</div>' +
+                    '</div>');
+                return el;
+            }
+
+            // Placeholder for a place with nobody in it yet (kind 'empty') or while loading.
+            function podiumGhostTile(place, kind) {
+                var el = document.createElement('div');
+                el.className = 'lb-podium-player ' + PLACE_CLASSES[place] + ' is-' + kind;
+                el.setAttribute('aria-hidden', 'true');
+                var g = function (cls) { return '<span class="lb-podium-ghost ' + cls + '"></span>'; };
+                var view = lbState.board !== 'wpm' ? statView(lbState.board) : null;
+                var bigLabel = view ? view.bigLabel : 'WPM';
+                var minorLabels = view ? view.minors.map(function (m) { return m[0]; }) : ['Raw', 'Acc', 'Cons'];
+                el.innerHTML =
+                    '<span class="lb-podium-place">' +
+                        (place === 0 ? '<span class="material-symbols-outlined" aria-hidden="true">emoji_events</span>' : '') +
+                        PLACE_LABELS[place] +
+                    '</span>' +
+                    '<div class="lb-podium-avatar-wrap">' + g('lb-podium-ghost-avatar') + '</div>' +
+                    g('lb-podium-ghost-line is-name') +
+                    g('lb-podium-ghost-line is-meta') +
+                    g('lb-podium-ghost-line is-small') +
+                    '<div class="lb-podium-stats">' +
+                        '<div class="lb-podium-wpm">' + (kind === 'empty'
+                            ? '<span class="lb-podium-wpm-value" style="opacity:.5">—</span>'
+                            : g('lb-podium-ghost-value')) +
+                            '<span class="lb-podium-label">' + escapeHtml(bigLabel) + '</span></div>' +
+                        '<div class="lb-podium-minor">' +
+                            minorLabels.map(function (label) {
+                                return '<div>' + (kind === 'empty'
+                                    ? '<span class="lb-podium-minor-value" style="opacity:.5">—</span>'
+                                    : g('lb-podium-ghost-minor')) +
+                                    '<span class="lb-podium-label">' + label + '</span></div>';
+                            }).join('') +
+                        '</div>' +
+                        '<div class="lb-podium-date">' + (kind === 'empty' ? 'Open spot' : '&nbsp;') + '</div>' +
+                    '</div>';
+                return el;
+            }
+
+            function renderPodiumLoading() {
+                var podium = document.getElementById('lb-podium');
+                if (!podium) return;
+                ++podiumGen;
+                podiumHovered = null;
+                clearTimeout(podiumHoverTimer);
+                podium.className = '';
+                podium.innerHTML = '';
+                [1, 0, 2].forEach(function (place) { podium.appendChild(podiumGhostTile(place, 'loading')); });
+                podium.hidden = false;
+            }
+
+            // Joined date + friend flag (one small RPC), follower counts (cached worker call).
+            async function fillPodiumDetails(tiles, gen) {
+                var ids = tiles.map(function (t) { return t.dataset.userId; }).filter(Boolean);
+                if (!ids.length) return;
+                var PA = window.usertypoPlayerActions;
+                if (PA) {
+                    PA.followers(ids).then(function (counts) {
+                        if (gen !== podiumGen) return;
+                        tiles.forEach(function (tile) {
+                            var n = counts[tile.dataset.userId];
+                            var host = tile.querySelector('[data-pod-followers]');
+                            if (!host || n == null) return;
+                            var num = PA.formatCount(n);
+                            host.innerHTML = '<strong>' + escapeHtml(num) + '</strong>' + (Number(n) === 1 ? ' follower' : ' followers');
+                        });
+                    });
+                }
+                try {
+                    if (!window.usertypoDb) return;
+                    var client = await window.usertypoDb.getClient();
+                    var res = await client.rpc('get_players_details', { p_user_ids: ids });
+                    if (gen !== podiumGen || res.error) return;
+                    var byId = {};
+                    (res.data || []).forEach(function (row) { byId[row.user_id] = row; });
+                    tiles.forEach(function (tile) {
+                        var row = byId[tile.dataset.userId];
+                        if (!row) return;
+                        var joined = tile.querySelector('[data-pod-joined]');
+                        if (joined) joined.textContent = joinedText(row.joined_at);
+                        if (row.is_friend) {
+                            tile.dataset.friend = '1';
+                            applyPodiumPresence(tile);
+                        }
+                    });
+                } catch (err) {
+                    console.warn('[usertypo leaderboards] podium details', err);
+                }
+            }
+
+            function renderPodium(top, myUserId) {
+                var podium = document.getElementById('lb-podium');
+                if (!podium) return;
+                var gen = ++podiumGen;
+                podiumHovered = null;
+                clearTimeout(podiumHoverTimer);
+                podium.innerHTML = '';
+                if (!top.length || !window.usertypoLeaderboards) { podium.hidden = true; return; }
+                // Always three places: 2nd left, 1st middle, 3rd right; empty places get a blank tile.
+                podium.className = '';
+                var tiles = [];
+                [1, 0, 2].forEach(function (place) {
+                    var entry = top[place];
+                    if (entry) {
+                        var t = podiumTile(entry, place, myUserId);
+                        tiles.push(t);
+                        podium.appendChild(t);
+                    } else {
+                        podium.appendChild(podiumGhostTile(place, 'empty'));
+                    }
+                });
+                podium.hidden = false;
+                fillPodiumDetails(tiles, gen);
+            }
+
+            function pagerButton(label, target, opts) {
+                var o = opts || {};
+                return '<button type="button" class="lb-page-btn' + (o.current ? ' is-current' : '') + '"' +
+                    (o.disabled ? ' disabled' : '') +
+                    (o.current ? ' aria-current="page"' : '') +
+                    ' data-page="' + target + '" aria-label="' + escapeHtml(o.aria || ('Page ' + target)) + '">' +
+                    label + '</button>';
+            }
+
+            function boardTotalPages() {
+                return Math.max(1, Math.ceil(boardEntries.length / PAGE_SIZE));
+            }
+
+            function renderPager() {
+                var pager = document.getElementById('lb-pager');
+                if (!pager) return;
+                var total = boardTotalPages();
+                if (total <= 1) { pager.hidden = true; pager.innerHTML = ''; return; }
+                var html = pagerButton('<span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>',
+                    boardPage - 1, { disabled: boardPage <= 1, aria: 'Previous page' });
+                for (var n = 1; n <= total; n++) {
+                    var from = n === 1 ? 4 : (n - 1) * PAGE_SIZE + 1;
+                    var to = Math.min(n * PAGE_SIZE, boardEntries.length);
+                    html += pagerButton(String(n), n, { current: n === boardPage, aria: 'Page ' + n + ', ranks ' + from + ' to ' + to });
+                }
+                html += pagerButton('<span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>',
+                    boardPage + 1, { disabled: boardPage >= total, aria: 'Next page' });
+                pager.innerHTML = html;
+                pager.hidden = false;
+            }
+
+            // Page n shows ranks ((n-1)*25 + 1) .. n*25, minus 1-3 which sit on the podium.
+            function renderBoardPage() {
+                var start = Math.max(3, (boardPage - 1) * PAGE_SIZE);
+                var end = boardPage * PAGE_SIZE;
+                renderTable(boardEntries.slice(start, end), boardMe, start);
+                renderPager();
+                if (typeof updatePageScrollbar === 'function') setTimeout(updatePageScrollbar, 50);
+            }
+
+            function renderBoard(entries, myUserId) {
+                boardEntries = entries || [];
+                boardMe = myUserId;
+                boardPage = 1;
+                if (!boardEntries.length) {
+                    renderMessage('No scores yet for this filter. Complete an English test to appear here.');
+                    return;
+                }
+                renderPodium(boardEntries.slice(0, 3), myUserId);
+                renderBoardPage();
+            }
+
+            function goToPage(n) {
+                var total = boardTotalPages();
+                if (!n || n < 1 || n > total || n === boardPage) return;
+                boardPage = n;
+                renderBoardPage();
+                var table = document.getElementById('lb-table-wrap');
+                if (table && table.getBoundingClientRect().top < 0) {
+                    try { table.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { table.scrollIntoView(); }
+                }
+            }
+
+            // ── Stat boards (XP, streak, time typed): what the podium and table show ──
+            var WPM_THEAD = null; // the page's own WPM header, kept to restore it
+            var BOARD_NAMES = { wpm: 'WPM', xp: 'XP', streak: 'Streak', time: 'Time typed' };
+
+            function statView(board) {
+                var lb = window.usertypoLeaderboards;
+                var num = function (n) { return lb.formatNumber ? lb.formatNumber(n) : String(Math.round(n || 0)); };
+                var dur = function (s) { return lb.formatDuration ? lb.formatDuration(s) : String(s); };
+                var days = function (n) { return num(n) + 'd'; };
+                if (board === 'streak') {
+                    return {
+                        big: function (e) { return num(e.value); }, bigLabel: 'day streak',
+                        minors: [['Longest', function (e) { return days(e.longestStreak); }], ['Level', function (e) { return num(e.level || 1); }], ['XP', function (e) { return num(e.totalXp); }]],
+                        foot: function () { return 'Current streak'; },
+                        cols: [['Streak', function (e) { return days(e.value); }], ['Longest', function (e) { return days(e.longestStreak); }], ['Level', function (e) { return num(e.level || 1); }], ['XP', function (e) { return num(e.totalXp); }]],
+                    };
+                }
+                if (board === 'time') {
+                    var avg = function (e) { return e.tests ? dur(Math.round(e.seconds / e.tests)) : '—'; };
+                    return {
+                        big: function (e) { return dur(e.value); }, bigLabel: 'typed',
+                        minors: [['Tests', function (e) { return num(e.tests); }], ['Avg test', avg], ['Level', function (e) { return num(e.level || 1); }]],
+                        foot: function () { return lbState.timeframe === 'daily' ? 'Last 24 hours' : lbState.timeframe === 'weekly' ? 'Last 7 days' : 'All time'; },
+                        cols: [['Time', function (e) { return dur(e.value); }], ['Tests', function (e) { return num(e.tests); }], ['Avg test', avg], ['Level', function (e) { return num(e.level || 1); }]],
+                    };
+                }
+                var tf = lbState.timeframe;
+                var windowed = tf === 'daily' || tf === 'weekly';
+                var xpLabel = tf === 'daily' ? 'XP 24h' : tf === 'weekly' ? 'XP 7d' : 'XP';
+                var lastCol = windowed
+                    ? ['Total XP', function (e) { return num(e.totalXp); }]
+                    : ['Tests', function (e) { return num(e.tests); }];
+                return {
+                    big: function (e) { return num(e.value); }, bigLabel: 'xp',
+                    minors: [['Level', function (e) { return num(e.level || 1); }], ['Streak', function (e) { return days(e.currentStreak); }], lastCol],
+                    foot: function () { return tf === 'daily' ? 'Last 24 hours' : tf === 'weekly' ? 'Last 7 days' : 'All time'; },
+                    cols: [[xpLabel, function (e) { return num(e.value); }], ['Level', function (e) { return num(e.level || 1); }], ['Streak', function (e) { return days(e.currentStreak); }], lastCol],
+                };
+            }
+
+            function renderThead() {
+                var row = document.getElementById('lb-thead-row');
+                if (!row) return;
+                if (WPM_THEAD === null) WPM_THEAD = row.innerHTML;
+                if (lbState.board === 'wpm') { row.innerHTML = WPM_THEAD; return; }
+                var cols = statView(lbState.board).cols;
+                var th = 'py-3 px-5 text-xs font-semibold text-slate-400 uppercase tracking-wider';
+                row.innerHTML =
+                    '<th class="' + th + ' w-16">Rank</th>' +
+                    '<th class="' + th + '">User</th>' +
+                    cols.map(function (c, i) {
+                        var hide = i === 1 ? ' hidden md:table-cell' : i === 3 ? ' hidden sm:table-cell' : '';
+                        return '<th class="' + th + ' text-right' + hide + '">' + escapeHtml(c[0]) + '</th>';
+                    }).join('');
+            }
+
+            function statCells(entry, isMe) {
+                var cols = statView(lbState.board).cols;
+                return cols.map(function (c, i) {
+                    var hide = i === 1 ? ' hidden md:table-cell' : i === 3 ? ' hidden sm:table-cell' : '';
+                    var tone = i === 0
+                        ? (isMe ? 'font-bold lb-text-strong text-base' : 'font-bold text-primary/80')
+                        : (isMe ? 'lb-text-strong-80' : 'text-slate-400');
+                    return '<td class="py-2.5 px-5 text-right ' + tone + hide + '">' + escapeHtml(c[1](entry)) + '</td>';
+                }).join('');
+            }
+
+            function statPodiumStats(entry) {
+                var v = statView(lbState.board);
+                return '<div class="lb-podium-wpm"><span class="lb-podium-wpm-value">' + escapeHtml(v.big(entry)) + '</span>' +
+                        '<span class="lb-podium-label">' + escapeHtml(v.bigLabel) + '</span></div>' +
+                    '<div class="lb-podium-minor">' +
+                        v.minors.map(function (m) {
+                            return '<div><span class="lb-podium-minor-value">' + escapeHtml(m[1](entry)) + '</span>' +
+                                '<span class="lb-podium-label">' + escapeHtml(m[0]) + '</span></div>';
+                        }).join('') +
+                    '</div>' +
+                    '<div class="lb-podium-date">' + escapeHtml(v.foot(entry)) + '</div>';
+            }
+
+            // Show only the filters that apply to this board.
+            function syncBoardFilters() {
+                var board = lbState.board;
+                document.querySelectorAll('#config-bar [data-cfg-for]').forEach(function (el) {
+                    var forWhat = el.getAttribute('data-cfg-for');
+                    var show = forWhat === 'wpm' ? board === 'wpm' : forWhat === 'timeframe' ? board !== 'streak' : true;
+                    if (show) el.removeAttribute('data-cfg-hidden'); else el.setAttribute('data-cfg-hidden', '');
+                });
+            }
+
+            function setBoard(v, el) {
+                var board = BOARD_NAMES[v] ? v : 'wpm';
+                if (board === lbState.board) return;
+                setActive('.is-board', el || document.getElementById('cfg-board-' + board));
+                lbState.board = board;
+                if (board === 'wpm' && (lbState.scope === 'country' || lbState.scope === 'friends')) forceAlltimeTime30();
+                syncBoardFilters();
+                loadLeaderboard();
+            }
+
+            function statusFor(board, scopeLabel) {
+                var tf = lbState.timeframe;
+                var when = tf === 'daily' ? 'Last 24h' : tf === 'weekly' ? 'Last 7 days' : 'All-time';
+                var name = board === 'streak' ? 'Current streak' : (when + ' ' + (board === 'xp' ? 'XP' : 'time typed'));
+                return name + ' leaderboard · ' + scopeLabel;
+            }
+
+            async function loadStatBoard(reqId) {
+                var scope = lbState.scope;
+                var scopeLabel = 'Global';
+                if (scope === 'country') {
+                    if (!lbState.countryCode) lbState.countryCode = await resolveDefaultCountry();
+                    if (!lbState.countryCode) {
+                        if (reqId !== lbRequestId) return;
+                        setStatus('No countries with players yet.');
+                        renderMessage('No players have a country set yet.');
+                        openCountryModal();
+                        return;
+                    }
+                    scopeLabel = countryLabel(lbState.countryCode);
+                } else if (scope === 'friends') {
+                    if (!getCurrentUserId()) {
+                        if (reqId !== lbRequestId) return;
+                        setStatus('Sign in to see friends leaderboards.');
+                        renderMessage('Sign in to view the friends leaderboard.');
+                        return;
+                    }
+                    scopeLabel = 'Friends';
+                }
+                var result = await window.usertypoLeaderboards.getStatLeaderboard({
+                    stat: lbState.board,
+                    timeframe: lbState.timeframe,
+                    scope: scope,
+                    countryCode: lbState.countryCode,
+                    limit: BOARD_LIMIT,
+                });
+                if (reqId !== lbRequestId) return;
+                setStatus(statusFor(lbState.board, scopeLabel));
+                if (!result.entries.length) {
+                    renderMessage(lbState.board === 'streak'
+                        ? 'No active streaks yet. Complete a test today to start one.'
+                        : 'Nobody on this board yet. Complete a test to appear here.');
+                    return;
+                }
+                renderBoard(result.entries, getCurrentUserId());
+            }
+
+            function renderTable(entries, myUserId, offset) {
+                var tbody = document.getElementById('lb-tbody');
+                var lb = window.usertypoLeaderboards;
+                if (!tbody || !lb) return;
+                var base = offset || 0;
+
+                if (!entries.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="py-8 px-5 text-center text-slate-500 text-sm">' +
+                        'Only the top ' + boardEntries.length + ' so far.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = entries.map(function (entry, i) {
+                    var index = base + i;
+                    if (lbState.board !== 'wpm') {
+                        var meRow = !!(myUserId && entry.userId === myUserId);
+                        var cc = meRow ? 'bg-primary text-background-dark' : lb.colorClassForIndex(index);
+                        var sBadges = window.usertypoBadges && entry.badges && entry.badges.length
+                            ? '<span class="ut-badge-inline">' + window.usertypoBadges.render(entry.badges, { size: 'xs', max: 5 }) + '</span>'
+                            : '';
+                        var sName = '<span class="inline-flex items-center gap-1.5 min-w-0">' +
+                            '<span class="font-sans tracking-wide truncate ' +
+                            (meRow ? 'font-bold lb-text-strong' : 'font-medium lb-name-hover transition-colors') + '">' +
+                            escapeHtml(entry.username || 'Player') + '</span>' + sBadges + renderFlag(entry) +
+                            (meRow ? '<span class="material-symbols-outlined text-primary text-sm shrink-0" title="You">person</span>' : '') +
+                            '</span>';
+                        return '<tr class="' + (meRow ? 'lb-row-me ' : '') + 'group">' +
+                            '<td class="py-2.5 px-5 ' + (meRow ? 'font-bold text-primary' : 'text-slate-400') + '">' + escapeHtml(lb.formatRank(entry.rank)) + '</td>' +
+                            '<td class="py-2.5 px-5"><div class="flex items-center gap-2.5 min-w-0">' +
+                            renderAvatar(entry, cc, meRow) + sName + '</div></td>' +
+                            statCells(entry, meRow) +
+                            '</tr>';
+                    }
+                    var isMe = !!(myUserId && entry.userId === myUserId);
+                    var colorClass = isMe ? 'bg-primary text-background-dark' : lb.colorClassForIndex(index);
+                    var rank = escapeHtml(lb.formatRank(entry.rank));
+                    var wpm = escapeHtml(lb.formatWpm ? lb.formatWpm(entry.wpm) : String(Math.round(entry.wpm)));
+                    var raw = escapeHtml(lb.formatWpm ? lb.formatWpm(entry.rawWpm) : '—');
+                    var acc = escapeHtml(lb.formatAccuracy(entry.accuracy));
+                    var cons = escapeHtml(lb.formatConsistency ? lb.formatConsistency(entry.consistency) : lb.formatAccuracy(entry.consistency));
+                    var date = escapeHtml(lb.formatRelativeTime(entry.createdAt));
+                    var username = escapeHtml(entry.username || 'Player');
+                    var flag = renderFlag(entry);
+                    var badges = window.usertypoBadges && entry.badges && entry.badges.length
+                        ? '<span class="ut-badge-inline">' + window.usertypoBadges.render(entry.badges, { size: 'xs', max: 5 }) + '</span>'
+                        : '';
+
+                    var nameBlock = '<span class="inline-flex items-center gap-1.5 min-w-0">' +
+                        '<span class="font-sans tracking-wide truncate ' +
+                        (isMe ? 'font-bold lb-text-strong' : 'font-medium lb-name-hover transition-colors') +
+                        '">' + username + '</span>' +
+                        badges +
+                        flag +
+                        (isMe ? '<span class="material-symbols-outlined text-primary text-sm shrink-0" title="You">person</span>' : '') +
+                        '</span>';
+
+                    if (isMe) {
+                        return '<tr class="lb-row-me group">' +
+                            '<td class="py-2.5 px-5 font-bold text-primary">' + rank + '</td>' +
+                            '<td class="py-2.5 px-5"><div class="flex items-center gap-2.5 min-w-0">' +
+                            renderAvatar(entry, colorClass, true) +
+                            nameBlock +
+                            '</div></td>' +
+                            '<td class="py-2.5 px-5 text-right font-bold lb-text-strong text-base">' + wpm + '</td>' +
+                            '<td class="py-2.5 px-4 text-right lb-text-strong-80 hidden md:table-cell">' + raw + '</td>' +
+                            '<td class="py-2.5 px-5 text-right lb-text-strong font-medium">' + acc + '</td>' +
+                            '<td class="py-2.5 px-4 text-right lb-text-strong-80 hidden md:table-cell">' + cons + '</td>' +
+                            '<td class="py-2.5 px-5 text-right text-primary/70 hidden sm:table-cell">' + date + '</td>' +
+                            '</tr>';
+                    }
+
+                    return '<tr class="group">' +
+                        '<td class="py-2.5 px-5 text-slate-400">' + rank + '</td>' +
+                        '<td class="py-2.5 px-5"><div class="flex items-center gap-2.5 min-w-0">' +
+                        renderAvatar(entry, colorClass, false) +
+                        nameBlock +
+                        '</div></td>' +
+                        '<td class="py-2.5 px-5 text-right font-bold text-primary/80">' + wpm + '</td>' +
+                        '<td class="py-2.5 px-4 text-right text-slate-400 hidden md:table-cell">' + raw + '</td>' +
+                        '<td class="py-2.5 px-5 text-right text-slate-300">' + acc + '</td>' +
+                        '<td class="py-2.5 px-4 text-right text-slate-400 hidden md:table-cell">' + cons + '</td>' +
+                        '<td class="py-2.5 px-5 text-right text-slate-500 hidden sm:table-cell">' + date + '</td>' +
+                        '</tr>';
+                }).join('');
+            }
+
+            function countryLabel(code) {
+                var lb = window.usertypoLeaderboards;
+                if (!lb || !code) return code || '';
+                return lb.countryName(code) || code;
+            }
+
+            async function ensureCountries() {
+                if (countryCache) return countryCache;
+                if (!window.usertypoLeaderboards || typeof window.usertypoLeaderboards.listLeaderboardCountries !== 'function') {
+                    return [];
+                }
+                countryCache = await window.usertypoLeaderboards.listLeaderboardCountries();
+                return countryCache;
+            }
+
+            async function resolveDefaultCountry() {
+                var countries = await ensureCountries();
+                if (!countries.length) return null;
+                try {
+                    if (window.usertypoProfiles && typeof window.usertypoProfiles.getMyProfile === 'function') {
+                        var profile = await window.usertypoProfiles.getMyProfile();
+                        var mine = window.usertypoLeaderboards.normalizeCountryCode(profile && profile.country_code);
+                        if (mine && countries.some(function (c) { return c.code === mine; })) {
+                            return mine;
+                        }
+                    }
+                } catch (e) { /* ignore */ }
+                return countries[0].code;
+            }
+
+            function closeCountryModal() {
+                var modal = document.getElementById('lb-country-modal');
+                if (!modal) return;
+                modal.classList.remove('is-open');
+                modal.setAttribute('aria-hidden', 'true');
+                countryModalOpen = false;
+            }
+
+            function renderCountryList(filterText) {
+                var list = document.getElementById('lb-country-list');
+                if (!list) return;
+                var q = String(filterText || '').trim().toLowerCase();
+                var rows = (countryCache || []).filter(function (c) {
+                    if (!q) return true;
+                    return (
+                        (c.name && c.name.toLowerCase().indexOf(q) !== -1)
+                        || (c.code && c.code.toLowerCase().indexOf(q) !== -1)
+                    );
+                });
+                if (!rows.length) {
+                    list.innerHTML = '<p class="text-xs text-slate-500 text-center py-8 px-2">No matching countries.</p>';
+                    return;
+                }
+                list.innerHTML = rows.map(function (c, index) {
+                    // Only the top search match is highlighted; Enter picks it.
+                    var highlighted = !!q && index === 0;
+                    var usersLabel = c.users === 1 ? '1 player' : (c.users + ' players');
+                    var flag = window.usertypoLeaderboards && typeof window.usertypoLeaderboards.flagHtml === 'function'
+                        ? window.usertypoLeaderboards.flagHtml(c.code, { className: 'lb-country-flag' })
+                        : '';
+                    return '<button type="button" class="lb-country-row' + (highlighted ? ' is-selected' : '') + '" data-country="' +
+                        escapeHtml(c.code) + '" role="option" aria-selected="' +
+                        (highlighted ? 'true' : 'false') + '">' +
+                        flag +
+                        '<span class="lb-country-meta">' +
+                        '<span class="lb-country-name">' + escapeHtml(c.name || c.code) + '</span>' +
+                        '<span class="lb-country-users">' + escapeHtml(c.code) + ' · ' + escapeHtml(usersLabel) + '</span>' +
+                        '</span></button>';
+                }).join('');
+            }
+
+            async function openCountryModal() {
+                var modal = document.getElementById('lb-country-modal');
+                var search = document.getElementById('lb-country-search');
+                if (!modal) return;
+                try {
+                    await ensureCountries();
+                } catch (err) {
+                    console.error('[usertypo leaderboards] countries failed', err);
+                    setStatus('Could not load countries.');
+                    return;
+                }
+                if (search) search.value = '';
+                renderCountryList('');
+                modal.classList.add('is-open');
+                modal.setAttribute('aria-hidden', 'false');
+                countryModalOpen = true;
+                if (search) setTimeout(function () { search.focus(); }, 50);
+            }
+
+            async function loadLeaderboard() {
+                if (!window.usertypoLeaderboards) {
+                    renderMessage('Leaderboard module is not loaded.');
+                    return;
+                }
+
+                var reqId = ++lbRequestId;
+                setStatus('Loading leaderboard...');
+                renderThead();
+                renderLoading();
+
+                try {
+                    if (window.usertypoAuth && typeof window.usertypoAuth.ready === 'function') {
+                        await window.usertypoAuth.ready();
+                    }
+
+                    if (lbState.board !== 'wpm') {
+                        await loadStatBoard(reqId);
+                        return;
+                    }
+
+                    var result;
+                    if (lbState.scope === 'country') {
+                        forceAlltimeTime30();
+                        if (!lbState.countryCode) {
+                            lbState.countryCode = await resolveDefaultCountry();
+                        }
+                        if (!lbState.countryCode) {
+                            if (reqId !== lbRequestId) return;
+                            setStatus('No countries with players yet.');
+                            renderMessage('No players have a country set yet. Complete a test while signed in to record yours.');
+                            openCountryModal();
+                            return;
+                        }
+                        result = await window.usertypoLeaderboards.getLeaderboard({
+                            scope: 'country',
+                            countryCode: lbState.countryCode,
+                            mode: 'time',
+                            amount: 30,
+                            timeframe: 'alltime',
+                            limit: BOARD_LIMIT,
+                        });
+                        if (reqId !== lbRequestId) return;
+                        setStatus('All-time English timed 30s · ' + countryLabel(lbState.countryCode));
+                        renderBoard(result.entries, getCurrentUserId());
+                        return;
+                    }
+
+                    if (lbState.scope === 'friends') {
+                        forceAlltimeTime30();
+                        if (!getCurrentUserId()) {
+                            if (reqId !== lbRequestId) return;
+                            setStatus('Sign in to see friends leaderboards.');
+                            renderMessage('Sign in to view the friends leaderboard.');
+                            return;
+                        }
+                        result = await window.usertypoLeaderboards.getLeaderboard({
+                            scope: 'friends',
+                            mode: 'time',
+                            amount: 30,
+                            timeframe: 'alltime',
+                            limit: BOARD_LIMIT,
+                        });
+                        if (reqId !== lbRequestId) return;
+                        setStatus('All-time English timed 30s · Friends');
+                        if (!result.entries.length) {
+                            renderMessage('No friend scores yet. Add friends and complete all-time qualifying 30s tests.');
+                            return;
+                        }
+                        renderBoard(result.entries, getCurrentUserId());
+                        return;
+                    }
+
+                    result = await window.usertypoLeaderboards.getLeaderboard({
+                        mode: lbState.mode,
+                        amount: lbState.amount,
+                        timeframe: lbState.timeframe,
+                        limit: BOARD_LIMIT,
+                    });
+                    if (reqId !== lbRequestId) return;
+                    var labels = { daily: 'Daily', weekly: 'Weekly', alltime: 'All-time' };
+                    setStatus(
+                        (labels[lbState.timeframe] || 'All-time') +
+                        ' English ' +
+                        formatBoardFilterLabel(lbState.mode, lbState.amount) +
+                        ' leaderboard'
+                    );
+                    renderBoard(result.entries, getCurrentUserId());
+                } catch (err) {
+                    if (reqId !== lbRequestId) return;
+                    console.error('[usertypo leaderboards] load failed', err);
+                    var msg = (err && (err.message || err.code)) || '';
+                    if (String(msg).indexOf('guest') !== -1 || String(msg).indexOf('not_authenticated') !== -1) {
+                        setStatus('Sign in to see friends leaderboards.');
+                        renderMessage('Sign in to view the friends leaderboard.');
+                        return;
+                    }
+                    setStatus('Could not load leaderboard.');
+                    renderMessage('Could not load leaderboard. Please refresh and try again.');
+                }
+            }
+
+            function setScope(v, el) {
+                setActive('.is-scope', el);
+                lbState.scope = v;
+                var wpmBoard = lbState.board === 'wpm';
+                if (v === 'country') {
+                    if (wpmBoard) forceAlltimeTime30();
+                    loadLeaderboard().then(function () { openCountryModal(); });
+                    return;
+                }
+                if (v === 'friends' && wpmBoard) forceAlltimeTime30();
+                closeCountryModal();
+                loadLeaderboard();
+            }
+            function setTime(v, el) {
+                if (lbState.board === 'wpm' && (lbState.scope === 'country' || lbState.scope === 'friends')) {
+                    forceAlltimeTime30();
+                    return;
+                }
+                setActive('.is-time', el);
+                lbState.timeframe = v;
+                loadLeaderboard();
+            }
+            function setMode(v, el) {
+                if (lbState.scope === 'country' || lbState.scope === 'friends') {
+                    forceAlltimeTime30();
+                    return;
+                }
+                setActive('.is-mode', el);
+                lbState.mode = v === 'words' ? 'words' : 'time';
+                lbState.amount = defaultAmountForMode(lbState.mode);
+                syncAmountButtons();
+                loadLeaderboard();
+            }
+            function setDurIndex(index, el) {
+                if (lbState.scope === 'country' || lbState.scope === 'friends') {
+                    forceAlltimeTime30();
+                    return;
+                }
+                var amounts = amountsForMode(lbState.mode);
+                var idx = Math.max(0, Math.min(amounts.length - 1, Number(index) || 0));
+                lbState.amount = amounts[idx];
+                if (el) setActive('.is-dur', el);
+                else syncAmountButtons();
+                loadLeaderboard();
+            }
+
+            window.setScope = setScope;
+            window.setBoard = setBoard;
+            window.setTime = setTime;
+            window.setMode = setMode;
+            window.setDurIndex = setDurIndex;
+
+            try {
+                var params = new URLSearchParams(window.location.search || '');
+                var wantedScope = params.get('scope') || sessionStorage.getItem('usertypo_lb_scope');
+                sessionStorage.removeItem('usertypo_lb_scope');
+                if (wantedScope === 'friends' || wantedScope === 'country' || wantedScope === 'global') {
+                    lbState.scope = wantedScope;
+                    var scopeBtn = document.getElementById('cfg-' + wantedScope);
+                    if (scopeBtn) setActive('.is-scope', scopeBtn);
+                }
+                var wantedCountry = params.get('country') || sessionStorage.getItem('usertypo_lb_country');
+                sessionStorage.removeItem('usertypo_lb_country');
+                if (wantedCountry && window.usertypoLeaderboards) {
+                    lbState.countryCode = window.usertypoLeaderboards.normalizeCountryCode(wantedCountry);
+                }
+            } catch (e) { /* ignore */ }
+
+            syncAmountButtons();
+            loadLeaderboard();
+            if (lbState.scope === 'country') openCountryModal();
+
+            const configBar = document.getElementById('config-bar');
+            if (configBar) {
+                // Opens briefly on the first visit since the site loaded, and closes early on an outside click
+                if (window.usertypoFirstBarVisit('leaderboards')) {
+                    configBar.classList.add('is-open');
+                    setTimeout(function () { configBar.classList.remove('is-open'); }, 2000);
+                }
+                document.addEventListener('pointerdown', function (e) {
+                    if (!configBar.classList.contains('is-open')) return;
+                    if (configBar.contains(e.target)) return;
+                    configBar.classList.remove('is-open');
+                }, true);
+            }
+
+            const innerConfigContent = document.getElementById('inner-config-content');
+            let configExpandTimer = null;
+            if (configBar) {
+                configBar.addEventListener('mouseenter', function () {
+                    clearTimeout(configExpandTimer);
+                    configExpandTimer = setTimeout(function () {
+                        if (innerConfigContent) innerConfigContent.style.pointerEvents = 'auto';
+                    }, 500);
+                });
+                configBar.addEventListener('mouseleave', function () {
+                    clearTimeout(configExpandTimer);
+                    if (innerConfigContent) innerConfigContent.style.pointerEvents = 'none';
+                });
+            }
+
+            var countryClose = document.getElementById('lb-country-close');
+            var countrySearch = document.getElementById('lb-country-search');
+            var countryList = document.getElementById('lb-country-list');
+            var countryModal = document.getElementById('lb-country-modal');
+            if (countryClose) countryClose.addEventListener('click', closeCountryModal, { signal: __pageSignal });
+            if (countrySearch) {
+                countrySearch.addEventListener('input', function () {
+                    renderCountryList(countrySearch.value);
+                }, { signal: __pageSignal });
+                countrySearch.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Enter') return;
+                    e.preventDefault();
+                    var top = countryList && countryList.querySelector('.lb-country-row.is-selected');
+                    if (top) top.click();
+                }, { signal: __pageSignal });
+            }
+            if (countryList) {
+                countryList.addEventListener('click', function (e) {
+                    var btn = e.target.closest('[data-country]');
+                    if (!btn) return;
+                    lbState.countryCode = btn.getAttribute('data-country');
+                    closeCountryModal();
+                    loadLeaderboard();
+                }, { signal: __pageSignal });
+            }
+            if (countryModal) {
+                countryModal.addEventListener('click', function (e) {
+                    if (e.target === countryModal) closeCountryModal();
+                }, { signal: __pageSignal });
+            }
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && countryModalOpen) closeCountryModal();
+            }, { signal: __pageSignal });
+
+            var cfgCountry = document.getElementById('cfg-country');
+            if (cfgCountry) {
+                cfgCountry.addEventListener('click', function () {
+                    if (lbState.scope === 'country') openCountryModal();
+                }, { signal: __pageSignal });
+            }
+
+            const pageTrack = document.getElementById('page-scroll-track');
+            const pageThumb = document.getElementById('page-scroll-thumb');
+            let isDragging = false, startY, startScrollTop;
+
+            function updatePageScrollbar() {
+                if (!pageTrack || !pageThumb) return;
+                const docH = document.documentElement.scrollHeight;
+                const winH = window.innerHeight;
+                const scrollable = docH - winH;
+                if (scrollable <= 0) { pageTrack.style.display = 'none'; return; }
+                pageTrack.style.display = 'block';
+                const pct = window.scrollY / scrollable;
+                const trackH = pageTrack.clientHeight;
+                const thumbH = Math.max(trackH * (winH / docH), 40);
+                pageThumb.style.height = thumbH + 'px';
+                pageThumb.style.top = (pct * (trackH - thumbH)) + 'px';
+            }
+
+            document.addEventListener('mousemove', function (e) {
+                if (!pageTrack) return;
+                if (isDragging || window.innerWidth - e.clientX < 40) {
+                    pageTrack.classList.remove('opacity-0', 'translate-x-4', 'pointer-events-none');
+                    pageTrack.classList.add('opacity-100', 'translate-x-0', 'pointer-events-auto');
+                } else {
+                    pageTrack.classList.add('opacity-0', 'translate-x-4', 'pointer-events-none');
+                    pageTrack.classList.remove('opacity-100', 'translate-x-0', 'pointer-events-auto');
+                }
+            });
+
+            window.addEventListener('scroll', updatePageScrollbar);
+            window.addEventListener('resize', updatePageScrollbar);
+
+            if (pageThumb) {
+                pageThumb.addEventListener('mousedown', function (e) {
+                    isDragging = true;
+                    startY = e.clientY;
+                    startScrollTop = window.scrollY;
+                    document.body.style.userSelect = 'none';
+                    pageThumb.classList.add('bg-primary');
+                });
+            }
+            document.addEventListener('mousemove', function (e) {
+                if (!isDragging || !pageTrack || !pageThumb) return;
+                const docH = document.documentElement.scrollHeight;
+                const winH = window.innerHeight;
+                const maxScroll = docH - winH;
+                const thumbH = pageThumb.clientHeight;
+                const maxThumbTop = pageTrack.clientHeight - thumbH;
+                const deltaY = e.clientY - startY;
+                window.scrollTo(0, startScrollTop + (deltaY / maxThumbTop) * maxScroll);
+            });
+            document.addEventListener('mouseup', function () {
+                if (!isDragging) return;
+                isDragging = false;
+                document.body.style.userSelect = '';
+                if (pageThumb) pageThumb.classList.remove('bg-primary');
+            });
+
+            window.addEventListener('keydown', function (e) {
+                if (e.key === ' ' || e.key === 'Spacebar') {
+                    const activeEl = document.activeElement;
+                    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) {
+                        return;
+                    }
+                    e.preventDefault();
+                }
+            });
+
+            // ── Pager + podium interactions ──
+            var lbPager = document.getElementById('lb-pager');
+            if (lbPager) {
+                lbPager.addEventListener('click', function (e) {
+                    var btn = e.target.closest('.lb-page-btn');
+                    if (!btn || btn.disabled || btn.classList.contains('is-current')) return;
+                    goToPage(Number(btn.dataset.page));
+                });
+            }
+            var podiumEl = document.getElementById('lb-podium');
+            function openPodiumProfile(tile) {
+                var uid = tile && tile.dataset.userId;
+                if (uid && window.usertypoPlayerProfileCard) window.usertypoPlayerProfileCard.open(uid);
+            }
+            function podiumTileAt(target) {
+                var tile = target && target.closest ? target.closest('.lb-podium-player:not(.is-empty):not(.is-loading)') : null;
+                return tile && podiumEl && podiumEl.contains(tile) ? tile : null;
+            }
+            // Same hover intent as Community: lift only after the mouse rests (and the page is
+            // not scrolling) for HOVER_DELAY_MS; moving restarts the wait, scrolling drops it.
+            function armPodium(tile) {
+                clearTimeout(podiumHoverTimer);
+                if (!tile || podiumScrolling) return;
+                podiumHoverTimer = setTimeout(function () {
+                    if (podiumHovered === tile && !podiumScrolling) tile.classList.add('is-lifted');
+                }, HOVER_DELAY_MS);
+            }
+            function setPodiumHovered(tile) {
+                if (tile !== podiumHovered) {
+                    if (podiumHovered) podiumHovered.classList.remove('is-lifted');
+                    podiumHovered = tile;
+                    armPodium(tile);
+                } else if (tile && !tile.classList.contains('is-lifted')) {
+                    armPodium(tile);
+                }
+            }
+            if (podiumEl) {
+                podiumEl.addEventListener('click', function (e) {
+                    var tile = podiumTileAt(e.target);
+                    if (tile) openPodiumProfile(tile);
+                });
+                podiumEl.addEventListener('keydown', function (e) {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    var tile = podiumTileAt(e.target);
+                    if (!tile || e.target !== tile) return;
+                    e.preventDefault();
+                    openPodiumProfile(tile);
+                });
+                podiumEl.addEventListener('mouseleave', function () {
+                    clearTimeout(podiumHoverTimer);
+                    if (podiumHovered) podiumHovered.classList.remove('is-lifted');
+                    podiumHovered = null;
+                });
+            }
+            document.addEventListener('pointermove', function (e) {
+                if (e.pointerType && e.pointerType !== 'mouse') return;
+                if (e.clientX === podPtrX && e.clientY === podPtrY) return;
+                podPtrX = e.clientX;
+                podPtrY = e.clientY;
+                if (podiumScrolling) return;
+                setPodiumHovered(podiumTileAt(e.target));
+            }, { passive: true });
+            document.addEventListener('scroll', function () {
+                podiumScrolling = true;
+                clearTimeout(podiumHoverTimer);
+                if (podiumHovered) podiumHovered.classList.remove('is-lifted');
+                podiumHovered = null;
+                clearTimeout(podiumScrollTimer);
+                podiumScrollTimer = setTimeout(function () {
+                    podiumScrolling = false;
+                    if (podPtrX < 0) return;
+                    setPodiumHovered(podiumTileAt(document.elementFromPoint(podPtrX, podPtrY)));
+                }, SCROLL_SETTLE_MS);
+            }, { passive: true, capture: true });
+            // Friends' presence dots stay live.
+            if (window.usertypoChat && typeof window.usertypoChat.on === 'function') {
+                var offPodiumPresence = window.usertypoChat.on('presence', function () {
+                    if (!podiumEl) return;
+                    podiumEl.querySelectorAll('.lb-podium-player[data-friend="1"]').forEach(applyPodiumPresence);
+                });
+                if (typeof offPodiumPresence === 'function') {
+                    __pageSignal.addEventListener('abort', function () { offPodiumPresence(); }, { once: true });
+                }
+            }
+
+            setTimeout(updatePageScrollbar, 100);
+};
+
+var __prevSpaCleanup = window.__spaPageCleanup;
+window.__spaPageCleanup = function() {
+    __pageAbort.abort();
+    __pageTimers.forEach(function(t) {
+        if (t.kind === 'interval') __origClearInterval(t.id);
+        else __origClearTimeout(t.id);
+    });
+    document.addEventListener = __origDocAEL;
+    window.addEventListener = __origWinAEL;
+    window.setInterval = __origSetInterval;
+    window.setTimeout = __origSetTimeout;
+    if (typeof __prevSpaCleanup === 'function') {
+        try { __prevSpaCleanup(); } catch (e) {}
+    }
+};
+
+</script>

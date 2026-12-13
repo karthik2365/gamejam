@@ -1,0 +1,1297 @@
+<style>
+/* Proportional desktop scaling for typing test (matches dual / home) */
+</style>
+
+<style type="text/css">
+        .glass-panel {
+            /* Styles live in css/tailwind.css (@layer components) */
+        }
+        .glass-card {
+            /* Styles live in css/tailwind.css (@layer components) */
+        }
+
+        /* Exact match for open header sidebar menu (#expanding-bubble.is-open) */
+        .panel-surface {
+            background-color: var(--theme-menu-bg, rgba(68, 68, 68, 0.4)) !important;
+            background-image: none !important;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Tournament leaderboard styles */
+        .player-pill {
+            /* Base styles in css/tailwind.css; me-state below */
+        }
+        .player-pill.me {
+            background: rgba(var(--theme-primary-rgb), 0.12);
+            border-color: rgba(var(--theme-primary-rgb), 0.55);
+            box-shadow: 0 0 20px rgba(var(--theme-primary-rgb), var(--gi-20, 0.2));
+        }
+        .rank-tag {
+            /* Base styles in css/tailwind.css */
+        }
+
+        /* Live race leaderboard pills */
+        #live-leaderboard .lb-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            transition: transform 0.5s cubic-bezier(0.2, 0, 0.2, 1),
+                background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+            will-change: transform;
+        }
+        #live-leaderboard .lb-pill.me {
+            background: rgba(var(--theme-primary-rgb), 0.12);
+            border-color: rgba(var(--theme-primary-rgb), 0.55);
+            box-shadow: 0 0 20px rgba(var(--theme-primary-rgb), var(--gi-22, 0.22));
+        }
+        #live-leaderboard .lb-rank {
+            width: 1rem;
+            text-align: center;
+        }
+        #live-leaderboard .lb-avatar,
+        #live-leaderboard .lb-level-avatar,
+        #live-leaderboard .player-level-avatar {
+            flex-shrink: 0;
+        }
+        #live-leaderboard .player-level-avatar--sm {
+            --pla-size: 1.75rem;
+            --pla-badge-min: 0.85rem;
+            --pla-badge-h: 0.85rem;
+            --pla-badge-font: 7px;
+        }
+        #live-leaderboard .lb-name {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        #live-leaderboard .lb-wpm {
+            margin-left: auto;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Caret */
+        #caret {
+            position: absolute;
+            transition: transform 0.2s cubic-bezier(0.2, 0, 0.2, 1), width 0.2s cubic-bezier(0.2, 0, 0.2, 1), opacity 0.5s ease-in-out;
+            will-change: transform, width, opacity;
+            pointer-events: none;
+            left: 0;
+            top: 0;
+            z-index: 10;
+            height: 1.2em;
+        }
+        #caret::after {
+            content: '';
+            position: absolute;
+            bottom: -2.5px;
+            left: 0;
+            right: 0;
+            height: 2.5px;
+            background-color: #00d0ff;
+            border-radius: 9999px;
+        }
+
+        .test-box-outer {
+            width: 100%;
+            max-width: none !important;
+            transform: none;
+        }
+
+        #room-typing-area {
+            font-size: clamp(25.5px, 1.9vw, 34.2px) !important;
+            line-height: 1.5 !important;
+        }
+
+        /* Text container */
+        #room-text-container {
+            display: flex;
+            flex-wrap: wrap;
+            row-gap: 0.25em;
+            column-gap: 0.6em;
+            align-content: flex-start;
+            transition: filter 0.3s ease-in-out, opacity 0.5s ease-in-out, transform 0.25s cubic-bezier(0.2, 0, 0.2, 1);
+            padding: 10px;
+            margin: -10px;
+        }
+        body[data-tape-mode="word"] #room-text-container,
+        body[data-tape-mode="letter"] #room-text-container {
+            flex-wrap: nowrap !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: max-content !important;
+        }
+        body[data-tape-mode="word"] #room-typing-area,
+        body[data-tape-mode="letter"] #room-typing-area {
+            white-space: nowrap !important;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0%, black 15%, black 85%, transparent 100%);
+        }
+        .word { white-space: nowrap; }
+
+        /* Error underline */
+        .char.error-underline {
+            text-decoration: underline;
+            text-decoration-color: #ff3333;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 3px;
+            text-decoration-skip-ink: none;
+        }
+
+        /* Background glows: gradients, not filter: blur() — big blurs crashed iPhone WebKit.
+           Kept in classes: a global theme rule rewrites inline radial-gradient styles. */
+        .room-bg-glow { border-radius: 9999px; }
+        .room-bg-glow--primary {
+            top: calc(25% - 120px);
+            left: calc(-5rem - 120px);
+            width: calc(24rem + 240px);
+            height: calc(24rem + 240px);
+            background: radial-gradient(closest-side, rgba(var(--theme-primary-rgb, 0, 208, 255), 0.05), rgba(var(--theme-primary-rgb, 0, 208, 255), 0.025) 45%, transparent);
+        }
+        .room-bg-glow--error {
+            bottom: calc(25% - 150px);
+            right: calc(-5rem - 150px);
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(closest-side, rgba(var(--theme-error-rgb, 255, 51, 51), 0.05), rgba(var(--theme-error-rgb, 255, 51, 51), 0.025) 45%, transparent);
+        }
+
+        /* Lobby styles */
+        .neon-glow-primary { box-shadow: 0 0 15px rgba(108, 218, 255, 0.2); }
+        .neon-glow-primary-strong { box-shadow: 0 0 25px rgba(108, 218, 255, 0.4); }
+
+        /* ── Host bounce animation ── */
+        @keyframes hostBounce {
+            0%   { transform: scale(0); opacity: 0; }
+            55%  { transform: scale(1.14); opacity: 1; }
+            72%  { transform: scale(0.9); }
+            86%  { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .lobby-host-avatar {
+            animation: hostBounce 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #lobby-host.is-ready .lobby-host-avatar .player-level-avatar__photo {
+            border-color: rgba(var(--theme-primary-rgb), 0.55);
+        }
+        /* Host ready glow — ::after sized to ring when level bar exists */
+        #lobby-host .lobby-host-avatar .player-level-avatar {
+            position: relative;
+        }
+        #lobby-host .lobby-host-avatar .player-level-avatar::after {
+            content: '';
+            position: absolute;
+            inset: 5%;
+            border-radius: 9999px;
+            opacity: 0;
+            box-shadow: 0 0 18px rgba(var(--theme-primary-rgb), 0.45), 0 0 40px rgba(var(--theme-primary-rgb), 0.2);
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+        #lobby-host.is-ready .lobby-host-avatar .player-level-avatar::after {
+            opacity: 1;
+        }
+        /* When no level ring (guest/bot), glow tight to photo */
+        #lobby-host.is-ready .lobby-host-avatar .player-level-avatar.pla-no-level::after {
+            inset: 11%;
+        }
+        #lobby-host.is-ready .lobby-host-avatar .player-level-avatar__progress {
+            filter: drop-shadow(0 0 6px rgba(var(--theme-primary-rgb), 0.55));
+        }
+        #ready-btn.is-disabled,
+        #stats-return-lobby-btn.is-disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        /* ---- Room chat (js/ui/room-chat.js) ---- */
+        #room-chat-container {
+            position: fixed; right: 2rem; bottom: 4rem; z-index: 50;
+            display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem;
+            pointer-events: none;
+        }
+        /* Hidden while racing (lobby + stats only). */
+        body:has(#test-view:not(.hidden) #room-text-container) #room-chat-container { display: none; }
+        #room-chat-panel {
+            width: min(92vw, 24rem); height: min(30rem, calc(100vh - 12rem));
+            display: flex; flex-direction: column; overflow: hidden;
+            border-radius: 1.5rem !important;
+            opacity: 0; transform: translateY(1rem); pointer-events: none;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        #room-chat-container.is-open #room-chat-panel { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .rc-head { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 0.85rem 0.85rem 1rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08); flex-shrink: 0; }
+        .rc-head-icon {
+            width: 2.4rem; height: 2.4rem; border-radius: 9999px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            color: var(--theme-primary, #fff); background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12);
+        }
+        .rc-head-icon svg { width: 1.2rem; height: 1.2rem; }
+        .rc-head-text { flex: 1; min-width: 0; }
+        .rc-head-text h3 { font-weight: 700; font-size: 0.9rem; color: var(--theme-fg-strong, #f1f5f9); }
+        .rc-head-text p { font-size: 0.72rem; color: var(--theme-text-muted, #94a3b8); }
+        #room-chat-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 0.75rem 0.85rem; display: flex; flex-direction: column; gap: 0.1rem; }
+        #room-chat-messages .chat-line-stack { max-width: 80%; }
+        .rc-empty { margin: auto; font-size: 0.8rem; color: var(--theme-text-muted, #94a3b8); text-align: center; padding: 1rem; }
+        #room-chat-form { display: flex; align-items: flex-end; gap: 0.5rem; padding: 0.65rem 0.75rem 0.35rem; border-top: 1px solid rgba(255, 255, 255, 0.08); flex-shrink: 0; }
+        #room-chat-input {
+            flex: 1; min-width: 0; resize: none; min-height: 2.5rem; max-height: 6.5rem; overflow-y: hidden;
+            padding: 0.6rem 1rem; line-height: 1.35; border-radius: 1.25rem;
+            border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.04);
+            color: var(--theme-fg-strong, #fff); font: inherit; font-size: 0.85rem;
+            outline: none !important; box-shadow: none !important;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        #room-chat-input:focus {
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.5) !important;
+            box-shadow: 0 0 0 3px rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12) !important;
+        }
+        #room-chat-send {
+            width: 2.5rem; height: 2.5rem; border-radius: 9999px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            color: var(--theme-primary, #fff);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.22);
+        }
+        #room-chat-send:hover:not(:disabled) { background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.22); }
+        #room-chat-send:disabled { opacity: 0.35; cursor: not-allowed; }
+        #room-chat-send .material-symbols-outlined { font-size: 1.1rem; }
+        /* Emoji button + picker + typing pill: shared styles in index.html ("Emoji button" block). */
+        #room-chat-form .chat-emoji-btn { bottom: 0.25rem; right: 0.3rem; }
+        #room-chat-form .chat-typing { left: 0.85rem; }
+        .rc-note { font-size: 0.65rem; color: var(--theme-text-muted, #64748b); text-align: center; padding: 0 0.75rem 0.55rem; flex-shrink: 0; }
+        /* Button shape + hover come from the same classes as #invite-toggle-btn (markup). */
+        #room-chat-toggle-btn { position: relative; color: var(--theme-primary, #fff); }
+        #room-chat-toggle-icon { display: inline-flex; }
+        #room-chat-toggle-icon svg { width: 1.6rem; height: 1.6rem; }
+        #room-chat-badge {
+            position: absolute; top: 0.1rem; right: 0.1rem;
+            min-width: 1.15rem; height: 1.15rem; padding: 0 0.3rem; border-radius: 9999px;
+            background: #ef4444; color: #fff; font-size: 0.65rem; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        #room-chat-badge[hidden] { display: none; }
+        @media (max-width: 640px) {
+            #room-chat-container { right: 1rem; bottom: 5.5rem; }
+        }
+        /* ── Orbit: single ring, equal spacing, constant speed, radial pulse ── */
+        @keyframes orbitSpin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+        @keyframes orbitSpinReverse {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(-360deg); }
+        }
+        @keyframes orbitRadialPulse {
+            0%, 100% { transform: translateX(-10px); }
+            50%      { transform: translateX(14px); }
+        }
+        .orbit-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            animation: orbitSpin 72s linear infinite;
+        }
+        .orbit-arm {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 0;
+            height: 0;
+            transform: rotate(var(--arm-angle)) translateX(8.625rem);
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+            opacity: 1;
+        }
+        .orbit-entering {
+            opacity: 0;
+            transform: rotate(var(--arm-angle)) translateX(8.625rem) scale(0.5);
+        }
+        .orbit-counter {
+            animation: orbitSpinReverse 72s linear infinite;
+        }
+        .orbit-pulse {
+            animation: orbitRadialPulse 6s ease-in-out infinite;
+            animation-delay: var(--pulse-delay, 0s);
+        }
+
+        .player-node {
+            position: relative;
+            width: 3.5rem;
+            height: 3.5rem;
+            margin-left: -1.75rem;
+            margin-top: -1.75rem;
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        .player-avatar-ring {
+            position: relative;
+            width: 3.5rem;
+            height: 3.5rem;
+            border-radius: 50%;
+            overflow: visible;
+            border: none;
+            background: transparent;
+            box-sizing: border-box;
+            box-shadow: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: filter 0.3s ease;
+        }
+        .player-avatar-ring .player-level-avatar {
+            --pla-size: 3.5rem;
+        }
+        /* Ready glow for orbit players — ::after pseudo-element */
+        .player-node::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 9999px;
+            opacity: 0;
+            box-shadow: 0 0 12px rgba(var(--theme-primary-rgb), 0.55), 0 0 28px rgba(var(--theme-primary-rgb), 0.2);
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .player-node.is-ready::after {
+            opacity: 1;
+        }
+        /* When no level ring (guest/bot), pull glow inward to match photo edge */
+        .player-node.is-ready.pla-no-level::after {
+            inset: 12%;
+        }
+        .player-node.is-ready .player-avatar-ring .player-level-avatar__photo {
+            border-color: rgba(var(--theme-primary-rgb), 0.85);
+        }
+        .player-node:hover .player-avatar-ring .player-level-avatar__photo {
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        /* Ready dot indicator */
+        .player-ready-dot {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            border: 2px solid #020016;
+            background: #4b5563;
+            pointer-events: none;
+            z-index: 2;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+        .player-node.is-ready .player-ready-dot {
+            background: var(--theme-primary, #00d0ff);
+            box-shadow: 0 0 6px rgba(var(--theme-primary-rgb), 0.8);
+        }
+        #invite-toggle-icon {
+            display: inline-flex;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform: rotate(0deg);
+        }
+        #invite-toggle-icon.is-open {
+            transform: rotate(45deg);
+        }
+        /* Orbit tooltip — fixed portal, always upright above icon */
+        #orbit-tooltip-portal {
+            position: fixed;
+            z-index: 60;
+            pointer-events: none;
+            opacity: 0;
+            transform: translate(-50%, calc(-100% - 8px));
+            transition: opacity 0.18s ease;
+            background-color: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--theme-fg-strong, #f1f5f9);
+            font-size: 0.6875rem;
+            font-weight: 700;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: 0.04em;
+            padding: 4px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+        #orbit-tooltip-portal.visible { opacity: 1; }
+        #orbit-tooltip-portal::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 4px solid transparent;
+            border-top-color: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Stats animation */
+        @keyframes cardReveal {
+            0% { opacity: 0; transform: translateY(24px) scale(0.97); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .anim-card {
+            opacity: 0;
+            animation: cardReveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Room results — duel-style podium + pills */
+        #stats-view {
+            overflow: visible;
+            flex: 1 0 auto;
+            min-height: auto;
+            height: auto;
+        }
+        #stats-view > main {
+            width: 100%;
+            max-width: min(74.667rem, 100%); /* was 56rem before the 75% rem rescale */
+            margin-inline: auto;
+            padding: clamp(1.25rem, 4vh, 2.5rem) clamp(1rem, 4vw, 2rem) clamp(2.5rem, 8vh, 4rem);
+            box-sizing: border-box;
+        }
+        #stats-podium.room-stats-podium {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            align-items: start;
+            gap: clamp(0.5rem, 2vw, 1.25rem);
+            width: 100%;
+            min-width: 0;
+            padding: clamp(1rem, 3vh, 2rem) 0 clamp(0.5rem, 2vh, 1rem);
+        }
+        #stats-podium .room-podium-slot {
+            min-width: 0;
+            display: flex;
+            justify-content: center;
+        }
+        #stats-podium .room-podium-slot.is-empty {
+            visibility: hidden;
+            pointer-events: none;
+        }
+        #stats-podium .room-podium-player {
+            width: 100%;
+            max-width: 14rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .dual-stats-winner-glow {
+            background: radial-gradient(circle, rgba(var(--theme-primary-rgb), 0.18) 0%, transparent 70%);
+        }
+        .dual-stats-avatar-glow {
+            box-shadow: 0 0 16px rgba(var(--theme-primary-rgb), 0.3);
+        }
+        #stats-podium .room-podium-player.is-first {
+            transform: translateY(clamp(-1.1rem, -2.2vh, -0.5rem));
+        }
+        #stats-podium .room-podium-player.is-first .dual-stats-name {
+            font-size: clamp(0.85rem, 2.6vw, 1.05rem);
+        }
+        #stats-podium .room-podium-player.is-first .dual-stats-metrics .dual-metric-label {
+            font-size: clamp(0.55rem, 1.8vw, 0.65rem);
+        }
+        #stats-podium .room-podium-player.is-first .dual-stats-metrics .dual-metric-side {
+            font-size: clamp(1rem, 3.2vw, 1.35rem);
+        }
+        #stats-podium .room-podium-player.is-first .dual-stats-metrics .dual-metric-wpm {
+            font-size: clamp(1.85rem, 7vw, 2.75rem);
+        }
+        #stats-podium .dual-stats-avatar-wrap {
+            margin-bottom: clamp(0.85rem, 2vh, 1.35rem);
+            transform: none;
+        }
+        #stats-podium .player-level-avatar {
+            --pla-size: 5rem;
+            --pla-photo: 74%;
+            --pla-stroke: 2.1;
+            --pla-badge-min: 1.15rem;
+            --pla-badge-h: 1.15rem;
+            --pla-badge-px: 0.3rem;
+            --pla-badge-font: 0.5rem;
+            --pla-initial-font: 1.1rem;
+            --pla-bot-font: 1.55rem;
+        }
+        #stats-podium .player-level-avatar__level {
+            bottom: -0.2rem;
+            font-size: 0.5rem;
+            min-width: 1.15rem;
+            height: 1.15rem;
+            line-height: 1.15rem;
+            padding: 0 0.28rem;
+        }
+        #stats-podium .room-podium-player.is-first .player-level-avatar {
+            --pla-size: 6.75rem;
+            --pla-badge-min: 1.35rem;
+            --pla-badge-h: 1.35rem;
+            --pla-badge-font: 0.55rem;
+            --pla-initial-font: 1.35rem;
+            --pla-bot-font: 2rem;
+        }
+        @media (min-width: 640px) {
+            #stats-podium .player-level-avatar {
+                --pla-size: 5.75rem;
+                --pla-badge-min: 1.25rem;
+                --pla-badge-h: 1.25rem;
+                --pla-badge-font: 0.533rem;
+            }
+            #stats-podium .player-level-avatar__level {
+                min-width: 1.25rem;
+                height: 1.25rem;
+                line-height: 1.25rem;
+                font-size: 0.533rem;
+            }
+            #stats-podium .room-podium-player.is-first .player-level-avatar {
+                --pla-size: 8rem;
+                --pla-badge-min: 1.45rem;
+                --pla-badge-h: 1.45rem;
+                --pla-badge-font: 0.6rem;
+                --pla-initial-font: 1.55rem;
+                --pla-bot-font: 2.25rem;
+            }
+            #stats-podium .room-podium-player.is-first .player-level-avatar__level {
+                min-width: 1.45rem;
+                height: 1.45rem;
+                line-height: 1.45rem;
+                font-size: 0.6rem;
+            }
+        }
+        #stats-podium .dual-stats-name {
+            max-width: 100%;
+            font-size: clamp(0.7rem, 2.2vw, 0.875rem);
+            margin-bottom: clamp(0.4rem, 1.2vh, 0.75rem);
+        }
+        #stats-podium .dual-stats-metrics {
+            width: 100%;
+            max-width: min(16rem, 100%);
+            gap: clamp(0.15rem, 1vw, 0.5rem);
+        }
+        #stats-podium .dual-stats-metrics .dual-metric-label {
+            font-size: clamp(0.5rem, 1.6vw, 0.5625rem);
+        }
+        #stats-podium .dual-stats-metrics .dual-metric-side {
+            font-size: clamp(0.85rem, 2.8vw, 1.125rem);
+        }
+        #stats-podium .dual-stats-metrics .dual-metric-wpm {
+            font-size: clamp(1.4rem, 5.5vw, 2.1rem);
+        }
+        #stats-rankings-list.room-stats-pills {
+            display: flex;
+            flex-direction: column;
+            flex-wrap: nowrap;
+            align-items: stretch;
+            justify-content: flex-start;
+            gap: 0.65rem;
+            width: 100%;
+            max-width: 28rem;
+            margin: clamp(0.75rem, 2vh, 1.25rem) auto 0;
+        }
+        #stats-rankings-list .room-rank-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            width: 100%;
+            padding: 0.65rem 1rem 0.65rem 0.7rem;
+            border-radius: 9999px;
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-sizing: border-box;
+        }
+        #stats-rankings-list .room-rank-pill.is-me {
+            border-color: rgba(var(--theme-primary-rgb), 0.45);
+            box-shadow: 0 0 14px rgba(var(--theme-primary-rgb), calc(0.18 * var(--glow-intensity, 1)));
+            background: rgba(var(--theme-primary-rgb), 0.08);
+        }
+        #stats-rankings-list .room-rank-pill .pill-rank {
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
+            min-width: 1.75rem;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        #stats-rankings-list .room-rank-pill.is-me .pill-rank {
+            color: var(--theme-primary);
+        }
+        #stats-rankings-list .room-rank-pill .pill-name {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        #stats-rankings-list .room-rank-pill.is-me .pill-name {
+            color: #fff;
+        }
+        #stats-rankings-list .room-rank-pill .pill-stats {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 0.65rem;
+            flex-shrink: 0;
+            margin-left: auto;
+        }
+        #stats-rankings-list .room-rank-pill .pill-wpm {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+        #stats-rankings-list .room-rank-pill.is-me .pill-wpm {
+            color: var(--theme-primary);
+            text-shadow: 0 0 8px rgba(var(--theme-primary-rgb), calc(0.35 * var(--glow-intensity, 1)));
+        }
+        #stats-rankings-list .room-rank-pill .pill-stat-side {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        #stats-rankings-list .room-rank-pill.is-me .pill-stat-side {
+            color: #cbd5e1;
+        }
+
+        /* View transitions */
+        .view-transition { transition: opacity 0.4s ease-in-out; }
+
+        #app-views {
+            height: 100%;
+        }
+        /* --- Left room bar (mirrors the right-edge config bar on home / leaderboards) --- */
+        /* Glow + breathing come from the theme CSS in settings.js (shared with #config-bar). */
+        /* Hover target keeps the collapsed height; only the visible panel shrinks when it
+           expands. Otherwise hovering near the strip's ends loses :hover as the panel
+           shrinks away from the pointer, and it flickers open/closed. */
+        #room-side-bar:not(.hidden) { display: flex; align-items: center; min-height: 10.658rem; }
+        #room-side-bar.is-open > div,
+        #room-side-bar:hover > div { width: 12rem !important; align-items: stretch !important; padding: 1rem !important; min-height: 0 !important; }
+        #room-side-bar.is-open .rsb-inner,
+        #room-side-bar:hover .rsb-inner { opacity: 1 !important; }
+        #room-side-bar.is-open .rsb-inner { pointer-events: auto !important; }
+        #room-side-bar.is-open .opacity-0,
+        #room-side-bar:hover .opacity-0 { opacity: 1 !important; }
+        #room-side-bar .rsb-btn {
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+            border: none !important;
+            outline: none !important;
+            background: transparent !important;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        #room-side-bar:not(:hover):not(.is-open) .rsb-btn {
+            max-height: 0 !important;
+            opacity: 0 !important;
+            margin-bottom: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+        }
+        #room-side-bar:hover .rsb-btn,
+        #room-side-bar.is-open .rsb-btn { max-height: 1.705rem !important; opacity: 1 !important; }
+        #room-side-bar:hover .rsb-btn:not(:last-child),
+        #room-side-bar.is-open .rsb-btn:not(:last-child) { margin-bottom: 0.75rem !important; }
+
+        /* Room standings + previous results */
+        .room-standings-table { width: 100%; border-collapse: collapse; font-size: 1.1rem; }
+        .room-standings-table th {
+            text-align: right; font-weight: 700; font-size: 0.6rem; letter-spacing: 0.12em;
+            font-size: 0.7rem; text-transform: uppercase; color: rgb(148 163 184); padding: 0 1rem 0.85rem;
+        }
+        .room-standings-table th.rs-medal-h { font-size: 1.1rem; letter-spacing: 0; }
+        .room-standings-player { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+        .room-standings-player .rs-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .room-standings-table th:nth-child(2), .room-standings-table td:nth-child(2) { text-align: left; }
+        .room-standings-table th:first-child, .room-standings-table td:first-child { text-align: left; width: 1.75rem; }
+        .room-standings-table td {
+            text-align: right; padding: 0.9rem 1rem; color: rgb(203 213 225); vertical-align: middle;
+            border-top: 1px solid rgba(255, 255, 255, 0.05); font-variant-numeric: tabular-nums;
+        }
+        .room-standings-table tr.is-me td { color: var(--theme-primary); }
+        .room-standings-table td.rs-points { font-weight: 800; color: #fff; }
+        .room-standings-table tr.is-me td.rs-points { color: var(--theme-primary); }
+        .room-history-row {
+            display: flex; align-items: center; gap: 1rem; padding: 0.65rem 0.9rem;
+            border-radius: 0.85rem; border: 1px solid rgba(255, 255, 255, 0.06); background: rgba(255, 255, 255, 0.03);
+        }
+        .room-history-round {
+            flex-shrink: 0; width: 5rem; font-size: 0.65rem; font-weight: 800;
+            letter-spacing: 0.12em; text-transform: uppercase; color: rgb(148 163 184);
+        }
+        .room-history-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; min-width: 0; gap: 0; }
+        .room-history-chip + .room-history-chip { border-left: 1px solid rgba(255, 255, 255, 0.08); }
+        .room-history-podium .room-history-chip { padding: 0 1.25rem; }
+        .room-history-podium .room-history-chip:first-child { padding-left: 0; }
+        .room-history-chip {
+            display: flex; align-items: center; gap: 0.5rem; min-width: 0;
+            font-size: 0.8rem; color: rgb(226 232 240);
+        }
+        .room-history-chip .rh-place {
+            flex-shrink: 0; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+        }
+        .room-history-chip .rh-place.p1 { color: #facc15; }
+        .room-history-chip .rh-place.p2 { color: #cbd5e1; }
+        .room-history-chip .rh-place.p3 { color: #d97706; }
+        .room-history-chip .rh-avatar { flex-shrink: 0; display: inline-flex; }
+        .room-history-chip .rh-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        .room-history-chip .rh-wpm { flex-shrink: 0; color: rgb(100 116 139); font-variant-numeric: tabular-nums; font-size: 0.7rem; }
+        .room-history-chip.is-me .rh-name { color: var(--theme-primary); }
+
+        /* Previous results dropdown (same look as Input History on the home results screen) */
+        #room-history-section { margin-top: 0.5rem; }
+        #room-history-toggle-row { display: flex; justify-content: center; }
+        #room-history-toggle {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.3rem 0.65rem 0.3rem 0.8rem; border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+            color: #64748b; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em;
+            cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent;
+            transition: color 0.3s ease, border-color 0.3s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        #room-history-toggle .material-symbols-outlined { font-size: 0.95rem; line-height: 1; }
+        #room-history-toggle .rh-toggle-icon { color: var(--theme-primary); }
+        #room-history-toggle .rh-toggle-chevron { transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+        #room-history-toggle:hover,
+        #room-history-toggle:focus-visible {
+            color: var(--theme-fg-strong, #fff);
+            border-color: rgba(var(--theme-primary-rgb), 0.4);
+            box-shadow: 0 0 14px rgba(var(--theme-primary-rgb), var(--gi-25, 0.25));
+        }
+        #room-history-toggle[aria-expanded="true"] {
+            color: var(--theme-fg-strong, #fff);
+            background: rgba(var(--theme-primary-rgb), 0.12);
+            border-color: rgba(var(--theme-primary-rgb), 0.45);
+            box-shadow: 0 0 10px rgba(var(--theme-primary-rgb), var(--gi-25, 0.25));
+        }
+        #room-history-toggle[aria-expanded="true"] .rh-toggle-chevron { transform: rotate(180deg); }
+        #room-history-panel {
+            display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: 0;
+            transition: grid-template-rows 0.5s cubic-bezier(0.16, 1, 0.3, 1), margin-top 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+        }
+        #room-history-panel.is-open { grid-template-rows: 1fr; opacity: 1; margin-top: 0.85rem; }
+        #room-history-panel > .rh-clip { min-height: 0; overflow: hidden; }
+        #room-history-panel .rh-card {
+            position: relative; padding: 0.9rem 1.1rem 1rem; border-radius: 1rem;
+            transform: translateY(-10px) scale(0.985); transform-origin: top center;
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #room-history-panel.is-open .rh-card { transform: none; }
+
+        /* Results buttons stay pinned to the bottom while the stats scroll */
+        #stats-action-buttons {
+            position: sticky; bottom: 0; z-index: 30;
+            padding-top: 1.25rem !important; padding-bottom: 1.25rem !important; margin-top: 0.5rem;
+            background: linear-gradient(to top, var(--theme-bg, #000) 70%, rgba(var(--theme-bg-rgb, 0, 0, 0), 0));
+        }
+
+        .room-standings-table td.rs-medal { color: rgb(148 163 184); }
+        .room-standings-streak {
+            display: inline-flex; align-items: center; margin-left: 0.4rem; padding: 0.05rem 0.4rem;
+            border-radius: 9999px; font-size: 0.6rem; font-weight: 800; white-space: nowrap;
+            color: #fb923c; background: rgba(251, 146, 60, 0.12); border: 1px solid rgba(251, 146, 60, 0.35);
+        }
+
+        /* Room points + rank change on the results screen */
+        .room-points {
+            display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+            font-size: 0.75rem; font-weight: 700; color: rgb(203 213 225); white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        #stats-podium .room-points { margin-top: 0.85rem; }
+        .room-points .rp-total { color: #fff; font-weight: 800; }
+        .room-points .rp-unit { color: rgb(100 116 139); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; }
+        .room-points .rp-gain {
+            color: var(--theme-primary); font-weight: 800; opacity: 0;
+            transform: translateY(0.4rem);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        .room-points.is-counting .rp-gain,
+        .room-points.is-done .rp-gain { opacity: 1; transform: translateY(0); }
+        .room-points.is-done .rp-total { animation: roomPointsPop 0.35s ease-out; }
+        @keyframes roomPointsPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.25); color: var(--theme-primary); }
+            100% { transform: scale(1); }
+        }
+        .room-points .rp-total { display: inline-block; }
+        .room-points .rp-move { font-size: 0.65rem; font-weight: 800; }
+        .room-points .rp-move.up { color: #4ade80; }
+        .room-points .rp-move.down { color: #f87171; }
+        .room-points .rp-move.same { color: rgb(100 116 139); }
+        .room-points .rp-move.new { color: var(--theme-primary); letter-spacing: 0.08em; }
+        #stats-rankings-list .room-rank-pill .room-points { margin-left: 0.5rem; }
+        @media (prefers-reduced-motion: reduce) {
+            .room-points .rp-gain { transition: none; }
+            .room-points.is-done .rp-total { animation: none; }
+        }
+</style>
+
+<div id="orbit-tooltip-portal" aria-hidden="true"></div>
+
+<!-- Soft background glows. Radial gradients instead of filter: blur(120–150px): huge blur
+     filters on a fixed layer made iPhone Safari/WebKit crash as soon as the lobby painted. -->
+<div class="fixed inset-0 pointer-events-none -z-10">
+    <div class="absolute room-bg-glow room-bg-glow--primary"></div>
+    <div class="absolute room-bg-glow room-bg-glow--error"></div>
+</div>
+
+<div id="app-views" class="flex-1 flex flex-col relative w-full min-h-0 h-full">
+
+<!-- ═══════════════════════════════════════════════════════ -->
+    <!--  VIEW 1: LOBBY                                         -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div id="lobby-view" class="view-transition flex-1 flex flex-col relative z-10 overflow-hidden">
+
+        <!-- Room Info (top-left) -->
+        <div class="absolute top-0 left-8 z-20 pt-1 max-w-md">
+            <h1 id="lobby-room-name" class="text-3xl md:text-4xl font-display font-bold text-on-surface tracking-tight leading-tight">
+                Private Room</h1>
+            <div class="flex items-center gap-1 mt-1">
+                <p id="lobby-room-id" class="text-on-surface-variant font-body text-sm">Connecting…</p>
+                <button id="lobby-copy-room-id-btn" type="button" title="Copy Room ID" aria-label="Copy Room ID"
+                    class="hidden text-slate-400 hover:text-primary transition-colors flex items-center justify-center w-7 h-7 rounded-lg hover:bg-white/5 shrink-0">
+                    <span class="material-symbols-outlined text-[16px]" id="lobby-copy-room-id-icon">content_copy</span>
+                </button>
+            </div>
+            <div class="w-full h-px bg-white/10 my-3"></div>
+            <div id="lobby-test-config" class="flex flex-wrap items-center gap-3 text-sm text-on-surface-variant font-body">
+                <span id="lobby-mode-text" class="text-on-surface/90">30 seconds</span>
+                <span id="lobby-config-divider" class="hidden w-px h-4 bg-white/15"></span>
+                <span id="lobby-modifiers-text" class="text-on-surface/80"></span>
+                <span id="lobby-pot" class="ut-pot" style="display:none"></span>
+                <button id="lobby-edit-config-btn" type="button"
+                    class="hidden ml-1 text-slate-400 hover:text-primary transition-colors p-0.5 rounded-lg hover:bg-white/10 leading-none flex items-center justify-center"
+                    title="Edit test configuration">
+                    <span class="material-symbols-outlined text-[16px] leading-none">edit</span>
+                </button>
+            </div>
+        </div>
+
+    <!-- Edit Config Modal (host only) -->
+    <div id="edit-config-modal"
+        class="fixed inset-0 z-[210] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="edit-config-backdrop" class="absolute inset-0 cursor-pointer bg-black/50"></div>
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10"
+            id="edit-config-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-white tracking-tight">Edit Configuration</h2>
+                <button id="close-edit-config-btn"
+                    class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="flex flex-col gap-5">
+                <!-- Timer -->
+                <div>
+                    <label class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Test Timer (Seconds)</label>
+                    <div class="flex flex-wrap gap-2" id="edit-config-amount-container">
+                        <button type="button" data-amount="15"
+                            class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">15</button>
+                        <button type="button" data-amount="30"
+                            class="flex-1 bg-primary text-background-dark py-2 rounded-lg text-sm font-bold transition-all shadow-[0_0_10px_rgba(0,208,255,0.3)]">30</button>
+                        <button type="button" data-amount="60"
+                            class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">60</button>
+                        <button type="button" data-amount="120"
+                            class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">120</button>
+                    </div>
+                </div>
+                <!-- Settings -->
+                <div>
+                    <label class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Settings</label>
+                    <div class="flex items-center w-full gap-2">
+                        <div id="edit-btn-punct"
+                            class="flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white group">
+                            <span class="material-symbols-outlined text-[0.959rem]">alternate_email</span>
+                            <span class="text-sm font-semibold text-slate-300 group-hover:text-white transition-colors">punctuation</span>
+                        </div>
+                        <div id="edit-btn-num"
+                            class="flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white group">
+                            <span class="shrink-0 inline-flex text-[0.959rem] leading-none" aria-hidden="true" style="width:1em;height:1em"><svg viewBox="0 0 24 24" fill="currentColor" style="width:1em;height:1em;display:block"><path d="M5.5 15v-4.5H4V9h3v6zM9 15v-2.5q0-.425.288-.712T10 11.5h2v-1H9V9h3.5q.425 0 .713.288T13.5 10v1.5q0 .425-.288.713t-.712.287h-2v1h3V15zm6 0v-1.5h3v-1h-2v-1h2v-1h-3V9h3.5q.425 0 .713.288T19.5 10v4q0 .425-.288.713T18.5 15z"/></svg></span>
+                            <span class="text-sm font-semibold text-slate-300 group-hover:text-white transition-colors">numbers</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Entry (paid rooms) -->
+                <div id="edit-config-stake"></div>
+                <!-- Save -->
+                <button id="save-edit-config-btn"
+                    class="w-full bg-primary text-background-dark font-bold py-3 mt-2 rounded-xl hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,208,255,0.4)] transition-all flex items-center justify-center">
+                    <span>Save Configuration</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+        <!-- Player Orbit Arena -->
+        <div class="flex-1 flex items-center justify-center relative min-h-0" id="lobby-orbit-arena">
+            <div class="relative w-[min(72vw,21.25rem)] h-[min(72vw,21.25rem)]" id="lobby-orbit-system">
+
+                <div class="orbit-ring" id="lobby-orbit-ring"></div>
+
+                <!-- Host (center, clickable) -->
+                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10" id="lobby-host">
+                    <button id="lobby-host-btn" class="relative focus:outline-none" title="View players">
+                        <div id="lobby-host-avatar-slot" class="lobby-host-avatar flex items-center justify-center hover:scale-105 transition-transform duration-200">
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom CTA Bar -->
+        <div class="fixed bottom-16 left-1/2 -translate-x-1/2 z-40 flex items-center gap-5">
+            <button
+                class="px-12 py-4 rounded-xl font-display font-bold text-lg uppercase tracking-widest transition-all duration-300 transform active:scale-95 bg-primary text-on-primary neon-glow-primary-strong inline-flex items-center justify-center whitespace-nowrap flex-nowrap"
+                id="ready-btn" type="button">
+                <span id="ready-btn-label" class="whitespace-nowrap">Ready Up</span>
+                <span class="inline-flex ml-3 px-2 py-0.5 rounded border border-white/15 text-[10px] font-mono text-slate-500 shrink-0">Enter</span>
+            </button>
+            <button type="button"
+                class="px-8 py-3 panel-surface rounded-xl font-display font-bold text-base uppercase tracking-widest text-on-surface hover:bg-white/10 transition-all inline-flex items-center justify-center whitespace-nowrap flex-nowrap"
+                id="leave-btn">
+                <span class="whitespace-nowrap">Leave Room</span>
+                <span class="inline-flex ml-3 px-2 py-0.5 rounded border border-white/15 text-[10px] font-mono text-slate-500 shrink-0">Tab + Enter</span>
+            </button>
+        </div>
+
+        <!-- Add Players Button (bottom-left). Container is pointer-events-none so its
+             invisible panel width cannot steal clicks from the center Ready/Leave CTA. -->
+        <div class="fixed bottom-16 left-8 z-50 flex flex-col gap-2 items-start pointer-events-none" id="invite-menu-container">
+            <div id="invite-options"
+                class="flex flex-col gap-2 opacity-0 pointer-events-none translate-y-4 transition-all duration-300 mb-2 w-[min(92vw,22rem)]">
+                <div class="panel-surface rounded-2xl p-4">
+                    <h3 class="font-display font-bold text-on-surface text-sm uppercase tracking-widest mb-3">Invite Players</h3>
+                    <div class="border border-white/5 rounded-xl p-3 mb-3 flex flex-col gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-primary/70 font-bold uppercase tracking-widest w-16 shrink-0">Room ID</span>
+                            <span id="invite-panel-room-id" class="flex-1 text-sm font-mono font-bold text-white">0000</span>
+                            <button id="copy-room-id-btn" title="Copy Room ID"
+                                class="text-slate-400 hover:text-primary transition-colors flex items-center justify-center w-7 h-7 rounded-lg hover:bg-white/5 shrink-0">
+                                <span class="material-symbols-outlined text-[16px]" id="copy-room-id-icon">content_copy</span>
+                            </button>
+                        </div>
+                        <div class="h-px bg-white/5"></div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-primary/70 font-bold uppercase tracking-widest w-16 shrink-0">Join Link</span>
+                            <span id="invite-panel-join-link" class="flex-1 text-[11px] font-mono text-on-surface-variant truncate">usertypo.app/join/0000</span>
+                            <button id="copy-join-link-btn" title="Copy join link"
+                                class="text-slate-400 hover:text-primary transition-colors flex items-center justify-center w-7 h-7 rounded-lg hover:bg-white/5 shrink-0">
+                                <span class="material-symbols-outlined text-[16px]" id="copy-join-link-icon">content_copy</span>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-[10px] uppercase font-bold text-on-surface-variant tracking-widest mb-2">Friends</p>
+                    <div id="invite-friends-list" class="flex flex-col gap-2 max-h-48 overflow-y-auto custom-scrollbar pr-1">
+                        <p class="text-xs text-slate-500 italic px-2 py-3">Loading friends...</p>
+                    </div>
+                    <div id="invite-add-bot-row" class="hidden mt-3 pt-3 border-t border-white/5">
+                        <button id="invite-add-bot-btn" type="button"
+                            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border border-white/10 bg-white/[0.03] hover:border-primary/30 hover:bg-primary/10 transition-all text-left">
+                            <span class="w-9 h-9 rounded-full bg-primary/15 border border-primary/25 flex items-center justify-center shrink-0">
+                                <span class="material-symbols-outlined text-primary text-[20px]">smart_toy</span>
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span id="invite-add-bot-label" class="block text-sm font-bold text-white">Add a bot</span>
+                                <span class="block text-[11px] text-slate-500">One bot per room</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <button id="invite-toggle-btn" type="button"
+                class="pointer-events-auto w-14 h-14 flex items-center justify-center rounded-full panel-surface transition-all duration-300 hover:scale-110 hover:shadow-[0_0_20px_rgba(0,208,255,0.4)] hover:border-primary/50 group"
+                title="Add Players">
+                <span class="material-symbols-outlined text-primary text-3xl"
+                    id="invite-toggle-icon" aria-hidden="true">add</span>
+            </button>
+        </div>
+
+
+
+    </div>
+    <!-- Room chat (bottom-right): js/ui/room-chat.js. Shown in the lobby and stats views, hidden while racing.
+         Everyone in the room; no DMs; deleted when the room closes. Bubbles reuse the site chat styles. -->
+    <div id="room-chat-container" aria-live="polite">
+        <div id="room-chat-panel" class="panel-surface" role="dialog" aria-label="Room chat" aria-hidden="true">
+            <div class="rc-head">
+                <span class="rc-head-icon" id="room-chat-head-icon"></span>
+                <div class="rc-head-text">
+                    <h3>Room Chat</h3>
+                    <p id="room-chat-count">Everyone in this room</p>
+                </div>
+                <button type="button" id="room-chat-close-btn" class="chat-icon-btn" aria-label="Close room chat">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div id="room-chat-messages" class="chat-scroll"></div>
+            <form id="room-chat-form" autocomplete="off">
+                <div id="room-chat-typing" class="chat-typing" aria-live="polite" hidden></div>
+                <div class="chat-input-wrap">
+                    <textarea id="room-chat-input" rows="1" maxlength="500" placeholder="Message the room" aria-label="Message the room"></textarea>
+                    <button type="button" id="room-chat-emoji-btn" class="chat-emoji-btn" aria-label="Emoji" title="Emoji">
+                        <svg class="chat-emoji-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"></path><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.6"></path></svg>
+                    </button>
+                </div>
+                <button type="submit" id="room-chat-send" aria-label="Send">
+                    <span class="material-symbols-outlined">send</span>
+                </button>
+            </form>
+            <p class="rc-note">Chat disappears when the room closes.</p>
+        </div>
+        <button type="button" id="room-chat-toggle-btn" class="pointer-events-auto w-14 h-14 flex items-center justify-center rounded-full panel-surface transition-all duration-300 hover:scale-110 hover:shadow-[0_0_20px_rgba(0,208,255,0.4)] hover:border-primary/50 group" aria-label="Open room chat" aria-expanded="false" title="Room chat">
+            <span id="room-chat-toggle-icon"></span>
+            <span id="room-chat-badge" hidden></span>
+        </button>
+    </div>
+    <!-- Left room bar: leaderboard + player list (mirrors the right-edge config bar) -->
+    <aside id="room-side-bar"
+        class="fixed left-0 top-1/2 -translate-y-1/2 z-40 group transition-all duration-500">
+        <div class="border border-l-0 !border-l-0 rounded-r-2xl p-0 flex flex-col w-2 min-h-[10.658rem] justify-center transition-all duration-500 ease-in-out items-center overflow-x-hidden overflow-y-auto max-h-[calc(100vh-8rem)] glass-panel bg-surface/85 !backdrop-blur-sm">
+            <div id="room-side-bar-inner" class="rsb-inner opacity-0 transition-opacity duration-300 w-full flex flex-col min-w-[7.673rem] pointer-events-none">
+                <button id="room-bar-leaderboard" type="button"
+                    class="rsb-btn flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0">
+                    <span class="material-symbols-outlined text-[0.959rem] shrink-0">emoji_events</span>
+                    <span class="opacity-0 transition-opacity whitespace-nowrap duration-300 delay-75">leaderboard</span>
+                </button>
+                <button id="room-bar-players" type="button"
+                    class="rsb-btn flex items-center gap-4 text-xs font-mono text-slate-400 h-8 px-[0.373rem] rounded hover:text-white hover:drop-shadow-[0_0_8px_rgba(255,255,255,0.8)] cursor-pointer w-full shrink-0">
+                    <span class="material-symbols-outlined text-[0.959rem] shrink-0">group</span>
+                    <span class="opacity-0 transition-opacity whitespace-nowrap duration-300 delay-75">player list</span>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Room standings (points: 1st 3 · 2nd 2 · 3rd 1) -->
+    <div id="room-standings-modal"
+        class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="room-standings-backdrop" class="absolute inset-0 cursor-pointer"></div>
+        <div id="room-standings-content"
+            class="panel-surface w-[min(94vw,72rem)] rounded-2xl p-6 sm:p-10 relative z-10 transform scale-95 transition-transform duration-300">
+            <div class="flex items-center justify-between mb-1">
+                <h3 class="font-display font-bold text-white text-xl uppercase tracking-widest">Room Leaderboard</h3>
+                <button id="close-room-standings-btn" type="button"
+                    class="text-slate-400 hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
+            </div>
+            <p id="room-standings-sub" class="text-sm text-slate-500 mb-5">1st = 3 pts · 2nd = 2 pts · 3rd = 1 pt</p>
+            <div id="room-standings-body" class="max-h-[min(70vh,44rem)] overflow-y-auto custom-scrollbar pr-1"></div>
+        </div>
+    </div>
+
+    <div id="host-player-modal"
+        class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="host-modal-backdrop" class="absolute inset-0 cursor-pointer"></div>
+        <div id="host-modal-content"
+            class="panel-surface w-full max-w-sm rounded-2xl p-5 relative z-10 transform scale-95 transition-transform duration-300">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-bold text-white text-base uppercase tracking-widest">Players in Room</h3>
+                <button id="close-host-modal-btn"
+                    class="text-slate-400 hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/10">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
+            </div>
+            <div id="host-players-list" class="flex flex-col gap-1.5 max-h-[22rem] overflow-y-auto custom-scrollbar pr-0.5"></div>
+        </div>
+    </div>
+
+    <!-- Start confirmation when not all players are ready -->
+    <div id="start-confirm-modal"
+        class="fixed inset-0 z-[210] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="start-confirm-backdrop" class="absolute inset-0 cursor-pointer bg-black/50"></div>
+        <div id="start-confirm-content"
+            class="panel-surface w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300">
+            <h3 class="font-display font-bold text-white text-lg mb-2">Start anyway?</h3>
+            <p id="start-confirm-message" class="text-slate-400 text-sm mb-6">
+                Some players are still not ready. Would you like to start the match anyway?
+            </p>
+            <div class="flex items-center justify-end gap-3">
+                <button id="start-confirm-cancel" type="button"
+                    class="px-5 py-2.5 rounded-xl font-display font-bold text-sm uppercase tracking-widest text-on-surface panel-surface hover:bg-white/10 transition-all">
+                    Cancel
+                </button>
+                <button id="start-confirm-accept" type="button"
+                    class="px-5 py-2.5 rounded-xl font-display font-bold text-sm uppercase tracking-widest bg-primary text-on-primary neon-glow-primary-strong transition-all">
+                    Start Match
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!--  VIEW 2: TEST                                          -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div id="test-view" class="view-transition hidden flex-1 flex flex-col relative z-10 opacity-0"
+        style="display:none;">
+        <main class="flex-1 flex items-center justify-center relative z-10 min-h-0 p-6">
+            <div class="w-[min(94vw,80rem)] flex gap-10 md:gap-14 items-center min-w-0 max-w-full">
+
+                <!-- LEADERBOARD SIDEBAR -->
+                <div class="w-[15rem] md:w-[17.5rem] shrink-0 flex flex-col gap-3 self-center">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[10px] font-bold tracking-[2px] uppercase text-slate-500">Leaderboard</span>
+                        <span id="room-player-count-badge"
+                            class="text-[10px] text-slate-500 panel-surface rounded-full px-2 py-0.5">0 players</span>
+                    </div>
+                    <div id="live-leaderboard" class="flex flex-col gap-3 pr-1 relative"></div>
+                </div>
+
+                <!-- TYPING COLUMN (dual-style centered tape) -->
+                <div class="flex-1 min-w-0 relative flex items-center justify-center">
+                    <div id="room-test-box" class="relative w-full test-box-outer">
+
+                        <!-- ABOVE: timer / progress (absolute, does not shift centering) -->
+                        <div class="absolute left-0 right-0 bottom-full pb-[1.492rem]">
+                            <div id="room-timer-progress-wrapper" class="relative w-full h-[1.705rem]">
+                                <div class="transition-opacity duration-300 text-white font-mono text-[1.279rem] font-bold tracking-wider leading-none absolute left-0 bottom-0"
+                                    id="room-word-progress"></div>
+                                <div class="transition-opacity duration-300 absolute left-0 bottom-2 w-full h-[0.107rem] bg-white/10 rounded-full overflow-hidden hidden"
+                                    id="room-word-progress-bar-container">
+                                    <div id="room-word-progress-bar"
+                                        class="h-full bg-primary transition-all duration-300 ease-linear"
+                                        style="width: 0%; box-shadow: 0 0 0.533rem rgba(var(--theme-primary-rgb), var(--gi-80, 0.8));"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TYPING AREA (vertically centered element) -->
+                        <div class="w-full relative z-10">
+                            <div id="room-typing-area"
+                                class="font-mono text-[24px] md:text-[30px] text-left select-none relative w-full overflow-hidden transition-[height] duration-300 ease-in-out box-content py-[8px] -my-[8px]">
+                                <div id="room-text-container" class="relative w-full transition-all duration-300">
+                                    <span id="caret"
+                                        class="text-primary animate-breath drop-shadow-[0_0_8px_rgba(0,208,255,0.8)]"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BELOW: live stats (absolute) -->
+                        <div class="absolute left-0 right-0 top-full h-[2.557rem]">
+                            <div id="room-live-stats"
+                                class="typing-stat opacity-0 transition-opacity duration-300 absolute left-0 top-[0.852rem] flex items-baseline gap-[0.852rem] pointer-events-auto">
+                                <div id="room-live-wpm-wrapper" class="flex items-baseline gap-[0.213rem]">
+                                    <span id="room-wpm-display"
+                                        class="text-[1.279rem] font-bold text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]">0</span>
+                                    <span class="text-[0.533rem] font-bold text-slate-500 uppercase">wpm</span>
+                                </div>
+                                <div id="room-live-wpm-divider" class="w-px h-[0.852rem] bg-white/10 relative top-0.5"></div>
+                                <div id="room-live-acc-wrapper" class="flex items-baseline gap-[0.213rem]">
+                                    <span id="room-acc-display"
+                                        class="text-[1.279rem] font-bold text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.6)]">0%</span>
+                                    <span class="text-[0.533rem] font-bold text-slate-500 uppercase">acc</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <!--  VIEW 3: STATS (exact copy from tournamentstats.html)  -->
+    <!-- ═══════════════════════════════════════════════════════ -->
+    <div id="stats-view" class="view-transition hidden flex-1 flex flex-col relative z-10 opacity-0"
+        style="display:none;">
+        <main class="flex-1 w-full flex flex-col relative z-10">
+            <div id="stats-capture-area" class="flex flex-col gap-5 sm:gap-6 w-full items-stretch">
+                <!-- TOP 3: 2nd | 1st | 3rd (duel-style cards) -->
+                <section id="stats-podium" class="room-stats-podium" aria-label="Top three"></section>
+
+                <!-- 4th+ as stacked WPM pills (your pill also pinned on top if outside top 4) -->
+                <section id="stats-rankings-list" class="room-stats-pills" aria-label="Other rankings"></section>
+
+                <!-- Previous results (room only, newest round on top) -->
+                <div id="room-history-section" class="w-full">
+                    <div id="room-history-toggle-row">
+                        <button type="button" id="room-history-toggle" aria-expanded="false" aria-controls="room-history-panel" title="Show previous results">
+                            <span class="material-symbols-outlined rh-toggle-icon" aria-hidden="true">history</span>
+                            <span>Previous Results</span>
+                            <span class="material-symbols-outlined rh-toggle-chevron" aria-hidden="true">expand_more</span>
+                        </button>
+                    </div>
+                    <div id="room-history-panel" aria-hidden="true">
+                        <div class="rh-clip">
+                            <div class="rh-card glass-panel">
+                                <div id="room-history-list" class="flex flex-col gap-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="stats-action-buttons" class="flex items-center justify-center gap-5 pt-12 sm:pt-16 pb-2 flex-wrap">
+                    <button id="stats-return-lobby-btn" type="button"
+                        class="px-12 py-4 rounded-xl font-display font-bold text-lg uppercase tracking-widest transition-all duration-300 transform active:scale-95 bg-primary text-on-primary neon-glow-primary-strong inline-flex items-center justify-center whitespace-nowrap flex-nowrap">
+                        <span id="stats-return-lobby-label" class="whitespace-nowrap">Back to Lobby</span>
+                        <span class="inline-flex ml-3 px-2 py-0.5 rounded border border-white/15 text-[10px] font-mono text-slate-500 shrink-0">Enter</span>
+                    </button>
+                    <button id="stats-leave-room-btn" type="button"
+                        class="px-8 py-3 panel-surface rounded-xl font-display font-bold text-base uppercase tracking-widest text-on-surface hover:bg-white/10 transition-all inline-flex items-center justify-center whitespace-nowrap flex-nowrap">
+                        <span class="whitespace-nowrap">Leave Room</span>
+                        <span class="inline-flex ml-3 px-2 py-0.5 rounded border border-white/15 text-[10px] font-mono text-slate-500 shrink-0">Tab + Enter</span>
+                    </button>
+                    <button id="screenshot-btn" type="button"
+                        class="panel-surface flex items-center justify-center w-11 h-11 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-all"
+                        title="Share Screenshot">
+                        <span class="material-symbols-outlined text-[20px]">ios_share</span>
+                    </button>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+</div> <!-- End app-views -->
+
+<script>
+(function () {
+    'use strict';
+    let controller = null;
+
+    window.__spaPageInit = async function () {
+        if (!window.usertypoRoomPage) {
+            if (typeof window.navigateTo === 'function') window.navigateTo('/multiplayer');
+            return;
+        }
+        controller = window.usertypoRoomPage.createController();
+        await controller.init();
+        if (typeof window.usertypo_lockTypingScroll === 'function') {
+            window.usertypo_lockTypingScroll();
+        }
+    };
+
+    window.__spaPageCleanup = function () {
+        if (controller) controller.cleanup();
+        controller = null;
+        if (typeof window.usertypo_unlockStatsScroll === 'function') {
+            window.usertypo_unlockStatsScroll();
+        }
+    };
+})();
+</script>

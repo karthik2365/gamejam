@@ -1,0 +1,1124 @@
+<style type="text/css">
+        .about-page {
+            font-family: 'Inter', sans-serif;
+            width: 100%;
+            min-width: 0;
+        }
+        .about-page h1,
+        .about-page h2 {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+        }
+        .about-prose h2,
+        .about-prose section {
+            scroll-margin-top: 5rem;
+        }
+        .about-page a.about-link {
+            color: var(--theme-primary) !important;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+        .about-page a.about-link:hover {
+            color: var(--theme-text) !important;
+        }
+        .about-toc a {
+            color: var(--theme-text-muted, #94a3b8);
+            text-decoration: none;
+            transition: color 0.15s ease;
+            cursor: pointer;
+        }
+        .about-toc a:hover {
+            color: var(--theme-primary);
+        }
+        .about-stat-card {
+            min-width: 0;
+            padding: 0.15rem 0;
+            opacity: 0;
+            transform: translateY(12px);
+            transition: opacity 0.55s ease, transform 0.55s ease;
+            text-align: center;
+        }
+        .about-stat-card.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .about-stat-value {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+            font-weight: 700;
+            color: var(--theme-fg-strong, #f1f5f9);
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+        }
+        .about-stat-label {
+            margin-top: 0.35rem;
+            font-size: 0.68rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--theme-text-muted, #94a3b8);
+            font-weight: 600;
+        }
+        .about-chart-panel {
+            min-width: 0;
+            padding: 0.15rem 0;
+            opacity: 0;
+            transform: translateY(14px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+        .about-chart-panel.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .about-score-layout {
+            display: grid;
+            grid-template-columns: 2.1rem minmax(0, 1fr);
+            grid-template-rows: 11.5rem auto;
+            grid-template-areas:
+                "y chart"
+                "empty x";
+            gap: 0.4rem 0.55rem;
+        }
+        .about-score-layout.is-empty {
+            display: none;
+        }
+        .about-score-chart {
+            grid-area: chart;
+            height: 11.5rem;
+            display: flex;
+            align-items: flex-end;
+            gap: clamp(2px, 0.45vw, 6px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background-image: repeating-linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0.035) 0,
+                rgba(255, 255, 255, 0.035) 1px,
+                transparent 1px,
+                transparent 20%
+            );
+        }
+        .about-score-y {
+            grid-area: y;
+            position: relative;
+            color: #94a3b8;
+            font-family: "Roboto Mono", monospace;
+            font-size: 0.55rem;
+            line-height: 1;
+        }
+        .about-score-y span {
+            position: absolute;
+            right: 0;
+            transform: translateY(-50%);
+        }
+        .about-score-x {
+            grid-area: x;
+            display: flex;
+            gap: clamp(2px, 0.45vw, 6px);
+            color: #94a3b8;
+            font-family: "Roboto Mono", monospace;
+            font-size: clamp(0.38rem, 0.55vw, 0.55rem);
+            line-height: 1;
+        }
+        .about-score-col {
+            position: relative;
+            flex: 1 1 0;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            align-items: flex-end;
+            border: 0;
+            padding: 0;
+            background: transparent;
+            outline: none !important;
+            cursor: default;
+        }
+        .about-score-bar {
+            display: block;
+            width: 100%;
+            height: var(--bar-height, 0%);
+            min-height: 0;
+            border-radius: var(--theme-box-radius, 1.375rem) var(--theme-box-radius, 1.375rem) 0 0;
+            background: color-mix(in srgb, var(--theme-primary) var(--bar-strength, 40%), #1e293b);
+            transform-origin: bottom;
+            transform: scaleY(0);
+            transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), filter 160ms ease;
+        }
+        .about-score-bar.is-animated {
+            transform: scaleY(1);
+            transition: transform 160ms ease, filter 160ms ease;
+        }
+        .about-score-col:hover .about-score-bar.is-animated,
+        .about-score-col:focus-visible .about-score-bar.is-animated {
+            filter: brightness(1.2);
+            transform: scaleY(1.025);
+        }
+        .about-score-col.is-empty .about-score-bar {
+            opacity: 0.22;
+            min-height: 2px;
+        }
+        .about-score-col::after {
+            content: attr(aria-label);
+            position: absolute;
+            left: 50%;
+            bottom: calc(var(--bar-height, 0%) + 0.5rem);
+            transform: translateX(-50%) translateY(0.25rem);
+            padding: 0.4rem 0.7rem;
+            box-sizing: border-box;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: var(--theme-box-radius, 1.375rem);
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            color: var(--theme-text, #e2e8f0);
+            font-family: "Roboto Mono", monospace;
+            font-size: 0.65rem;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            z-index: 30;
+            transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+        }
+        .about-score-col:hover::after,
+        .about-score-col:focus-visible::after {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+        .about-score-col.tooltip-edge-left::after {
+            left: 0;
+            transform: translateX(0) translateY(0.25rem);
+        }
+        .about-score-col.tooltip-edge-left:hover::after,
+        .about-score-col.tooltip-edge-left:focus-visible::after {
+            transform: translateX(0) translateY(0);
+        }
+        .about-score-col.tooltip-edge-right::after {
+            left: auto;
+            right: 0;
+            transform: translateX(0) translateY(0.25rem);
+        }
+        .about-score-col.tooltip-edge-right:hover::after,
+        .about-score-col.tooltip-edge-right:focus-visible::after {
+            transform: translateX(0) translateY(0);
+        }
+        .about-mode-row {
+            display: grid;
+            grid-template-columns: 6.5rem minmax(0, 1fr) 2.75rem;
+            gap: 0.65rem;
+            align-items: center;
+            margin-bottom: 0.55rem;
+        }
+        .about-mode-row:last-child {
+            margin-bottom: 0;
+        }
+        .about-mode-track {
+            height: 0.55rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.06);
+            overflow: hidden;
+        }
+        .about-mode-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: inherit;
+            background: var(--theme-primary);
+            transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @media (max-width: 640px) {
+            .about-toc ol {
+                grid-template-columns: 1fr;
+            }
+        }
+        .about-math {
+            margin: 0.85rem 0 1.1rem;
+            padding: 1rem 1.15rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: var(--theme-box-radius, 1.375rem);
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            overflow-x: auto;
+        }
+        .about-eq {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem 0.75rem;
+            color: var(--theme-fg-strong, #e2e8f0);
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+            font-size: clamp(0.9rem, 2vw, 1.05rem);
+            font-weight: 500;
+            line-height: 1.2;
+            text-align: center;
+        }
+        .about-eq + .about-eq {
+            margin-top: 0.85rem;
+        }
+        .about-eq-sub {
+            font-size: clamp(0.78rem, 1.7vw, 0.92rem);
+            color: var(--theme-text, #cbd5e1);
+        }
+        .about-lhs {
+            color: var(--theme-primary);
+            font-weight: 650;
+            white-space: nowrap;
+        }
+        .about-op {
+            color: var(--theme-text-muted, #94a3b8);
+        }
+        .about-where {
+            display: block;
+            margin: 0.8rem 0 0.45rem;
+            text-align: center;
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+        .about-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            vertical-align: middle;
+        }
+        .about-num,
+        .about-den {
+            padding: 0.12rem 0.4rem;
+            white-space: nowrap;
+        }
+        .about-num {
+            border-bottom: 1.5px solid rgba(226, 232, 240, 0.55);
+            margin-bottom: 0.12rem;
+            padding-bottom: 0.3rem;
+        }
+        .about-den {
+            padding-top: 0.25rem;
+        }
+        .about-fn {
+            white-space: nowrap;
+        }
+        .about-var {
+            font-style: italic;
+            color: var(--theme-fg-strong, #f1f5f9);
+        }
+</style>
+
+<main class="about-page flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-0 pb-4 relative z-10 min-w-0">
+    <div class="w-full max-w-5xl mx-auto py-6 sm:py-10 min-w-0">
+        <p class="text-[0.586rem] font-bold uppercase tracking-[0.2em] text-primary mb-3">About</p>
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-100 tracking-tight mb-3">About usertypo_</h1>
+        <p class="text-xs sm:text-sm text-slate-400 mb-2">
+            <span class="text-slate-500">Last updated:</span> September 3, 2026
+            <span class="text-slate-600 mx-2">·</span>
+            <span class="text-slate-500">Launched:</span> July 27, 2026
+        </p>
+        <p class="text-sm text-slate-400 mb-8 sm:mb-10 leading-relaxed">
+            Welcome to <strong class="text-slate-200 font-semibold">usertypo_</strong>, a modern typing test
+            and multiplayer racing platform operated by
+            <strong class="text-slate-200 font-semibold">usertypo_</strong>.
+            Live at
+            <a class="about-link" href="https://usertypo.com" target="_blank" rel="noopener noreferrer">usertypo.com</a>.
+            Questions:
+            <a class="about-link" href="mailto:contactus@usertypo.com">contactus@usertypo.com</a>.
+        </p>
+
+        <section id="about-community-stats" class="mb-8 sm:mb-12" aria-label="Community stats">
+            <div class="flex items-end justify-between gap-3 mb-4">
+                <div>
+                    <p class="text-[0.586rem] font-bold uppercase tracking-[0.2em] text-primary mb-1.5">Live community</p>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-100 tracking-tight">Stats across usertypo_</h2>
+                </div>
+                <p id="about-stats-updated" class="text-[0.65rem] text-slate-500 hidden sm:block"></p>
+            </div>
+
+            <div id="about-kpi-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+                <div class="about-stat-card" data-about-kpi style="transition-delay:40ms">
+                    <div class="relative group inline-block cursor-default max-w-full">
+                        <div class="about-stat-value" data-about-count data-stat="total_seconds" data-format="duration">0</div>
+                        <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1.5 bg-black/40 border border-white/10 shadow-2xl backdrop-blur-md rounded-lg text-[0.586rem] font-mono font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-[100]"><span data-about-tooltip></span></div>
+                    </div>
+                    <div class="about-stat-label">Total time typed</div>
+                </div>
+                <div class="about-stat-card" data-about-kpi style="transition-delay:90ms">
+                    <div class="relative group inline-block cursor-default max-w-full">
+                        <div class="about-stat-value" data-about-count data-stat="tests_taken" data-format="compact">0</div>
+                        <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1.5 bg-black/40 border border-white/10 shadow-2xl backdrop-blur-md rounded-lg text-[0.586rem] font-mono font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-[100]"><span data-about-tooltip></span></div>
+                    </div>
+                    <div class="about-stat-label">Tests taken</div>
+                </div>
+                <div class="about-stat-card" data-about-kpi style="transition-delay:140ms">
+                    <div class="relative group inline-block cursor-default max-w-full">
+                        <div class="about-stat-value" data-about-count data-stat="total_words" data-format="compact">0</div>
+                        <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1.5 bg-black/40 border border-white/10 shadow-2xl backdrop-blur-md rounded-lg text-[0.586rem] font-mono font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-[100]"><span data-about-tooltip></span></div>
+                    </div>
+                    <div class="about-stat-label">Words typed</div>
+                </div>
+                <div class="about-stat-card" data-about-kpi style="transition-delay:190ms">
+                    <div class="relative group inline-block cursor-default max-w-full">
+                        <div class="about-stat-value" data-about-count data-stat="users" data-format="compact">0</div>
+                        <div class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2.5 py-1.5 bg-black/40 border border-white/10 shadow-2xl backdrop-blur-md rounded-lg text-[0.586rem] font-mono font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-[100]"><span data-about-tooltip></span></div>
+                    </div>
+                    <div class="about-stat-label">Registered users</div>
+                </div>
+            </div>
+
+            <p class="text-[0.65rem] text-slate-500 -mt-4 mb-6 sm:mb-8">
+                Time, tests, and words include guests and signed-in accounts. Registered users stay signed-in only.
+            </p>
+
+            <div class="about-chart-panel mb-6 sm:mb-8" data-about-panel style="transition-delay:140ms">
+                <div class="flex items-start justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-100">30s timed score distribution</h3>
+                        <p class="text-[0.7rem] text-slate-500 mt-1">Guests + signed-in · 5 WPM buckets</p>
+                    </div>
+                    <span id="about-score-summary" class="text-[0.65rem] text-slate-500 text-right max-w-[12rem]"></span>
+                </div>
+                <div id="about-score-layout" class="about-score-layout is-empty">
+                    <div id="about-score-y" class="about-score-y" aria-hidden="true"></div>
+                    <div id="about-score-chart" class="about-score-chart" role="img" aria-label="Score distribution"></div>
+                    <div id="about-score-x" class="about-score-x" aria-hidden="true"></div>
+                </div>
+                <div id="about-score-empty" class="hidden text-xs text-slate-500 py-10 text-center">
+                    No completed 30-second timed tests yet.
+                </div>
+            </div>
+
+            <div class="about-chart-panel" data-about-panel style="transition-delay:180ms">
+                <div class="mb-4">
+                    <h3 class="text-sm font-semibold text-slate-100">Most popular modes</h3>
+                    <p class="text-[0.7rem] text-slate-500 mt-1">Standard presets · signed-in accounts only</p>
+                </div>
+                <div id="about-modes-list" class="min-w-0"></div>
+            </div>
+        </section>
+
+        <nav class="about-toc mb-8 sm:mb-12 p-4 sm:p-5 rounded-2xl border border-white/10 glass-panel" aria-label="Table of contents">
+            <p class="text-[0.586rem] font-bold uppercase tracking-widest text-slate-500 mb-3">Contents</p>
+            <ol class="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm list-decimal list-inside">
+                <li><a href="#who-we-are" data-about-toc>Who We Are</a></li>
+                <li><a href="#our-story" data-about-toc>Our Story</a></li>
+                <li><a href="#mission" data-about-toc>Mission &amp; Values</a></li>
+                <li><a href="#what-we-build" data-about-toc>What We Build</a></li>
+                <li><a href="#design" data-about-toc>Design Philosophy</a></li>
+                <li><a href="#how-we-stand-out" data-about-toc>How We Stand Out</a></li>
+                <li><a href="#scoring" data-about-toc>How Scoring Works</a></li>
+                <li><a href="#timeline" data-about-toc>Launch &amp; Timeline</a></li>
+                <li><a href="#open-source" data-about-toc>Open Source</a></li>
+                <li><a href="#community" data-about-toc>Community</a></li>
+                <li><a href="#team" data-about-toc>The Team</a></li>
+                <li><a href="#legal" data-about-toc>Legal &amp; Privacy</a></li>
+                <li><a href="#contact" data-about-toc>Contact Us</a></li>
+            </ol>
+        </nav>
+
+        <article class="about-prose space-y-10 sm:space-y-12 text-sm sm:text-[0.799rem] leading-relaxed text-slate-300 min-w-0">
+
+            <section id="who-we-are">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">1. Who We Are</h2>
+                <p class="mb-3">
+                    usertypo_ is a free online typing platform built for people who care about speed,
+                    accuracy, and the feel of every keystroke. Whether you are warming up for work,
+                    chasing a personal best, or racing a friend in real time, usertypo_ is designed to
+                    stay out of your way and keep the focus on typing.
+                </p>
+                <p>
+                    We ship the Service at
+                    <a class="about-link" href="https://usertypo.com" target="_blank" rel="noopener noreferrer">usertypo.com</a>
+                    on Cloudflare Pages. Real-time multiplayer and leaderboards run on Cloudflare Workers.
+                    Accounts use Clerk; app data lives in Supabase Postgres.
+                    The product is operated by <strong class="text-slate-200 font-semibold">usertypo_</strong>.
+                </p>
+            </section>
+
+            <section id="our-story">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">2. Our Story</h2>
+                <p class="mb-3">
+                    usertypo_ started with a simple frustration: we loved typing tests, but most of them
+                    felt either too bare or too cluttered. Solo practice was easy to find. Smooth,
+                    modern multiplayer—with a UX that felt intentional instead of bolted on—was harder.
+                </p>
+                <p class="mb-3">
+                    So we set out to build the site we wanted to use ourselves: a multiplayer-first typing
+                    experience with a clean, contemporary interface. From day one the goal was not just
+                    “another WPM counter,” but a place where you could race friends, climb leaderboards,
+                    track progress over time with detailed user stats, and still enjoy a quiet solo session when you needed one.
+                </p>
+                <p>
+                    Late nights turned into prototypes. Prototypes turned into rooms, duel matches,
+                    profiles, and themes. On <strong class="text-slate-100">July 27, 2026</strong>,
+                    usertypo_ officially went live—and we have been iterating ever since.
+                </p>
+            </section>
+
+            <section id="mission">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">3. Mission &amp; Values</h2>
+                <p class="mb-3">
+                    Our mission is to make typing practice feel fast, fair, and genuinely fun—whether
+                    you are alone at the keyboard or racing someone across the world, all while providing detailed user stats to track your growth.
+                </p>
+                <ul class="list-disc pl-5 space-y-2">
+                    <li>
+                        <strong class="text-slate-200 font-semibold">UX first.</strong>
+                        Clarity, responsiveness, and comfort matter as much as raw features.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200 font-semibold">Fair play.</strong>
+                        Leaderboards and races should reward skill, not cheats or noise.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200 font-semibold">Accessible by default.</strong>
+                        Core typing and racing features stay free so anyone can improve.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200 font-semibold">Open and honest.</strong>
+                        We ship in the open, document how the product works, and listen to feedback.
+                    </li>
+                </ul>
+            </section>
+
+            <section id="what-we-build">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">4. What We Build</h2>
+                <p class="mb-3">
+                    usertypo_ combines classic typing practice with social and competitive layers:
+                </p>
+                <ul class="list-disc pl-5 space-y-1 mb-3">
+                    <li>Timed and word-count typing tests with languages, punctuation, and numbers</li>
+                    <li>Real-time multiplayer rooms and duel matches</li>
+                    <li>Profiles, XP, streaks, and detailed session stats</li>
+                    <li>Friends, notifications, and online presence</li>
+                    <li>Leaderboards with privacy-aware visibility controls</li>
+                    <li>Themes, sound packs, and customization that stay out of the way until you want them</li>
+                </ul>
+                <p>
+                    Features continue to evolve. If something feels missing, tell us—we read
+                    <a class="about-link" href="mailto:contactus@usertypo.com">contactus@usertypo.com</a>
+                    and in-app contact messages carefully.
+                </p>
+            </section>
+
+            <section id="design">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">5. Design Philosophy</h2>
+                <p class="mb-3">
+                    Typing is a rhythm. The UI should protect that rhythm, not interrupt it.
+                    We aim for a modern look with deliberate motion, strong focus states, and layouts
+                    that keep the caret and text as the hero of the screen.
+                </p>
+                <p>
+                    Multiplayer should feel instant and readable under pressure. Settings should be
+                    powerful without dumping every option onto the first screen. When we add something
+                    new, we ask whether it helps you type better—or just makes the page louder.
+                </p>
+            </section>
+
+            <section id="how-we-stand-out">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">6. How We Stand Out</h2>
+                <p class="mb-3">
+                    usertypo_ distinguishes itself by offering an unparalleled combination of precise analytics and an engaging environment. We provide detailed user stats that empower you to understand your typing habits on a granular level. These include:
+                </p>
+                <ul class="list-disc pl-5 space-y-1 mb-4 text-slate-300">
+                    <li><strong class="text-slate-200 font-semibold">Speed Metrics:</strong> Track your WPM (Words Per Minute) in real-time, allowing you to monitor your peak performance and average pacing.</li>
+                    <li><strong class="text-slate-200 font-semibold">Accuracy Tracking:</strong> Analyze your error rates and pinpoint specific keys or patterns where mistakes frequently occur.</li>
+                    <li><strong class="text-slate-200 font-semibold">Consistency Analysis:</strong> Review how steady your typing rhythm remains throughout a session, highlighting areas for flow improvement.</li>
+                    <li><strong class="text-slate-200 font-semibold">Historical Trends:</strong> Visualize your progress over days, weeks, and months to see the direct results of your practice.</li>
+                </ul>
+                <p>
+                    Moreover, we pair these comprehensive analytics with a robust multiplayer feature, allowing you to compete against friends or other typists globally. All of this is seamlessly integrated into a clean UI that minimizes distractions and keeps your focus entirely on the keyboard.
+                </p>
+            </section>
+
+            <section id="scoring">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">7. How Scoring Works</h2>
+                <p class="mb-3">
+                    After every test, usertypo_ summarizes your run with four headline numbers.
+                    Here is the short version of what each one means—and the formulas behind them.
+                </p>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-5 mb-2">WPM (net speed)</h3>
+                <p class="mb-3">
+                    Correct characters only, divided into five-character “words,” then divided by
+                    minutes typed. Mistakes on a finished word can remove that whole word from the
+                    net count, so clean typing is rewarded. Elapsed time is floored at two seconds
+                    so very short samples do not explode.
+                </p>
+                <div class="about-math" role="group" aria-label="WPM formula">
+                    <div class="about-eq">
+                        <span class="about-lhs">WPM</span>
+                        <span class="about-op">=</span>
+                        <span class="about-frac">
+                            <span class="about-num">( <span class="about-var">validChars</span> ÷ 5 )</span>
+                            <span class="about-den"><span class="about-var">elapsedMinutes</span></span>
+                        </span>
+                    </div>
+                    <span class="about-where">where</span>
+                    <div class="about-eq about-eq-sub">
+                        <span class="about-lhs">elapsedMinutes</span>
+                        <span class="about-op">=</span>
+                        <span class="about-fn">max( <span class="about-var">elapsedMs</span> ÷ 60000 , 2 ÷ 60 )</span>
+                    </div>
+                </div>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-5 mb-2">Accuracy</h3>
+                <p class="mb-3">
+                    A keystroke ratio—not a “words that look correct” ratio. Fixing typos still costs
+                    keystrokes, so accuracy reflects control over the keyboard stream.
+                </p>
+                <div class="about-math" role="group" aria-label="Accuracy formula">
+                    <div class="about-eq">
+                        <span class="about-lhs">accuracy%</span>
+                        <span class="about-op">=</span>
+                        <span class="about-fn">max( 0 ,</span>
+                        <span class="about-frac">
+                            <span class="about-num"><span class="about-var">totalKeystrokes</span> − <span class="about-var">errorsMade</span></span>
+                            <span class="about-den"><span class="about-var">totalKeystrokes</span></span>
+                        </span>
+                        <span class="about-fn">× 100 )</span>
+                    </div>
+                </div>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-5 mb-2">Consistency</h3>
+                <p class="mb-3">
+                    How steady your per-second raw speed was. Bursty surges and stalls lower the
+                    score; a smooth pace raises it. The mapping is a kogasa-style transform of the
+                    coefficient of variation into a 0–100 value.
+                </p>
+                <div class="about-math" role="group" aria-label="Consistency formulas">
+                    <div class="about-eq about-eq-sub">
+                        <span class="about-lhs">cov</span>
+                        <span class="about-op">=</span>
+                        <span class="about-frac">
+                            <span class="about-num"><span class="about-var">stdDev</span>( raw WPM / sec )</span>
+                            <span class="about-den"><span class="about-var">mean</span>( raw WPM / sec )</span>
+                        </span>
+                    </div>
+                    <div class="about-eq">
+                        <span class="about-lhs">consistency</span>
+                        <span class="about-op">=</span>
+                        <span class="about-fn">clamp( round( 100 × ( 1 − tanh( <span class="about-var">cov</span> + <span class="about-var">cov</span>³÷3 + <span class="about-var">cov</span>⁵÷5 ) ) ) , 0 , 100 )</span>
+                    </div>
+                </div>
+
+                <p class="mb-4">
+                    Raw WPM (all typed characters, including mistakes), home-page basic/advanced
+                    graphs, Profile cards, XP levels, and leaderboard ranks build on these same
+                    foundations with more rules and edge cases.
+                </p>
+                <p>
+                    <a class="about-link inline-flex items-center gap-1.5 font-semibold" href="/how-it-works" data-spa-link>
+                        See the full technical breakdown
+                        <span class="material-symbols-outlined text-[1rem] leading-none" aria-hidden="true">arrow_forward</span>
+                    </a>
+                    <span class="text-slate-500"> — formulas, graphs, Profile cards, XP, and rankings in detail.</span>
+                </p>
+            </section>
+
+            <section id="timeline">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">8. Launch &amp; Timeline</h2>
+                <ul class="list-disc pl-5 space-y-2">
+                    <li>
+                        <strong class="text-slate-200 font-semibold">Early 2026 —</strong>
+                        Concept and first prototypes for a UX-first multiplayer typing site.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200 font-semibold">Mid 2026 —</strong>
+                        Solo tests, accounts, stats, friends, rooms, duel racing, and leaderboards
+                        come together into one product.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200 font-semibold">July 27, 2026 —</strong>
+                        Official public launch of
+                        <a class="about-link" href="https://usertypo.com" target="_blank" rel="noopener noreferrer">usertypo.com</a>.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200 font-semibold">July 2026 onward —</strong>
+                        Open-source release, continued polish, and community-driven improvements.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200 font-semibold">September 2026 —</strong>
+                        Site, multiplayer, and leaderboards run entirely on Cloudflare
+                        (Pages + Workers + Durable Objects) with Supabase Postgres and Clerk.
+                    </li>
+                </ul>
+            </section>
+
+            <section id="open-source">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">9. Open Source</h2>
+                <p class="mb-3">
+                    usertypo_ is open source under the
+                    <a class="about-link" href="https://github.com/usertypo/usertypo_/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GNU Affero General Public License v3.0 (AGPLv3)</a>.
+                    You can read the code, fork it, and propose improvements.
+                </p>
+                <ul class="list-disc pl-5 space-y-1 mb-3">
+                    <li>
+                        Repository:
+                        <a class="about-link" href="https://github.com/usertypo/usertypo_" target="_blank" rel="noopener noreferrer">github.com/usertypo/usertypo_</a>
+                    </li>
+                    <li>
+                        Contributing guide:
+                        <a class="about-link" href="https://github.com/usertypo/usertypo_/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">CONTRIBUTING.md</a>
+                    </li>
+                    <li>
+                        Security reports:
+                        <a class="about-link" href="https://github.com/usertypo/usertypo_/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">SECURITY.md</a>
+                    </li>
+                </ul>
+                <p class="text-sm text-slate-400">
+                    Making the repository public lets anyone read and fork the code. It does not grant
+                    strangers deploy access, database access, or the ability to push directly to production.
+                    Changes land through review and Pull Requests.
+                </p>
+            </section>
+
+            <section id="community">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">10. Community</h2>
+                <p class="mb-3">
+                    usertypo_ grows with the people who use it. Race your friends, share feedback, report
+                    bugs, and help others get faster. If you build something cool on top of the open-source
+                    project, we would love to hear about it.
+                </p>
+                <p>
+                    You can reach us by email, through the in-app Contact form, or by opening an issue
+                    or Pull Request on
+                    <a class="about-link" href="https://github.com/usertypo/usertypo_" target="_blank" rel="noopener noreferrer">GitHub</a>.
+                </p>
+            </section>
+
+            <section id="team">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">11. The Team</h2>
+                <p class="mb-3">
+                    usertypo_ is built and operated by
+                    <strong class="text-slate-200 font-semibold">usertypo_</strong>,
+                    created by Saad Ali and Laksh Jhawar—a small team that cares about typing,
+                    product craft, providing detailed user stats, and shipping things that feel good to use.
+                </p>
+                <p>
+                    We are independent builders. There is no giant corporate parent behind the logo—
+                    just people who wanted a better multiplayer typing site and decided to make one.
+                </p>
+            </section>
+
+            <section id="legal">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">12. Legal &amp; Privacy</h2>
+                <p class="mb-3">
+                    Using usertypo_ means you agree to our
+                    <a class="about-link" href="/terms" data-spa-link>Terms and Conditions</a>
+                    and
+                    <a class="about-link" href="/privacy" data-spa-link>Privacy Policy</a>.
+                    Those pages explain accounts, fair play, data handling, third-party services, and more.
+                </p>
+                <p>
+                    If you have a privacy or legal question, email
+                    <a class="about-link" href="mailto:contactus@usertypo.com">contactus@usertypo.com</a>.
+                </p>
+            </section>
+
+            <section id="contact">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">13. Contact Us</h2>
+                <p class="mb-3">
+                    We would love to hear from you:
+                </p>
+                <ul class="list-disc pl-5 space-y-1 mb-4">
+                    <li>Email: <a class="about-link" href="mailto:contactus@usertypo.com">contactus@usertypo.com</a></li>
+                    <li>Website: <a class="about-link" href="https://usertypo.com" target="_blank" rel="noopener noreferrer">https://usertypo.com</a></li>
+                    <li>GitHub: <a class="about-link" href="https://github.com/usertypo/usertypo_" target="_blank" rel="noopener noreferrer">https://github.com/usertypo/usertypo_</a></li>
+                    <li>In-app: footer <strong class="text-slate-200 font-semibold">Contact</strong> button</li>
+                    <li>Legal: <a class="about-link" href="/terms" data-spa-link>Terms</a> · <a class="about-link" href="/security" data-spa-link>Security</a> · <a class="about-link" href="/privacy" data-spa-link>Privacy</a></li>
+                </ul>
+                <p class="text-sm text-slate-400">
+                    Service: usertypo_ · Operator: usertypo_ · Launched: July 27, 2026
+                </p>
+            </section>
+
+        </article>
+    </div>
+</main>
+
+<script>
+const __pageAbort = new AbortController();
+const __pageSignal = __pageAbort.signal;
+
+function initAboutCommunityStats() {
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function formatCompact(n) {
+        var value = Number(n) || 0;
+        if (Math.abs(value) >= 1000000) return (value / 1000000).toFixed(value >= 10000000 ? 0 : 1).replace(/\.0$/, '') + 'M';
+        if (Math.abs(value) >= 1000) return (value / 1000).toFixed(value >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'K';
+        return Math.round(value).toLocaleString();
+    }
+
+    function formatDuration(totalSeconds) {
+        var seconds = Math.max(0, Math.round(Number(totalSeconds) || 0));
+        if (seconds < 60) return seconds + 's';
+        var hours = seconds / 3600;
+        if (hours >= 100) return Math.round(hours).toLocaleString() + 'h';
+        if (hours >= 1) return (Math.round(hours * 10) / 10).toLocaleString() + 'h';
+        var minutes = seconds / 60;
+        return (Math.round(minutes * 10) / 10).toLocaleString() + 'm';
+    }
+
+    function formatExactTooltip(value, format) {
+        var n = Math.max(0, Math.round(Number(value) || 0));
+        if (format === 'duration') return n.toLocaleString() + ' seconds';
+        return n.toLocaleString();
+    }
+
+    function formatModeLabel(mode, amount) {
+        if (mode === 'time') return amount + 's';
+        return amount + ' words';
+    }
+
+    function easeOutCubic(t) {
+        return 1 - Math.pow(1 - t, 3);
+    }
+
+    function animateCount(el, target, format, duration) {
+        var start = performance.now();
+        var from = 0;
+        var to = Number(target) || 0;
+        var ms = duration || 1100;
+
+        function frame(now) {
+            if (__pageAbort.signal.aborted) return;
+            var t = Math.min(1, (now - start) / ms);
+            var value = from + (to - from) * easeOutCubic(t);
+            if (format === 'duration') el.textContent = formatDuration(value);
+            else if (format === 'percent') el.textContent = (Math.round(value * 10) / 10).toLocaleString() + '%';
+            else if (format === 'decimal') el.textContent = (Math.round(value * 10) / 10).toLocaleString();
+            else el.textContent = formatCompact(value);
+            if (t < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+    }
+
+    function revealCards() {
+        document.querySelectorAll('[data-about-kpi], [data-about-panel]').forEach(function (el) {
+            requestAnimationFrame(function () {
+                el.classList.add('is-visible');
+            });
+        });
+    }
+
+    function isStandardMode(mode, amount) {
+        var value = Number(amount);
+        if (mode === 'time') return value === 15 || value === 30 || value === 60 || value === 120;
+        if (mode === 'words') return value === 10 || value === 25 || value === 50 || value === 100;
+        return false;
+    }
+
+    function renderKpis(totals) {
+        var map = totals || {};
+        document.querySelectorAll('[data-about-count]').forEach(function (el) {
+            var key = el.getAttribute('data-stat');
+            var format = el.getAttribute('data-format') || 'compact';
+            var raw = map[key] == null ? 0 : map[key];
+            animateCount(el, raw, format);
+            var tip = el.parentElement && el.parentElement.querySelector('[data-about-tooltip]');
+            if (tip) tip.textContent = formatExactTooltip(raw, format);
+        });
+    }
+
+    var scoreState = { distribution: null, width: 0 };
+
+    function renderScoreDistribution(distribution) {
+        scoreState.distribution = distribution;
+        drawScoreDistribution(1);
+    }
+
+    // factor 1 = 5 WPM buckets, factor 2 = 10 WPM buckets (only when labels don't fit)
+    function drawScoreDistribution(factor) {
+        var distribution = scoreState.distribution;
+        var layout = document.getElementById('about-score-layout');
+        var chart = document.getElementById('about-score-chart');
+        var xAxis = document.getElementById('about-score-x');
+        var yAxis = document.getElementById('about-score-y');
+        var empty = document.getElementById('about-score-empty');
+        var summary = document.getElementById('about-score-summary');
+        if (!layout || !chart || !xAxis || !yAxis || !empty || !summary) return;
+
+        // Keep buckets from 0–5 upward (do not trim leading empty bins).
+        var bins = Array.isArray(distribution && distribution.bins)
+            ? window.usertypoScoreAxis.mergeBins(distribution.bins, factor)
+            : [];
+        chart.replaceChildren();
+        xAxis.replaceChildren();
+        yAxis.replaceChildren();
+
+        if (!bins.length || !(distribution && distribution.total)) {
+            layout.classList.add('is-empty');
+            empty.classList.remove('hidden');
+            summary.textContent = '';
+            return;
+        }
+
+        layout.classList.remove('is-empty');
+        empty.classList.add('hidden');
+
+        var maxCount = bins.reduce(function (max, bin) {
+            return Math.max(max, Number(bin.count) || 0);
+        }, 0);
+        var yAxisMax = Math.max(5, Math.ceil(maxCount / 5) * 5);
+        for (var tick = 5; tick >= 0; tick--) {
+            var yLabel = document.createElement('span');
+            yLabel.textContent = String((yAxisMax / 5) * tick);
+            yLabel.style.top = (((5 - tick) / 5) * 100) + '%';
+            yAxis.appendChild(yLabel);
+        }
+
+        bins.forEach(function (bin, index) {
+            var count = Number(bin.count) || 0;
+            var heightRatio = yAxisMax > 0 ? count / yAxisMax : 0;
+            var colorRatio = maxCount > 0 ? count / maxCount : 0;
+            var column = document.createElement('button');
+            column.type = 'button';
+            column.className = 'about-score-col' + (count ? '' : ' is-empty');
+            if (index < 2) column.classList.add('tooltip-edge-left');
+            if (index >= bins.length - 2) column.classList.add('tooltip-edge-right');
+            column.setAttribute(
+                'aria-label',
+                bin.start + '–' + bin.end + ' WPM: ' + count + ' test' + (count === 1 ? '' : 's')
+            );
+            column.style.setProperty('--bar-height', Math.max(heightRatio * 100, count ? 4 : 0) + '%');
+            column.style.setProperty('--bar-strength', (25 + colorRatio * 75) + '%');
+            var bar = document.createElement('span');
+            bar.className = 'about-score-bar';
+            bar.setAttribute('aria-hidden', 'true');
+            column.appendChild(bar);
+            chart.appendChild(column);
+
+            xAxis.appendChild(window.usertypoScoreAxis.makeLabel(bin.start + '-' + bin.end));
+
+            setTimeout(function () {
+                if (!__pageAbort.signal.aborted) bar.classList.add('is-animated');
+            }, 80 + index * 28);
+        });
+
+        // Labels that don't fit horizontally → switch to 10 WPM buckets once, then rotate as needed
+        var fit = window.usertypoScoreAxis.layoutLabels(xAxis);
+        if (factor === 1 && !fit.allFit) {
+            drawScoreDistribution(2);
+            return;
+        }
+        scoreState.width = chart.clientWidth;
+
+        summary.textContent = distribution.total.toLocaleString() + ' tests · avg '
+            + (distribution.average == null ? '—' : distribution.average) + ' WPM';
+    }
+
+    // Redraw when the chart's width changes so the bucket size and label angle adapt
+    (function observeScoreWidth() {
+        var chart = document.getElementById('about-score-chart');
+        if (!chart || !window.ResizeObserver) return;
+        var observer = new ResizeObserver(function () {
+            if (!scoreState.distribution || chart.clientWidth === scoreState.width) return;
+            drawScoreDistribution(1);
+        });
+        observer.observe(chart);
+        if (typeof __pageAbort !== 'undefined' && __pageAbort) {
+            __pageAbort.signal.addEventListener('abort', function () { observer.disconnect(); });
+        }
+    })();
+
+    function renderModes(modes) {
+        var listEl = document.getElementById('about-modes-list');
+        if (!listEl) return;
+        var list = (Array.isArray(modes) ? modes : []).filter(function (row) {
+            return isStandardMode(row.mode, row.amount);
+        }).slice(0, 6);
+        if (!list.length) {
+            listEl.innerHTML = '<div class="text-xs text-slate-500">No completed standard-mode tests yet.</div>';
+            return;
+        }
+        var max = list.reduce(function (m, row) {
+            return Math.max(m, Number(row.tests) || 0);
+        }, 0);
+        listEl.innerHTML = list.map(function (row) {
+            var tests = Number(row.tests) || 0;
+            var pct = max > 0 ? (tests / max) * 100 : 0;
+            return '<div class="about-mode-row">'
+                + '<div class="text-xs text-slate-300 truncate">' + escapeHtml(formatModeLabel(row.mode, row.amount)) + '</div>'
+                + '<div class="about-mode-track"><div class="about-mode-fill" data-about-mode-fill style="width:0%" data-target-width="' + pct + '%"></div></div>'
+                + '<div class="text-[0.65rem] text-slate-500 font-mono text-right">' + formatCompact(tests) + '</div>'
+                + '</div>';
+        }).join('');
+        requestAnimationFrame(function () {
+            listEl.querySelectorAll('[data-about-mode-fill]').forEach(function (fill) {
+                fill.style.width = fill.getAttribute('data-target-width');
+            });
+        });
+    }
+
+    revealCards();
+
+    if (!window.usertypoSiteStats || typeof window.usertypoSiteStats.getPublicStats !== 'function') {
+        var modesList = document.getElementById('about-modes-list');
+        if (modesList) modesList.innerHTML = '<div class="text-xs text-slate-500">Stats unavailable right now.</div>';
+        return;
+    }
+
+    window.usertypoSiteStats.getPublicStats()
+        .then(function (stats) {
+            if (__pageAbort.signal.aborted || !stats) return;
+            renderKpis(stats.totals || {});
+            renderScoreDistribution(stats.score_distribution_30s || {});
+            renderModes(stats.popular_modes || []);
+            var updated = document.getElementById('about-stats-updated');
+            if (updated && stats.generated_at) {
+                var when = new Date(stats.generated_at);
+                updated.textContent = isNaN(when.getTime())
+                    ? ''
+                    : 'Updated ' + when.toLocaleString();
+            }
+        })
+        .catch(function (err) {
+            console.warn('[about] failed to load community stats', err);
+            var modesFail = document.getElementById('about-modes-list');
+            if (modesFail) modesFail.innerHTML = '<div class="text-xs text-slate-500">Could not load live stats.</div>';
+        });
+}
+
+window.__spaPageInit = function () {
+    window.scrollTo(0, 0);
+
+    document.querySelectorAll('[data-about-toc]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var href = link.getAttribute('href') || '';
+            var id = href.charAt(0) === '#' ? href.slice(1) : '';
+            var target = id ? document.getElementById(id) : null;
+            if (!target) return;
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (history.replaceState) {
+                history.replaceState({ spa: true, path: '/about', search: '' }, '', '/about#' + id);
+            }
+        }, { signal: __pageSignal });
+    });
+
+    initAboutCommunityStats();
+
+    const pageTrack = document.getElementById('page-scroll-track');
+    const pageThumb = document.getElementById('page-scroll-thumb');
+    if (!pageTrack || !pageThumb) return;
+
+    pageTrack.style.display = 'block';
+    pageTrack.style.visibility = '';
+
+    let isDragging = false;
+    let startY;
+    let startScrollTop;
+    var bodyEl = document.getElementById('app-body') || document.body;
+
+    function getScrollMetrics() {
+        var winH = window.innerHeight;
+        var docH = Math.max(
+            bodyEl.scrollHeight || 0,
+            document.documentElement.scrollHeight || 0,
+            document.documentElement.offsetHeight || 0
+        );
+        var scrollTop = Math.max(
+            window.scrollY || 0,
+            bodyEl.scrollTop || 0,
+            document.documentElement.scrollTop || 0
+        );
+        return {
+            docH: docH,
+            winH: winH,
+            scrollTop: scrollTop,
+            scrollable: Math.max(0, docH - winH),
+        };
+    }
+
+    function scrollToY(y) {
+        var top = Math.max(0, y);
+        window.scrollTo(0, top);
+        bodyEl.scrollTop = top;
+        document.documentElement.scrollTop = top;
+    }
+
+    function updatePageScrollbar() {
+        var m = getScrollMetrics();
+        if (m.scrollable <= 0) {
+            pageTrack.style.visibility = 'hidden';
+            return;
+        }
+        pageTrack.style.visibility = 'visible';
+        pageTrack.style.display = 'block';
+        var pct = Math.min(1, Math.max(0, m.scrollTop / m.scrollable));
+        var trackH = pageTrack.clientHeight || (window.innerHeight - 16);
+        var thumbH = Math.max(trackH * (m.winH / m.docH), 40);
+        pageThumb.style.height = thumbH + 'px';
+        pageThumb.style.top = (pct * (trackH - thumbH)) + 'px';
+    }
+
+    document.addEventListener('mousemove', function (e) {
+        if (isDragging || window.innerWidth - e.clientX < 40) {
+            pageTrack.classList.remove('opacity-0', 'translate-x-4', 'pointer-events-none');
+            pageTrack.classList.add('opacity-100', 'translate-x-0', 'pointer-events-auto');
+        } else {
+            pageTrack.classList.add('opacity-0', 'translate-x-4', 'pointer-events-none');
+            pageTrack.classList.remove('opacity-100', 'translate-x-0', 'pointer-events-auto');
+        }
+    }, { signal: __pageSignal });
+
+    window.addEventListener('scroll', updatePageScrollbar, { signal: __pageSignal, passive: true });
+    bodyEl.addEventListener('scroll', updatePageScrollbar, { signal: __pageSignal, passive: true });
+    window.addEventListener('resize', updatePageScrollbar, { signal: __pageSignal });
+
+    pageThumb.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        isDragging = true;
+        startY = e.clientY;
+        startScrollTop = getScrollMetrics().scrollTop;
+        document.body.style.userSelect = 'none';
+        pageThumb.classList.add('bg-primary');
+    }, { signal: __pageSignal });
+
+    document.addEventListener('mousemove', function (e) {
+        if (!isDragging) return;
+        var m = getScrollMetrics();
+        var trackH = pageTrack.clientHeight || (window.innerHeight - 16);
+        var thumbH = pageThumb.clientHeight || 40;
+        var maxThumbTop = Math.max(1, trackH - thumbH);
+        var deltaY = e.clientY - startY;
+        scrollToY(startScrollTop + (deltaY / maxThumbTop) * m.scrollable);
+        updatePageScrollbar();
+    }, { signal: __pageSignal });
+
+    document.addEventListener('mouseup', function () {
+        if (!isDragging) return;
+        isDragging = false;
+        document.body.style.userSelect = '';
+        pageThumb.classList.remove('bg-primary');
+    }, { signal: __pageSignal });
+
+    var mainEl = document.querySelector('.about-page');
+    if (mainEl && typeof ResizeObserver === 'function') {
+        var ro = new ResizeObserver(function () { updatePageScrollbar(); });
+        ro.observe(mainEl);
+        __pageAbort.signal.addEventListener('abort', function () { ro.disconnect(); }, { once: true });
+    }
+
+    requestAnimationFrame(function () {
+        updatePageScrollbar();
+        setTimeout(updatePageScrollbar, 100);
+        setTimeout(updatePageScrollbar, 400);
+    });
+};
+
+var __prevSpaCleanup = window.__spaPageCleanup;
+window.__spaPageCleanup = function () {
+    __pageAbort.abort();
+    document.body.style.userSelect = '';
+    if (typeof __prevSpaCleanup === 'function') __prevSpaCleanup();
+};
+</script>

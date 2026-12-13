@@ -1,0 +1,49 @@
+# usertypo_ Notifications Worker — friend inbox on D1.
+# Deploy dev:  npm run worker:notifications:deploy:dev
+
+name = "usertypo-notifications-dev"
+main = "src/index.ts"
+compatibility_date = "2026-07-27"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "usertypo-notifications-dev"
+database_id = "d00364f9-9a87-4354-84ce-4d183974b53a"
+
+[vars]
+ENVIRONMENT = "dev"
+PUBLIC_SITE_URL = "https://dev.usertypo.com"
+ALLOWED_ORIGINS = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000"
+CLERK_AUTHORIZED_PARTIES = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000"
+CLERK_FRONTEND_API = "trusted-prawn-31.clerk.accounts.dev"
+
+[env.production]
+name = "usertypo-notifications"
+vars = { ENVIRONMENT = "production", PUBLIC_SITE_URL = "https://usertypo.com", ALLOWED_ORIGINS = "https://usertypo.com,https://www.usertypo.com,https://usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", CLERK_AUTHORIZED_PARTIES = "https://usertypo.com,https://www.usertypo.com,https://usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", CLERK_FRONTEND_API = "clerk.usertypo.com", SUPABASE_URL = "https://skebosepedaxnvcaizka.supabase.co", SUPABASE_ANON_KEY = "sb_publishable_NvfpUKNOtSQ8KuIP1H-JkA_ZriwgB72" }
+
+# Live pushes through the chat worker's per-user hub (after vars, or TOML attaches vars to this table).
+[[env.production.durable_objects.bindings]]
+name = "USER_HUB"
+class_name = "UserHub"
+script_name = "usertypo-chat"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "usertypo-notifications"
+database_id = "9edb5ade-4d19-4f59-94ff-0b4773343dec"
+
+[env.dev]
+name = "usertypo-notifications-dev"
+
+vars = { ENVIRONMENT = "dev", PUBLIC_SITE_URL = "https://dev.usertypo.com", ALLOWED_ORIGINS = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", CLERK_AUTHORIZED_PARTIES = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", CLERK_FRONTEND_API = "trusted-prawn-31.clerk.accounts.dev", SUPABASE_URL = "https://dzpbkyqsshdruwhffwhw.supabase.co", SUPABASE_ANON_KEY = "sb_publishable_nnRcpE_zT8Vtv0Z4MNTBKw_TqJhGC10" }
+
+# Live pushes go through the chat worker's per-user hub.
+[[env.dev.durable_objects.bindings]]
+name = "USER_HUB"
+class_name = "UserHub"
+script_name = "usertypo-chat-dev"
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "usertypo-notifications-dev"
+database_id = "d00364f9-9a87-4354-84ce-4d183974b53a"

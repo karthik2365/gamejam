@@ -1,0 +1,1852 @@
+<style type="text/css">
+    .mp-toggle-track {
+        width: 2.5rem; height: 1.375rem;
+        background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+        background-image: none;
+        border-radius: 9999px;
+        position: relative;
+        cursor: pointer;
+        transition: background 0.25s ease;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        flex-shrink: 0;
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+    }
+    .mp-toggle-track.on {
+        background: var(--theme-primary);
+        border-color: var(--theme-primary);
+        box-shadow: 0 0 8px rgba(var(--theme-primary-rgb), var(--gi-40, 0.4));
+    }
+    .mp-toggle-track:focus-visible {
+        outline: 2px solid rgba(var(--theme-primary-rgb), 0.6);
+        outline-offset: 2px;
+    }
+    .mp-toggle-thumb {
+        position: absolute;
+        top: 0.1875rem; left: 0.1875rem;
+        width: 0.875rem; height: 0.875rem;
+        background: rgba(170,185,200,0.7);
+        border-radius: 9999px;
+        z-index: 1;
+        transition: transform 0.25s cubic-bezier(0.16,1,0.3,1), background 0.25s ease;
+    }
+    .mp-toggle-track.on .mp-toggle-thumb {
+        transform: translateX(1.125rem);
+        background: #0d1117;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+        .panel-surface {
+            background-color: var(--theme-menu-bg, rgba(68, 68, 68, 0.4)) !important;
+            background-image: none !important;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .mp-card {
+            background-color: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            border-radius: 1rem;
+            padding: 1.25rem;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        .mp-card:hover {
+            border-color: rgba(var(--theme-primary-rgb, 0, 208, 255), 0.25);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 15px rgba(var(--theme-primary-rgb, 0, 208, 255), var(--gi-15, 0.15));
+        }
+
+        body {
+            color: var(--theme-text, #cbd5e1);
+        }
+
+        /* Material Symbols sets display:inline-block, which beats Tailwind .hidden */
+        .mp-create-btn-spinner {
+            display: none !important;
+            animation: mp-btn-spin 0.8s linear infinite;
+        }
+        .mp-create-btn.is-loading .mp-create-btn-label,
+        .mp-create-btn.is-loading .mp-create-btn-hint {
+            display: none !important;
+        }
+        .mp-create-btn.is-loading .mp-create-btn-spinner {
+            display: inline-block !important;
+        }
+        @keyframes mp-btn-spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .panel-surface {
+            background-color: var(--theme-menu-bg, rgba(68, 68, 68, 0.4)) !important;
+            background-image: none !important;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+</style>
+
+<!-- Main Content -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-0 pb-4 relative z-10 min-w-0">
+        <div class="w-full max-w-5xl mx-auto py-6 sm:py-10 min-w-0 flex flex-col gap-6">
+            <div class="relative opacity-0 animate-fade-in-up [animation-delay:200ms]">
+                <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-100 tracking-tight mb-3">Multiplayer</h1>
+                <p class="text-xs sm:text-sm text-slate-400 mb-2">Challenge opponents in real-time typing races.</p>
+            </div>
+
+            <p id="mp-availability-banner"
+                class="hidden text-center text-sm font-medium text-red-400 leading-snug px-4"
+                role="status"
+                aria-live="polite"></p>
+
+            <!-- Duel, Room & Tournament Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-8 opacity-0 animate-fade-in-up [animation-delay:250ms] mt-4">
+                <!-- Duel Card -->
+                <div class="flex flex-col items-center text-center">
+                    <button type="button" id="mp-open-dual-btn" class="flex flex-row items-center gap-4 focus:outline-none group">
+                        <div class="w-16 h-16 rounded-full panel-surface flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(var(--theme-primary-rgb,0,208,255),0.4)] group-hover:border-primary/50">
+                            <span class="material-symbols-outlined text-primary text-3xl">swords</span>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white">Duel</h2>
+                    </button>
+                    <p class="text-sm text-slate-400 mt-3">1v1 typing race against another player.</p>
+                </div>
+
+                <!-- Room Card -->
+                <div class="flex flex-col items-center text-center">
+                    <button type="button" id="mp-open-room-btn" class="flex flex-row items-center gap-4 focus:outline-none group">
+                        <div class="w-16 h-16 rounded-full panel-surface flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(var(--theme-primary-rgb,0,208,255),0.4)] group-hover:border-primary/50">
+                            <span class="material-symbols-outlined text-primary text-3xl">meeting_room</span>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white">Room</h2>
+                    </button>
+                    <p class="text-sm text-slate-400 mt-3">Private lobby for up to 8 players.</p>
+                </div>
+
+                <!-- Tournament Card -->
+                <div class="flex flex-col items-center text-center">
+                    <button type="button" id="mp-open-tournament-btn" class="flex flex-row items-center gap-4 focus:outline-none group">
+                        <div class="w-16 h-16 rounded-full panel-surface flex items-center justify-center shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:shadow-[0_0_20px_rgba(var(--theme-primary-rgb,0,208,255),0.4)] group-hover:border-primary/50">
+                            <span class="material-symbols-outlined text-primary text-3xl">emoji_events</span>
+                        </div>
+                        <h2 class="text-2xl font-bold text-white">Tournament</h2>
+                    </button>
+                    <p class="text-sm text-slate-400 mt-3">Knockout bracket for 4, 8 or 16 players.</p>
+                </div>
+            </div>
+
+            <!-- Rules Section -->
+            <div class="opacity-0 animate-fade-in-up [animation-delay:350ms] mt-4">
+                <div class="flex items-center gap-2.5 mb-4">
+                    <h3 class="text-lg font-bold text-slate-100">Multiplayer Typing Rules</h3>
+                </div>
+
+                <div class="space-y-4 text-sm text-slate-300 leading-relaxed">
+                    <div>
+                        <p><strong class="text-slate-100 font-semibold">Error cascading</strong> — Once you type an incorrect letter, every character you type after it is also marked as an error, even if those characters match the expected text. You must backspace to the original mistake and fix it before you can continue typing correctly.</p>
+                    </div>
+                    <div>
+                        <p><strong class="text-slate-100 font-semibold">Why?</strong> — This prevents players from ignoring errors and racing ahead. Everyone must correct their mistakes, ensuring that WPM scores reflect genuine accuracy and speed, not just raw key-mashing.</p>
+                    </div>
+                    <div>
+                        <p><strong class="text-slate-100 font-semibold">How it differs from solo</strong> — In the regular typing test on the home page, errors are handled more leniently. In multiplayer, the strict error cascading system is enforced to keep competition fair for all participants.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer (matching testpage) -->
+
+    <!-- Rooms choice modal (Multiplayer → Rooms) -->
+    <div id="rooms-choice-modal"
+        class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="rooms-choice-backdrop" class="absolute inset-0 cursor-pointer"></div>
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10"
+            id="rooms-choice-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-white tracking-tight">Rooms</h2>
+                <button id="close-rooms-choice-btn" type="button"
+                    class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <p class="text-sm text-slate-400 mb-5">Join a room with a code, pick a public room, or create your own.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="rooms-choice-join-btn" type="button"
+                    class="p-5 rounded-xl border border-white/10 bg-white/[0.04] hover:border-primary/25 hover:bg-primary/10 focus-visible:border-primary/25 focus-visible:bg-primary/10 focus-visible:outline-none text-left transition-colors">
+                    <span class="material-symbols-outlined text-primary text-2xl">login</span>
+                    <span class="block text-white font-bold mt-2">Join a Room</span>
+                    <span class="block text-xs text-slate-400 mt-1">Enter a room ID or browse public rooms</span>
+                    <span class="inline-flex mt-3 px-2 py-0.5 rounded border border-white/15 text-[0.533rem] font-mono text-slate-500">Enter</span>
+                </button>
+                <button id="rooms-choice-create-btn" type="button"
+                    class="p-5 rounded-xl border border-white/10 bg-white/[0.04] hover:border-primary/25 hover:bg-primary/10 focus-visible:border-primary/25 focus-visible:bg-primary/10 focus-visible:outline-none text-left transition-colors">
+                    <span class="material-symbols-outlined text-primary text-2xl">add_circle</span>
+                    <span class="block text-white font-bold mt-2">Create a Room</span>
+                    <span class="block text-xs text-slate-400 mt-1">Choose match settings</span>
+                    <span class="inline-flex mt-3 px-2 py-0.5 rounded border border-white/15 text-[0.533rem] font-mono text-slate-500">Tab + Enter</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Join Room Modal -->
+    <div id="join-room-modal"
+        class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <!-- Backdrop -->
+        <div id="join-room-backdrop" class="absolute inset-0 cursor-pointer"></div>
+
+        <!-- Modal Content -->
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10"
+            id="join-room-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-white tracking-tight">Join Room</h2>
+                <button id="close-join-modal-btn"
+                    class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <p class="text-slate-400 text-sm mb-6">Enter the 4-digit Room ID provided by your friend, or join one of
+                the public rooms below.</p>
+
+            <div class="flex flex-col gap-4">
+                <div class="relative">
+                    <span
+                        class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-primary/70 text-xl">meeting_room</span>
+                    <input type="text" id="join-room-pin-input" inputmode="numeric" maxlength="4"
+                        placeholder="e.g. 1234" autocomplete="off"
+                        class="w-full bg-black/40 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/40 transition-all font-mono tracking-[0.3em] text-center">
+                </div>
+                <button id="submit-join-room-btn"
+                    class="w-full bg-primary text-background-dark font-bold py-3 rounded-xl hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,208,255,0.4)] transition-all flex items-center justify-center">
+                    <span>Join Match</span>
+                    <span
+                        class="text-xs ml-3 opacity-70 border border-current rounded px-1 hidden sm:inline">Enter</span>
+                </button>
+            </div>
+
+            <div class="mt-6">
+                <div class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Public Rooms</div>
+                <div id="public-room-list" class="flex flex-col gap-2 max-h-80 overflow-y-auto"></div>
+                <div id="public-room-list-empty" class="text-center py-6 text-sm text-slate-500">
+                    No public rooms right now.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Room Modal -->
+    <div id="create-room-modal"
+        class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <!-- Backdrop -->
+        <div id="create-room-backdrop" class="absolute inset-0 cursor-pointer"></div>
+
+        <!-- Modal Content -->
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10"
+            id="create-room-content">
+            <div id="create-room-form">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-white tracking-tight">Configure Room</h2>
+                    <button id="close-create-modal-btn"
+                        class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-col gap-5">
+                    <!-- Room Name -->
+                    <div>
+                        <label class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Room
+                            Name</label>
+                        <input type="text" id="create-room-name-input" placeholder="My Match Room"
+                            class="w-full bg-black/40 border border-white/10 rounded-xl py-2.5 px-4 text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/40 transition-all">
+                    </div>
+
+                    <!-- Amount Selection -->
+                    <div>
+                        <label id="room-amount-label"
+                            class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Test Timer
+                            (Seconds)</label>
+                        <div class="flex flex-wrap gap-2" id="room-amount-container">
+                            <button type="button"
+                                class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">15</button>
+                            <button type="button"
+                                class="flex-1 bg-primary text-background-dark py-2 rounded-lg text-sm font-bold transition-all shadow-[0_0_10px_rgba(0,208,255,0.3)]">30</button>
+                            <button type="button"
+                                class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">60</button>
+                            <button type="button"
+                                class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">120</button>
+                        </div>
+                    </div>
+
+                    <!-- Test Options -->
+                    <div>
+                        <label
+                            class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Settings</label>
+                        <div class="flex items-center w-full gap-2">
+                            <div id="btn-punct"
+                                class="flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white group">
+                                <span class="material-symbols-outlined text-[0.959rem]">alternate_email</span>
+                                <span
+                                    class="text-sm font-semibold text-slate-300 group-hover:text-white transition-colors">punctuation</span>
+                            </div>
+                            <div id="btn-num"
+                                class="flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white group">
+                                <span class="shrink-0 inline-flex text-[0.959rem] leading-none" aria-hidden="true" style="width:1em;height:1em"><svg viewBox="0 0 24 24" fill="currentColor" style="width:1em;height:1em;display:block"><path d="M5.5 15v-4.5H4V9h3v6zM9 15v-2.5q0-.425.288-.712T10 11.5h2v-1H9V9h3.5q.425 0 .713.288T13.5 10v1.5q0 .425-.288.713t-.712.287h-2v1h3V15zm6 0v-1.5h3v-1h-2v-1h2v-1h-3V9h3.5q.425 0 .713.288T19.5 10v4q0 .425-.288.713T18.5 15z"/></svg></span>
+                                <span
+                                    class="text-sm font-semibold text-slate-300 group-hover:text-white transition-colors">numbers</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Visibility -->
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="flex flex-col min-w-0">
+                            <p class="text-sm font-semibold text-slate-200">Private room</p>
+                            <p id="create-room-visibility-hint" class="text-xs text-slate-500">Anyone can find and join this room from the Join a Room list.</p>
+                        </div>
+                        <div id="btn-private" class="mp-toggle-track" role="switch" aria-checked="false"
+                            aria-label="Private room" tabindex="0">
+                            <div class="mp-toggle-thumb"></div>
+                        </div>
+                    </div>
+
+                    <!-- Entry (paid rooms) -->
+                    <div id="create-room-stake"></div>
+
+                    <!-- Submit Action -->
+                    <button id="submit-create-room-btn"
+                        class="mp-create-btn w-full bg-primary text-background-dark font-bold py-3 mt-4 rounded-xl hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,208,255,0.4)] transition-all flex items-center justify-center gap-2">
+                        <span class="mp-create-btn-label">Create Match Room</span>
+                        <span
+                            class="mp-create-btn-hint text-xs opacity-70 border border-current rounded px-1 hidden sm:inline">Enter</span>
+                        <span class="mp-create-btn-spinner material-symbols-outlined text-[1.25rem]" aria-hidden="true">progress_activity</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Confirmation View -->
+            <div id="create-room-confirmation" class="hidden flex-col items-center justify-center py-6">
+                <div
+                    class="w-16 h-16 bg-green-500/20 border-2 border-green-500 text-green-400 rounded-full flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(34,197,94,0.3)]">
+                    <span class="material-symbols-outlined text-4xl">check</span>
+                </div>
+                <h2 class="text-2xl font-bold text-white tracking-tight mb-2">Room Created!</h2>
+                <p class="text-slate-400 text-sm text-center mb-6">Share this Room ID with your friends to let them join
+                    your private match.</p>
+
+                <div
+                    class="bg-black/40 border border-white/10 rounded-xl p-6 w-full text-center flex flex-col items-center mb-6">
+                    <span class="text-xs text-primary/70 font-bold uppercase tracking-widest mb-2">Your Room ID</span>
+                    <div class="text-4xl font-mono font-bold text-white tracking-widest" id="generated-room-id">
+                        0000
+                    </div>
+                </div>
+
+                <div class="flex gap-3 w-full">
+                    <button id="close-confirmation-btn"
+                        class="flex-1 bg-white/10 hover:bg-white/20 text-white font-bold py-3 rounded-xl transition-all">
+                        Close
+                    </button>
+                    <button
+                        class="flex-1 bg-primary text-background-dark font-bold py-3 rounded-xl hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,208,255,0.4)] transition-all flex items-center justify-center gap-2">
+                        <span class="material-symbols-outlined text-[0.959rem]">content_copy</span>
+                        Copy ID
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tournaments choice modal (Multiplayer → Tournament) -->
+    <div id="tournaments-choice-modal" class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="tournaments-choice-backdrop" class="absolute inset-0 cursor-pointer"></div>
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10" id="tournaments-choice-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-white tracking-tight">Tournaments</h2>
+                <button id="close-tournaments-choice-btn" type="button" class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <p class="text-sm text-slate-400 mb-5">Join a tournament with a code, pick a public one, or create your own.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="tournaments-choice-join-btn" type="button" class="p-5 rounded-xl border border-white/10 bg-white/[0.04] hover:border-primary/25 hover:bg-primary/10 focus-visible:border-primary/25 focus-visible:bg-primary/10 focus-visible:outline-none text-left transition-colors">
+                    <span class="material-symbols-outlined text-primary text-2xl">login</span>
+                    <span class="block text-white font-bold mt-2">Join a Tournament</span>
+                    <span class="block text-xs text-slate-400 mt-1">Enter a code or browse public tournaments</span>
+                </button>
+                <button id="tournaments-choice-create-btn" type="button" class="p-5 rounded-xl border border-white/10 bg-white/[0.04] hover:border-primary/25 hover:bg-primary/10 focus-visible:border-primary/25 focus-visible:bg-primary/10 focus-visible:outline-none text-left transition-colors">
+                    <span class="material-symbols-outlined text-primary text-2xl">add_circle</span>
+                    <span class="block text-white font-bold mt-2">Create a Tournament</span>
+                    <span class="block text-xs text-slate-400 mt-1">Choose players, best-of and entry</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Join Tournament Modal -->
+    <div id="join-tournament-modal" class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="join-tournament-backdrop" class="absolute inset-0 cursor-pointer"></div>
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10" id="join-tournament-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-white tracking-tight">Join Tournament</h2>
+                <button id="close-join-tournament-btn" type="button" class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <p class="text-slate-400 text-sm mb-6">Enter the 4-digit tournament code from your friend, or join one of the public tournaments below.</p>
+            <div class="flex flex-col gap-4">
+                <div class="relative">
+                    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-primary/70 text-xl">emoji_events</span>
+                    <input type="text" id="join-tournament-pin-input" inputmode="numeric" maxlength="4"
+                        placeholder="e.g. 1234" autocomplete="off"
+                        class="w-full bg-black/40 border border-white/10 rounded-xl py-3 pl-12 pr-4 text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/40 transition-all font-mono tracking-[0.3em] text-center">
+                </div>
+                <button id="submit-join-tournament-btn" type="button"
+                    class="w-full bg-primary text-background-dark font-bold py-3 rounded-xl hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,208,255,0.4)] transition-all flex items-center justify-center">
+                    <span>Join Tournament</span>
+                    <span class="text-xs ml-3 opacity-70 border border-current rounded px-1 hidden sm:inline">Enter</span>
+                </button>
+            </div>
+            <div class="mt-6">
+                <div class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Public Tournaments</div>
+                <div id="public-tournament-list" class="flex flex-col gap-2 max-h-80 overflow-y-auto"></div>
+                <div id="public-tournament-list-empty" class="text-center py-6 text-sm text-slate-500">
+                    No public tournaments right now.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Tournament Modal -->
+    <div id="create-tournament-modal" class="ut-modal-fit fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="create-tournament-backdrop" class="absolute inset-0 cursor-pointer"></div>
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10 ut-modal-fit__panel" id="create-tournament-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-white tracking-tight">Configure Tournament</h2>
+                <button id="close-create-tournament-btn" type="button" class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div class="flex flex-col gap-5">
+                <div>
+                    <label class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide" for="create-tournament-name-input">Tournament Name</label>
+                    <input type="text" id="create-tournament-name-input" placeholder="My Tournament" maxlength="48"
+                        class="w-full bg-black/40 border border-white/10 rounded-xl py-2.5 px-4 text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/40 transition-all">
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Players</label>
+                    <div class="flex flex-wrap gap-2" id="tournament-size-container">
+                            <button type="button" data-value="4" class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">4</button>
+                            <button type="button" data-value="8" class="flex-1 bg-primary text-background-dark py-2 rounded-lg text-sm font-bold transition-all shadow-[0_0_10px_rgba(0,208,255,0.3)]">8</button>
+                            <button type="button" data-value="16" class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">16</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Best of</label>
+                    <div class="flex flex-wrap gap-2" id="tournament-bestof-container">
+                            <button type="button" data-value="1" class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">1</button>
+                            <button type="button" data-value="3" class="flex-1 bg-primary text-background-dark py-2 rounded-lg text-sm font-bold transition-all shadow-[0_0_10px_rgba(0,208,255,0.3)]">3</button>
+                            <button type="button" data-value="5" class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">5</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Test Timer (Seconds)</label>
+                    <div class="flex flex-wrap gap-2" id="tournament-amount-container">
+                            <button type="button" data-value="30" class="flex-1 bg-primary text-background-dark py-2 rounded-lg text-sm font-bold transition-all shadow-[0_0_10px_rgba(0,208,255,0.3)]">30</button>
+                            <button type="button" data-value="60" class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">60</button>
+                            <button type="button" data-value="120" class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">120</button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Settings</label>
+                    <div class="flex items-center w-full gap-2">
+                        <button type="button" id="t-btn-punct" aria-pressed="false" class="ut-t-toggle flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white">
+                            <span class="material-symbols-outlined text-[0.959rem]">alternate_email</span>
+                            <span class="text-sm font-semibold">punctuation</span>
+                        </button>
+                        <button type="button" id="t-btn-num" aria-pressed="false" class="ut-t-toggle flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white">
+                            <span class="material-symbols-outlined text-[0.959rem]">tag</span>
+                            <span class="text-sm font-semibold">numbers</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex flex-col min-w-0">
+                        <p class="text-sm font-semibold text-slate-200">Private tournament</p>
+                        <p id="create-tournament-visibility-hint" class="text-xs text-slate-500">Anyone can find and join it from the Join a Tournament list.</p>
+                    </div>
+                    <div id="t-btn-private" class="mp-toggle-track" role="switch" aria-checked="false" aria-label="Private tournament" tabindex="0">
+                        <div class="mp-toggle-thumb"></div>
+                    </div>
+                </div>
+                <div id="create-tournament-stake"></div>
+                <button id="submit-create-tournament-btn" type="button"
+                    class="mp-create-btn w-full bg-primary text-background-dark font-bold py-3 mt-2 rounded-xl hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,208,255,0.4)] transition-all flex items-center justify-center gap-2">
+                    <span class="mp-create-btn-label">Create Tournament</span>
+                    <span class="mp-create-btn-hint text-xs opacity-70 border border-current rounded px-1 hidden sm:inline">Enter</span>
+                    <span class="mp-create-btn-spinner material-symbols-outlined text-[1.25rem]" aria-hidden="true">progress_activity</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Find Match Modal (Multiplayer → Duel matchmaking) -->
+    <div id="find-match-modal"
+        class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="find-match-backdrop" class="absolute inset-0 cursor-pointer"></div>
+
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10"
+            id="find-match-content">
+            <div id="find-match-choice">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-white tracking-tight">Duel</h2>
+                    <button id="close-find-match-choice-btn"
+                        class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <p class="text-sm text-slate-400 mb-5">Join a waiting player or create a duel with your own settings.</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <button id="join-public-dual-btn" type="button"
+                        class="p-5 rounded-xl border border-white/10 bg-white/[0.04] hover:border-primary/25 hover:bg-primary/10 focus-visible:border-primary/25 focus-visible:bg-primary/10 focus-visible:outline-none text-left transition-colors">
+                        <span class="material-symbols-outlined text-primary text-2xl">groups</span>
+                        <span class="block text-white font-bold mt-2">Join a duel</span>
+                        <span class="block text-xs text-slate-400 mt-1">Browse available matches</span>
+                        <span class="inline-flex mt-3 px-2 py-0.5 rounded border border-white/15 text-[0.533rem] font-mono text-slate-500">Enter</span>
+                    </button>
+                    <button id="create-public-dual-btn" type="button"
+                        class="p-5 rounded-xl border border-white/10 bg-white/[0.04] hover:border-primary/25 hover:bg-primary/10 focus-visible:border-primary/25 focus-visible:bg-primary/10 focus-visible:outline-none text-left transition-colors">
+                        <span class="material-symbols-outlined text-primary text-2xl">add_circle</span>
+                        <span class="block text-white font-bold mt-2">Create a duel</span>
+                        <span class="block text-xs text-slate-400 mt-1">Choose match settings</span>
+                        <span class="inline-flex mt-3 px-2 py-0.5 rounded border border-white/15 text-[0.533rem] font-mono text-slate-500">Tab + Enter</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="find-match-list-view" class="hidden">
+                <div class="flex items-center justify-between mb-5">
+                    <button id="back-from-dual-list-btn" type="button"
+                        class="flex items-center gap-1 text-slate-400 hover:text-white transition-colors">
+                        <span class="material-symbols-outlined text-lg">arrow_back</span>
+                        <span class="text-sm font-semibold">Back</span>
+                    </button>
+                    <h2 class="text-xl font-bold text-white">Available Duels</h2>
+                    <button id="close-find-match-list-btn"
+                        class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <div id="public-dual-list" class="flex flex-col gap-2 max-h-80 overflow-y-auto"></div>
+                <div id="public-dual-list-empty" class="hidden text-center py-10 text-sm text-slate-500">
+                    No players are waiting right now.
+                </div>
+            </div>
+
+            <div id="find-match-form" class="hidden">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-white tracking-tight">Find a Match</h2>
+                    <button id="close-find-match-btn"
+                        class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-col gap-5">
+                    <div>
+                        <label id="fm-amount-label"
+                            class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Test Timer
+                            (Seconds)</label>
+                        <div class="flex flex-wrap gap-2" id="fm-amount-container">
+                            <button type="button"
+                                class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">15</button>
+                            <button type="button"
+                                class="flex-1 bg-primary text-background-dark py-2 rounded-lg text-sm font-bold transition-all shadow-[0_0_10px_rgba(0,208,255,0.3)]">30</button>
+                            <button type="button"
+                                class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">60</button>
+                            <button type="button"
+                                class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">120</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Settings</label>
+                        <div class="flex items-center w-full gap-2">
+                            <div id="fm-btn-punct"
+                                class="flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white group">
+                                <span class="material-symbols-outlined text-[0.959rem]">alternate_email</span>
+                                <span
+                                    class="text-sm font-semibold text-slate-300 group-hover:text-white transition-colors">punctuation</span>
+                            </div>
+                            <div id="fm-btn-num"
+                                class="flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white group">
+                                <span class="shrink-0 inline-flex text-[0.959rem] leading-none" aria-hidden="true" style="width:1em;height:1em"><svg viewBox="0 0 24 24" fill="currentColor" style="width:1em;height:1em;display:block"><path d="M5.5 15v-4.5H4V9h3v6zM9 15v-2.5q0-.425.288-.712T10 11.5h2v-1H9V9h3.5q.425 0 .713.288T13.5 10v1.5q0 .425-.288.713t-.712.287h-2v1h3V15zm6 0v-1.5h3v-1h-2v-1h2v-1h-3V9h3.5q.425 0 .713.288T19.5 10v4q0 .425-.288.713T18.5 15z"/></svg></span>
+                                <span
+                                    class="text-sm font-semibold text-slate-300 group-hover:text-white transition-colors">numbers</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="fm-stake"></div>
+
+                    <button id="submit-find-match-btn"
+                        class="mp-create-btn w-full bg-primary text-background-dark font-bold py-3 mt-4 rounded-xl hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,208,255,0.4)] transition-all flex items-center justify-center gap-2">
+                        <span class="mp-create-btn-label">Find Match</span>
+                        <span
+                            class="mp-create-btn-hint text-xs opacity-70 border border-current rounded px-1 hidden sm:inline">Enter</span>
+                        <span class="mp-create-btn-spinner material-symbols-outlined text-[1.25rem]" aria-hidden="true">progress_activity</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+// --- SPA lifecycle (auto-injected) ---
+const __pageAbort = new AbortController();
+const __pageSignal = __pageAbort.signal;
+const __pageTimers = [];
+const __origDocAEL = document.addEventListener.bind(document);
+const __origWinAEL = window.addEventListener.bind(window);
+const __origSetInterval = window.setInterval.bind(window);
+const __origSetTimeout = window.setTimeout.bind(window);
+const __origClearInterval = window.clearInterval.bind(window);
+const __origClearTimeout = window.clearTimeout.bind(window);
+function __spaMergeSignal(options) {
+    if (options && typeof options === 'object') {
+        if (options.signal) return options;
+        return Object.assign({}, options, { signal: __pageSignal });
+    }
+    if (typeof options === 'boolean') return { capture: options, signal: __pageSignal };
+    return { signal: __pageSignal };
+}
+document.addEventListener = function(type, listener, options) {
+    return __origDocAEL(type, listener, __spaMergeSignal(options));
+};
+window.addEventListener = function(type, listener, options) {
+    return __origWinAEL(type, listener, __spaMergeSignal(options));
+};
+window.setInterval = function(handler, timeout) {
+    const id = __origSetInterval(handler, timeout);
+    __pageTimers.push({ kind: 'interval', id: id });
+    return id;
+};
+window.setTimeout = function(handler, timeout) {
+    const id = __origSetTimeout(handler, timeout);
+    __pageTimers.push({ kind: 'timeout', id: id });
+    return id;
+};
+
+window.__spaPageInit = function() {
+            const MP_MODAL_IDS = [
+                'rooms-choice-modal',
+                'join-room-modal',
+                'create-room-modal',
+                'find-match-modal',
+                'tournaments-choice-modal',
+                'join-tournament-modal',
+                'create-tournament-modal'
+            ];
+
+            function getMpModals() {
+                return MP_MODAL_IDS
+                    .map(id => document.getElementById(id))
+                    .filter(Boolean);
+            }
+
+            function isModalVisible(modal) {
+                return modal && !modal.classList.contains('opacity-0') && !modal.classList.contains('pointer-events-none');
+            }
+
+            function setPageBackgroundInert(inert) {
+                const mainEl = document.querySelector('#spa-page-root > main, #spa-content > main');
+                [mainEl].forEach(el => {
+                    if (!el) return;
+                    if (inert) el.setAttribute('inert', '');
+                    else el.removeAttribute('inert');
+                });
+                getMpModals().forEach(modal => modal.removeAttribute('inert'));
+                document.getElementById('dual-global-widget')?.removeAttribute('inert');
+            }
+
+            function releaseInertIfNoModals() {
+                if (!getMpModals().some(isModalVisible)) setPageBackgroundInert(false);
+            }
+
+            function markModalClosed(modal) {
+                if (!modal) return;
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                releaseInertIfNoModals();
+            }
+
+            // Reset any stale inert left from a prior visit or aborted modal close.
+            setPageBackgroundInert(false);
+
+            function setCreateButtonLoading(button, loading) {
+                if (!button) return;
+                button.disabled = !!loading;
+                button.setAttribute('aria-busy', loading ? 'true' : 'false');
+                button.classList.toggle('is-loading', !!loading);
+            }
+
+            const mpAvailabilityBanner = document.getElementById('mp-availability-banner');
+            const mpOpenDualBtn = document.getElementById('mp-open-dual-btn');
+            const mpOpenRoomBtn = document.getElementById('mp-open-room-btn');
+
+            function isMultiplayerUnavailable() {
+                if (isMobileMultiplayerBlocked()) {
+                    return true;
+                }
+                const status = window.usertypoMultiplayer?.getAvailability?.()?.status;
+                return status === 'offline' || status === 'maintenance';
+            }
+
+            function isMobileMultiplayerBlocked() {
+                return !!(window.usertypoMobile && typeof window.usertypoMobile.isMultiplayerBlocked === 'function'
+                    && window.usertypoMobile.isMultiplayerBlocked());
+            }
+
+            function applyMultiplayerAvailability(detail) {
+                const info = detail || window.usertypoMultiplayer?.getAvailability?.() || { status: 'unknown' };
+                const mobileBlocked = isMobileMultiplayerBlocked();
+                const serverUnavailable = info.status === 'offline' || info.status === 'maintenance';
+                const roomsUnavailable = mobileBlocked || serverUnavailable;
+                if (mpAvailabilityBanner) {
+                    if (mobileBlocked) {
+                        mpAvailabilityBanner.textContent = window.usertypoMobile.DESKTOP_ONLY_MESSAGE
+                            || 'Multiplayer is currently only available on PC';
+                        mpAvailabilityBanner.classList.remove('hidden');
+                    } else if (serverUnavailable && info.message) {
+                        mpAvailabilityBanner.textContent = info.message;
+                        mpAvailabilityBanner.classList.remove('hidden');
+                    } else {
+                        mpAvailabilityBanner.textContent = '';
+                        mpAvailabilityBanner.classList.add('hidden');
+                    }
+                }
+                // Dual stays usable offline for the always-available local bot match.
+                if (mpOpenDualBtn) {
+                    mpOpenDualBtn.disabled = mobileBlocked;
+                    mpOpenDualBtn.classList.toggle('opacity-50', mobileBlocked);
+                    mpOpenDualBtn.classList.toggle('pointer-events-none', mobileBlocked);
+                    mpOpenDualBtn.setAttribute('aria-disabled', mobileBlocked ? 'true' : 'false');
+                }
+                [mpOpenRoomBtn, document.getElementById('mp-open-tournament-btn')].forEach((btn) => {
+                    if (!btn) return;
+                    btn.disabled = roomsUnavailable;
+                    btn.classList.toggle('opacity-50', roomsUnavailable);
+                    btn.classList.toggle('pointer-events-none', roomsUnavailable);
+                    btn.setAttribute('aria-disabled', roomsUnavailable ? 'true' : 'false');
+                });
+            }
+
+            window.addEventListener('usertypo:multiplayer:availability', (event) => {
+                applyMultiplayerAvailability(event.detail);
+            });
+            window.addEventListener('offline', () => {
+                applyMultiplayerAvailability({
+                    status: 'offline',
+                    message: 'You appear to be offline. Check your internet connection and try again.',
+                });
+            });
+            window.addEventListener('online', () => {
+                applyMultiplayerAvailability(window.usertypoMultiplayer?.getAvailability?.());
+                window.usertypoMultiplayer?.refreshAvailability?.();
+            });
+            applyMultiplayerAvailability();
+            window.usertypoMultiplayer?.refreshAvailability?.();
+
+            function toggleModalSetting(btn) {
+                const isActive = btn.classList.contains('text-primary');
+                if (isActive) {
+                    btn.classList.remove('text-primary', 'border-primary/20', 'bg-primary/10', 'shadow-[0_0_10px_rgba(0,208,255,0.2)]');
+                    btn.classList.add('text-slate-400', 'border-white/5', 'bg-black/20');
+                    btn.querySelector('span:nth-child(2)').classList.add('text-slate-300');
+                } else {
+                    btn.classList.add('text-primary', 'border-primary/20', 'bg-primary/10', 'shadow-[0_0_10px_rgba(0,208,255,0.2)]');
+                    btn.classList.remove('text-slate-400', 'border-white/5', 'bg-black/20');
+                    btn.querySelector('span:nth-child(2)').classList.remove('text-slate-300');
+                }
+            }
+
+            // --- ROOMS CHOICE MODAL LOGIC ---
+            const roomsChoiceModal = document.getElementById('rooms-choice-modal');
+            const roomsChoiceBackdrop = document.getElementById('rooms-choice-backdrop');
+            const roomsChoiceContent = document.getElementById('rooms-choice-content');
+            const closeRoomsChoiceBtn = document.getElementById('close-rooms-choice-btn');
+            const roomsChoiceJoinBtn = document.getElementById('rooms-choice-join-btn');
+            const roomsChoiceCreateBtn = document.getElementById('rooms-choice-create-btn');
+            let roomsChoiceKeyboardTarget = 'join';
+
+            function closeRoomsChoiceModal() {
+                markModalClosed(roomsChoiceModal);
+                if (roomsChoiceContent) {
+                    roomsChoiceContent.classList.remove('scale-100');
+                    roomsChoiceContent.classList.add('scale-95');
+                }
+            }
+
+            function openRoomsChoiceModal() {
+                roomsChoiceKeyboardTarget = 'join';
+                if (document.activeElement === roomsChoiceCreateBtn || document.activeElement === roomsChoiceJoinBtn) {
+                    document.activeElement.blur();
+                }
+                roomsChoiceModal.classList.remove('opacity-0', 'pointer-events-none');
+                roomsChoiceModal.removeAttribute('inert');
+                roomsChoiceContent.classList.remove('scale-95');
+                roomsChoiceContent.classList.add('scale-100');
+                setPageBackgroundInert(true);
+            }
+
+            if (closeRoomsChoiceBtn) closeRoomsChoiceBtn.addEventListener('click', closeRoomsChoiceModal);
+            if (roomsChoiceBackdrop) roomsChoiceBackdrop.addEventListener('click', closeRoomsChoiceModal);
+
+            // --- JOIN ROOM MODAL LOGIC ---
+            const joinRoomModal = document.getElementById('join-room-modal');
+            const closeJoinModalBtn = document.getElementById('close-join-modal-btn');
+            const joinRoomBackdrop = document.getElementById('join-room-backdrop');
+            const joinRoomContent = document.getElementById('join-room-content');
+            const joinRoomPinInput = document.getElementById('join-room-pin-input');
+            const submitJoinRoomBtn = document.getElementById('submit-join-room-btn');
+
+            async function navigateToJoinedRoom(pin, roomName) {
+                const code = String(pin).replace(/\D/g, '').slice(0, 4);
+                if (code.length !== 4) return;
+                if (!window.usertypoMultiplayer) return;
+                submitJoinRoomBtn.disabled = true;
+                try {
+                    const result = await window.usertypoMultiplayer.joinRoomCode(code);
+                    navigateTo('/room?' + new URLSearchParams({
+                        join: '1',
+                        room: result.roomId,
+                        code: code,
+                        name: roomName || 'Private Room',
+                    }).toString());
+                } catch (error) {
+                    const msg = String(error && error.message || '');
+                    if (/full/i.test(msg)) {
+                        window.usertypoNotifications?.showToast('This room is full.', 'groups');
+                    } else {
+                        window.usertypoNotifications?.showToast(msg || 'Room not found', 'error');
+                    }
+                } finally {
+                    submitJoinRoomBtn.disabled = false;
+                }
+            }
+
+            // --- PUBLIC ROOM LISTINGS (Join Room modal) ---
+            const publicRoomList = document.getElementById('public-room-list');
+            const publicRoomListEmpty = document.getElementById('public-room-list-empty');
+
+            function decodeRoomListingConfig(raw) {
+                const arr = Array.isArray(raw) ? raw : [];
+                return {
+                    mode: 'time',
+                    amount: Number(arr[1]) || 30,
+                    lang: arr[2] || 'english',
+                    punct: arr[3] === 1,
+                    nums: arr[4] === 1,
+                    stake: Number(arr[5]) || 0,
+                };
+            }
+
+            function renderPublicRoomListings(rows) {
+                if (!publicRoomList || !publicRoomListEmpty) return;
+                publicRoomList.innerHTML = '';
+                const rooms = Array.isArray(rows) ? rows : [];
+                rooms.forEach(room => {
+                    if (!room || !room.roomCode) return;
+                    const config = decodeRoomListingConfig(room.config);
+                    const players = Number(room.players) || 0;
+                    const maxPlayers = Number(room.maxPlayers) || 8;
+                    const isFull = players >= maxPlayers;
+                    const inRace = !!room.state && room.state !== 'waiting';
+
+                    const item = document.createElement('div');
+                    item.className = 'flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/[0.035]';
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0 flex-1';
+                    const name = document.createElement('div');
+                    name.className = 'text-sm text-white font-bold flex items-center min-w-0';
+                    const nameText = document.createElement('span');
+                    nameText.className = 'truncate';
+                    nameText.textContent = room.roomName || 'Public Room';
+                    name.appendChild(nameText);
+                    const details = document.createElement('div');
+                    details.className = 'text-xs text-slate-400 mt-1';
+                    details.textContent = [
+                        window.usertypoMultiplayer?.describeConfig(config) || (config.amount + ' seconds'),
+                        players + '/' + maxPlayers + ' players',
+                        'host ' + (room.hostName || 'Player'),
+                        inRace ? (room.state === 'finished' ? 'on results' : 'in race') : '',
+                    ].filter(Boolean).join(' · ');
+                    const joinButton = document.createElement('button');
+                    joinButton.type = 'button';
+                    joinButton.className = 'px-3 py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+                    joinButton.textContent = isFull ? 'Full' : 'Join';
+                    joinButton.disabled = isFull;
+                    joinButton.addEventListener('click', async () => {
+                        joinButton.disabled = true;
+                        try {
+                            await navigateToJoinedRoom(room.roomCode, room.roomName || 'Public Room');
+                        } finally {
+                            joinButton.disabled = false;
+                        }
+                    });
+                    info.append(name, details);
+                    item.append(info, joinButton);
+                    publicRoomList.appendChild(item);
+                });
+                publicRoomListEmpty.classList.toggle('hidden', publicRoomList.childElementCount > 0);
+            }
+
+            async function refreshPublicRoomListings() {
+                const api = window.usertypoMultiplayer;
+                if (!api) {
+                    renderPublicRoomListings([]);
+                    return;
+                }
+                if (typeof api.getRoomListings === 'function') {
+                    renderPublicRoomListings(api.getRoomListings());
+                }
+                if (typeof api.loadRoomListings !== 'function' || isMultiplayerUnavailable()) return;
+                try {
+                    renderPublicRoomListings(await api.loadRoomListings());
+                } catch (_) {
+                    // Code entry still works if the list cannot load.
+                }
+            }
+
+            window.addEventListener('usertypo:multiplayer:roomListings', (event) => {
+                if (isModalVisible(joinRoomModal)) renderPublicRoomListings(event.detail);
+            });
+
+            function handleJoinPinInput() {
+                if (!joinRoomPinInput) return;
+                const digits = joinRoomPinInput.value.replace(/\D/g, '').slice(0, 4);
+                if (joinRoomPinInput.value !== digits) joinRoomPinInput.value = digits;
+            }
+
+            function openJoinModal() {
+                if (joinRoomPinInput) {
+                    joinRoomPinInput.value = '';
+                    setTimeout(() => joinRoomPinInput.focus(), 100);
+                }
+
+                joinRoomModal.classList.remove('opacity-0', 'pointer-events-none');
+                joinRoomModal.removeAttribute('inert');
+                joinRoomContent.classList.remove('scale-95');
+                joinRoomContent.classList.add('scale-100');
+                setPageBackgroundInert(true);
+                refreshPublicRoomListings();
+            }
+
+            function closeJoinModal() {
+                markModalClosed(joinRoomModal);
+                joinRoomContent.classList.remove('scale-100');
+                joinRoomContent.classList.add('scale-95');
+                if (joinRoomPinInput) joinRoomPinInput.value = '';
+            }
+
+            if (closeJoinModalBtn) closeJoinModalBtn.addEventListener('click', closeJoinModal);
+            if (joinRoomBackdrop) joinRoomBackdrop.addEventListener('click', closeJoinModal);
+            if (joinRoomPinInput) {
+                joinRoomPinInput.addEventListener('input', handleJoinPinInput);
+                joinRoomPinInput.addEventListener('paste', (e) => {
+                    e.preventDefault();
+                    const pasted = (e.clipboardData || window.clipboardData).getData('text');
+                    joinRoomPinInput.value = pasted.replace(/\D/g, '').slice(0, 4);
+                    handleJoinPinInput();
+                });
+            }
+            if (submitJoinRoomBtn) {
+                submitJoinRoomBtn.addEventListener('click', () => navigateToJoinedRoom(joinRoomPinInput?.value || ''));
+            }
+
+            // --- CREATE ROOM MODAL LOGIC ---
+            const createRoomModal = document.getElementById('create-room-modal');
+            const closeCreateModalBtn = document.getElementById('close-create-modal-btn');
+            const createRoomBackdrop = document.getElementById('create-room-backdrop');
+            const createRoomContent = document.getElementById('create-room-content');
+
+            const createRoomForm = document.getElementById('create-room-form');
+            const createRoomConfirmation = document.getElementById('create-room-confirmation');
+            const submitCreateRoomBtn = document.getElementById('submit-create-room-btn');
+            const createRoomStakeEl = document.getElementById('create-room-stake');
+            const closeConfirmationBtn = document.getElementById('close-confirmation-btn');
+            const generatedRoomIdSpan = document.getElementById('generated-room-id');
+
+            function openCreateModal() {
+                resetCreateRoomForm();
+
+                createRoomModal.classList.remove('opacity-0', 'pointer-events-none');
+                if (createRoomStakeEl && window.usertypoStake) {
+                    window.usertypoStake.mount(createRoomStakeEl, { kind: 'room', value: 0 });
+                }
+                createRoomModal.removeAttribute('inert');
+                createRoomContent.classList.remove('scale-95');
+                createRoomContent.classList.add('scale-100');
+                setPageBackgroundInert(true);
+            }
+
+            function closeCreateModal() {
+                markModalClosed(createRoomModal);
+                createRoomContent.classList.remove('scale-100');
+                createRoomContent.classList.add('scale-95');
+                createRoomForm.classList.remove('hidden');
+                createRoomConfirmation.classList.add('hidden');
+                createRoomConfirmation.classList.remove('flex');
+            }
+
+            if (roomsChoiceJoinBtn) {
+                roomsChoiceJoinBtn.addEventListener('click', () => {
+                    closeRoomsChoiceModal();
+                    openJoinModal();
+                });
+            }
+            if (roomsChoiceCreateBtn) {
+                roomsChoiceCreateBtn.addEventListener('click', () => {
+                    closeRoomsChoiceModal();
+                    openCreateModal();
+                });
+            }
+
+            document.addEventListener('keydown', (e) => {
+                if (isModalVisible(roomsChoiceModal)) {
+                    if (e.key === 'Tab') {
+                        if (window.usertypo_settingsApi?.areKeyboardShortcutsEnabled
+                            && !window.usertypo_settingsApi.areKeyboardShortcutsEnabled()) {
+                            return;
+                        }
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        roomsChoiceKeyboardTarget = 'create';
+                        roomsChoiceCreateBtn?.focus();
+                        return;
+                    }
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        if (roomsChoiceKeyboardTarget === 'create') roomsChoiceCreateBtn?.click();
+                        else roomsChoiceJoinBtn?.click();
+                    }
+                    return;
+                }
+                if (e.key !== 'Enter') return;
+                if (isModalVisible(createRoomModal) && createRoomForm && !createRoomForm.classList.contains('hidden')) {
+                    if (createRoomConfirmation && !createRoomConfirmation.classList.contains('hidden')) return;
+                    if (e.target.closest && e.target.closest('#close-create-modal-btn')) return;
+                    e.preventDefault();
+                    submitCreateRoomBtn?.click();
+                    return;
+                }
+                if (isModalVisible(joinRoomModal)) {
+                    if (e.target.closest && e.target.closest('#close-join-modal-btn, #public-room-list')) return;
+                    e.preventDefault();
+                    navigateToJoinedRoom(joinRoomPinInput?.value || '');
+                }
+            });
+
+            if (closeCreateModalBtn) closeCreateModalBtn.addEventListener('click', closeCreateModal);
+            if (createRoomBackdrop) createRoomBackdrop.addEventListener('click', closeCreateModal);
+
+            // --- AMOUNT BUTTON SELECTION LOGIC ---
+            const roomAmountContainer = document.getElementById('room-amount-container');
+
+            if (roomAmountContainer) {
+                const timerBtns = roomAmountContainer.querySelectorAll('button');
+                timerBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        timerBtns.forEach(b => {
+                            b.classList.remove('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                            b.classList.add('bg-white/10', 'text-slate-200', 'border-transparent');
+                        });
+                        btn.classList.remove('bg-white/10', 'text-slate-200', 'border-transparent');
+                        btn.classList.add('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                    });
+                });
+            }
+
+            if (submitCreateRoomBtn) {
+                submitCreateRoomBtn.addEventListener('click', async () => {
+                    let selectedAmount = 30;
+
+                    if (roomAmountContainer) {
+                        roomAmountContainer.querySelectorAll('button').forEach(btn => {
+                            if (btn.classList.contains('bg-primary')) {
+                                const val = parseInt(btn.textContent);
+                                if (!isNaN(val)) selectedAmount = val;
+                            }
+                        });
+                    }
+
+                    // Get punctuation and numbers state
+                    const punctBtn = document.getElementById('btn-punct');
+                    const numBtn = document.getElementById('btn-num');
+                    const usePunct = punctBtn && punctBtn.classList.contains('text-primary') ? '1' : '0';
+                    const useNums = numBtn && numBtn.classList.contains('text-primary') ? '1' : '0';
+
+                    const isPrivate = isPrivateRoomSelected();
+                    const roomNameInput = document.getElementById('create-room-name-input');
+                    const roomName = roomNameInput && roomNameInput.value.trim()
+                        ? roomNameInput.value.trim()
+                        : (isPrivate ? 'Private Room' : 'Public Room');
+
+                    submitCreateRoomBtn.disabled = true;
+                    setCreateButtonLoading(submitCreateRoomBtn, true);
+                    try {
+                        const result = await window.usertypoMultiplayer.createRoom({
+                            name: roomName,
+                            maxPlayers: 8,
+                            isPrivate: isPrivate,
+                            config: {
+                                mode: 'time',
+                                amount: selectedAmount,
+                                lang: 'english',
+                                punct: usePunct,
+                                nums: useNums,
+                                stake: createRoomStakeEl && createRoomStakeEl.__utStake ? createRoomStakeEl.__utStake.get() : 0,
+                            },
+                        });
+                        navigateTo('/room?' + new URLSearchParams({
+                            room: result.roomId,
+                            code: result.roomCode,
+                            name: roomName || result.roomName || 'Private Room',
+                            host: '1',
+                        }).toString());
+                    } catch (error) {
+                        window.usertypoNotifications?.showToast(error.message || 'Could not create room', 'error');
+                        setCreateButtonLoading(submitCreateRoomBtn, false);
+                    }
+                });
+            }
+
+            if (closeConfirmationBtn) closeConfirmationBtn.addEventListener('click', closeCreateModal);
+
+            // Modifiers Toggle Logic
+            const toggleBtnPunct = document.getElementById('btn-punct');
+            const toggleBtnNum = document.getElementById('btn-num');
+
+            const toggleBtnPrivate = document.getElementById('btn-private');
+            const visibilityHint = document.getElementById('create-room-visibility-hint');
+
+            function isPrivateRoomSelected() {
+                return !!(toggleBtnPrivate && toggleBtnPrivate.classList.contains('on'));
+            }
+
+            function syncPrivateToggleState() {
+                const on = isPrivateRoomSelected();
+                if (toggleBtnPrivate) toggleBtnPrivate.setAttribute('aria-checked', on ? 'true' : 'false');
+                if (visibilityHint) {
+                    visibilityHint.textContent = on
+                        ? 'Only people with the Room ID can join.'
+                        : 'Anyone can find and join this room from the Join a Room list.';
+                }
+            }
+
+            if (toggleBtnPrivate) {
+                toggleBtnPrivate.addEventListener('click', () => {
+                    toggleBtnPrivate.classList.toggle('on');
+                    syncPrivateToggleState();
+                });
+                toggleBtnPrivate.addEventListener('keydown', (e) => {
+                    if (e.key !== ' ') return;
+                    e.preventDefault();
+                    toggleBtnPrivate.click();
+                });
+            }
+
+            if (toggleBtnPunct) toggleBtnPunct.addEventListener('click', () => toggleModalSetting(toggleBtnPunct));
+            if (toggleBtnNum) toggleBtnNum.addEventListener('click', () => toggleModalSetting(toggleBtnNum));
+
+            function resetCreateRoomForm() {
+                const roomNameInput = document.getElementById('create-room-name-input');
+                if (roomNameInput) roomNameInput.value = '';
+
+                if (roomAmountContainer) {
+                    const btns = roomAmountContainer.querySelectorAll('button');
+                    btns.forEach(btn => {
+                        btn.classList.remove('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                        btn.classList.add('bg-white/10', 'text-slate-200', 'border-transparent');
+                    });
+                    const thirtyBtn = Array.from(btns).find(b => b.textContent.trim() === '30');
+                    if (thirtyBtn) {
+                        thirtyBtn.classList.remove('bg-white/10', 'text-slate-200', 'border-transparent');
+                        thirtyBtn.classList.add('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                    }
+                }
+
+                if (toggleBtnPrivate) toggleBtnPrivate.classList.remove('on');
+                [toggleBtnPunct, toggleBtnNum].forEach(btn => {
+                    if (btn && btn.classList.contains('text-primary')) {
+                        toggleModalSetting(btn);
+                    }
+                });
+                syncPrivateToggleState();
+            }
+
+            // --- FIND MATCH (DUAL) MODAL LOGIC ---
+            const findMatchModal = document.getElementById('find-match-modal');
+            const findMatchBackdrop = document.getElementById('find-match-backdrop');
+            const findMatchContent = document.getElementById('find-match-content');
+            const closeFindMatchBtn = document.getElementById('close-find-match-btn');
+            const closeFindMatchChoiceBtn = document.getElementById('close-find-match-choice-btn');
+            const closeFindMatchListBtn = document.getElementById('close-find-match-list-btn');
+            const submitFindMatchBtn = document.getElementById('submit-find-match-btn');
+            const findMatchChoice = document.getElementById('find-match-choice');
+            const findMatchForm = document.getElementById('find-match-form');
+            const findMatchListView = document.getElementById('find-match-list-view');
+            const joinPublicDualBtn = document.getElementById('join-public-dual-btn');
+            const createPublicDualBtn = document.getElementById('create-public-dual-btn');
+            const backFromDualListBtn = document.getElementById('back-from-dual-list-btn');
+            const publicDualList = document.getElementById('public-dual-list');
+            const publicDualListEmpty = document.getElementById('public-dual-list-empty');
+            const fmAmountContainer = document.getElementById('fm-amount-container');
+            const fmStakeEl = document.getElementById('fm-stake');
+            const fmBtnPunct = document.getElementById('fm-btn-punct');
+            const fmBtnNum = document.getElementById('fm-btn-num');
+            let dualChoiceKeyboardTarget = 'join';
+
+            function resetFindMatchForm() {
+                fmAmountContainer.querySelectorAll('button').forEach(btn => {
+                    btn.classList.remove('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                    btn.classList.add('bg-white/10', 'text-slate-200', 'border-transparent');
+                });
+
+                const defaultBtn = Array.from(fmAmountContainer.querySelectorAll('button'))
+                    .find(b => b.textContent.trim() === '30');
+                if (defaultBtn) {
+                    defaultBtn.classList.remove('bg-white/10', 'text-slate-200', 'border-transparent');
+                    defaultBtn.classList.add('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                }
+
+                [fmBtnPunct, fmBtnNum].forEach(btn => {
+                    if (btn && btn.classList.contains('text-primary')) toggleModalSetting(btn);
+                });
+            }
+
+            function openFindMatchModal() {
+                resetFindMatchForm();
+                dualChoiceKeyboardTarget = 'join';
+                if (document.activeElement === createPublicDualBtn || document.activeElement === joinPublicDualBtn) {
+                    document.activeElement.blur();
+                }
+                findMatchChoice?.classList.remove('hidden');
+                findMatchForm?.classList.add('hidden');
+                findMatchListView?.classList.add('hidden');
+                findMatchModal.classList.remove('opacity-0', 'pointer-events-none');
+                findMatchModal.removeAttribute('inert');
+                findMatchContent.classList.remove('scale-95');
+                findMatchContent.classList.add('scale-100');
+                setPageBackgroundInert(true);
+            }
+
+            function closeFindMatchModal() {
+                markModalClosed(findMatchModal);
+                findMatchContent.classList.remove('scale-100');
+                findMatchContent.classList.add('scale-95');
+            }
+
+            function showFindMatchChoice() {
+                dualChoiceKeyboardTarget = 'join';
+                findMatchChoice?.classList.remove('hidden');
+                findMatchForm?.classList.add('hidden');
+                findMatchListView?.classList.add('hidden');
+            }
+
+            function decodeListingConfig(row) {
+                const raw = Array.isArray(row?.[2]) ? row[2] : [];
+                return {
+                    mode: 'time',
+                    amount: Number(raw[1]) || 30,
+                    lang: raw[2] || 'english',
+                    punct: raw[3] === 1,
+                    nums: raw[4] === 1,
+                    stake: Number(raw[5]) || 0,
+                };
+            }
+
+            var LOCAL_BOT_LISTING_CONFIG = {
+                mode: 'time',
+                amount: 30,
+                lang: 'english',
+                punct: false,
+                nums: false,
+            };
+
+            function appendDualListingRow(options) {
+                if (!publicDualList) return;
+                const config = options.config || LOCAL_BOT_LISTING_CONFIG;
+                const item = document.createElement('div');
+                item.className = 'flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/[0.035]';
+                const info = document.createElement('div');
+                info.className = 'min-w-0 flex-1';
+                const name = document.createElement('div');
+                name.className = 'text-sm text-white font-bold flex items-center min-w-0';
+                const nameText = document.createElement('span');
+                nameText.className = 'truncate';
+                nameText.textContent = options.name || 'Player';
+                name.appendChild(nameText);
+                const deviceBadge = window.usertypoMobile?.createDeviceBadge?.(!!options.mobile);
+                if (deviceBadge) name.appendChild(deviceBadge);
+                const details = document.createElement('div');
+                details.className = 'text-xs text-slate-400 mt-1';
+                details.textContent = window.usertypoMultiplayer?.describeConfig(config) || (config.amount + ' seconds');
+                const joinButton = document.createElement('button');
+                joinButton.type = 'button';
+                joinButton.className = 'px-3 py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 text-xs font-bold transition-colors';
+                const joinStake = Number(config.stake) || 0;
+                if (joinStake > 0 && window.usertypoStake) {
+                    // Paid duel: the button says what joining costs.
+                    joinButton.innerHTML = 'Join · ' + window.usertypoStake.coin(joinStake);
+                    joinButton.title = 'Costs ' + joinStake + ' coins. Winner gets ' + Math.floor(joinStake * 2 * 0.9) + '.';
+                } else {
+                    joinButton.textContent = 'Join';
+                }
+                joinButton.addEventListener('click', async () => {
+                    joinButton.disabled = true;
+                    try {
+                        if (typeof options.onJoin === 'function') {
+                            await options.onJoin();
+                        }
+                        closeFindMatchModal();
+                    } catch (error) {
+                        joinButton.disabled = false;
+                        window.usertypoNotifications?.showToast(error.message || 'Could not join duel', 'error');
+                    }
+                });
+                info.append(name, details);
+                item.append(info, joinButton);
+                publicDualList.appendChild(item);
+            }
+
+            function renderPublicDualListings(rows) {
+                if (!publicDualList || !publicDualListEmpty) return;
+                publicDualList.innerHTML = '';
+                const listings = Array.isArray(rows) ? rows : [];
+
+                // Always available offline — local bot dual, styled like a normal listing.
+                appendDualListingRow({
+                    name: 'TypeBot',
+                    config: LOCAL_BOT_LISTING_CONFIG,
+                    onJoin: function () {
+                        if (!window.DualMatch || typeof window.DualMatch.startLocalBot !== 'function') {
+                            return Promise.reject(new Error('Bot duel is not ready.'));
+                        }
+                        return window.DualMatch.startLocalBot(LOCAL_BOT_LISTING_CONFIG);
+                    },
+                });
+
+                listings.forEach(row => {
+                    const config = decodeListingConfig(row);
+                    appendDualListingRow({
+                        name: row[1] || 'Player',
+                        mobile: row[4] === 1,
+                        config: config,
+                        onJoin: function () {
+                            if (!window.usertypoMultiplayer || typeof window.usertypoMultiplayer.joinListing !== 'function') {
+                                return Promise.reject(new Error('Multiplayer is not ready.'));
+                            }
+                            return window.usertypoMultiplayer.joinListing(row[0]);
+                        },
+                    });
+                });
+
+                // Bot row is always present, so the empty state stays hidden.
+                publicDualListEmpty.classList.add('hidden');
+            }
+
+            async function showPublicDualList() {
+                findMatchChoice?.classList.add('hidden');
+                findMatchForm?.classList.add('hidden');
+                findMatchListView?.classList.remove('hidden');
+                // Show the bot row immediately so offline / server-down still works.
+                renderPublicDualListings([]);
+                if (!window.usertypoMultiplayer || typeof window.usertypoMultiplayer.loadListings !== 'function') {
+                    return;
+                }
+                if (isMultiplayerUnavailable()) {
+                    return;
+                }
+                try {
+                    renderPublicDualListings(await window.usertypoMultiplayer.loadListings());
+                } catch (_) {
+                    // Keep the local bot row; human listings are optional.
+                }
+            }
+
+            function collectFmConfig() {
+                let selectedAmount = 30;
+
+                fmAmountContainer.querySelectorAll('button').forEach(btn => {
+                    if (btn.classList.contains('bg-primary')) {
+                        const val = parseInt(btn.textContent, 10);
+                        if (!isNaN(val)) selectedAmount = val;
+                    }
+                });
+
+                const usePunct = fmBtnPunct && fmBtnPunct.classList.contains('text-primary') ? '1' : '0';
+                const useNums = fmBtnNum && fmBtnNum.classList.contains('text-primary') ? '1' : '0';
+
+                return {
+                    mode: 'time',
+                    amount: selectedAmount,
+                    lang: 'english',
+                    punct: usePunct,
+                    nums: useNums,
+                    stake: fmStakeEl && fmStakeEl.__utStake ? fmStakeEl.__utStake.get() : 0,
+                    avatar: ''
+                };
+            }
+
+            // Wire up the page-level buttons to open the modals
+            if (mpOpenDualBtn) {
+                mpOpenDualBtn.addEventListener('click', () => {
+                    if (window.usertypoMobile && window.usertypoMobile.blockMultiplayerIfMobile()) return;
+                    // Dual stays open offline so users can join the local bot listing.
+                    openFindMatchModal();
+                    showFindMatchChoice();
+                });
+            }
+            if (mpOpenRoomBtn) {
+                mpOpenRoomBtn.addEventListener('click', () => {
+                    if (window.usertypoMobile && window.usertypoMobile.blockMultiplayerIfMobile()) return;
+                    if (isMultiplayerUnavailable()) return;
+                    openRoomsChoiceModal();
+                });
+            }
+
+            // --- TOURNAMENTS (choice, join, create) ---
+            const tChoiceModal = document.getElementById('tournaments-choice-modal');
+            const tChoiceContent = document.getElementById('tournaments-choice-content');
+            const tJoinModal = document.getElementById('join-tournament-modal');
+            const tJoinContent = document.getElementById('join-tournament-content');
+            const tJoinInput = document.getElementById('join-tournament-pin-input');
+            const tJoinSubmit = document.getElementById('submit-join-tournament-btn');
+            const tList = document.getElementById('public-tournament-list');
+            const tListEmpty = document.getElementById('public-tournament-list-empty');
+            const tCreateModal = document.getElementById('create-tournament-modal');
+            const tCreateContent = document.getElementById('create-tournament-content');
+            const tCreateSubmit = document.getElementById('submit-create-tournament-btn');
+            const tStakeEl = document.getElementById('create-tournament-stake');
+            const tPrivateBtn = document.getElementById('t-btn-private');
+            const tVisibilityHint = document.getElementById('create-tournament-visibility-hint');
+            const T_OPT_ON = ['bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]'];
+            const T_OPT_OFF = ['bg-white/10', 'text-slate-200', 'border-transparent'];
+            let tListTimer = null;
+
+            function openTModal(modal, content) {
+                if (!modal || !content) return;
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                modal.removeAttribute('inert');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+                setPageBackgroundInert(true);
+            }
+
+            function closeTModal(modal, content) {
+                if (!modal || !content) return;
+                markModalClosed(modal);
+                content.classList.remove('scale-100');
+                content.classList.add('scale-95');
+                if (modal === tJoinModal && tListTimer) {
+                    clearInterval(tListTimer);
+                    tListTimer = null;
+                }
+            }
+
+            function wireOptionGroup(containerId) {
+                const container = document.getElementById(containerId);
+                if (!container) return { get: () => 0, reset: () => {} };
+                const buttons = Array.from(container.querySelectorAll('button'));
+                const initial = buttons.find((b) => b.classList.contains('bg-primary'))?.dataset.value;
+                function select(btn) {
+                    buttons.forEach((b) => { b.classList.remove(...T_OPT_ON); b.classList.add(...T_OPT_OFF); });
+                    btn.classList.remove(...T_OPT_OFF);
+                    btn.classList.add(...T_OPT_ON);
+                }
+                buttons.forEach((btn) => btn.addEventListener('click', () => select(btn)));
+                return {
+                    get: () => Number(buttons.find((b) => b.classList.contains('bg-primary'))?.dataset.value) || Number(initial),
+                    reset: () => { const b = buttons.find((x) => x.dataset.value === initial); if (b) select(b); },
+                };
+            }
+            const tSize = wireOptionGroup('tournament-size-container');
+            const tBestOf = wireOptionGroup('tournament-bestof-container');
+            const tAmount = wireOptionGroup('tournament-amount-container');
+
+            function wireToggle(id) {
+                const btn = document.getElementById(id);
+                if (!btn) return { get: () => false, reset: () => {} };
+                function paint(on) {
+                    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+                    btn.classList.toggle('text-primary', on);
+                    btn.classList.toggle('border-primary/20', on);
+                    btn.classList.toggle('bg-primary/10', on);
+                    btn.classList.toggle('text-slate-400', !on);
+                    btn.classList.toggle('border-white/5', !on);
+                    btn.classList.toggle('bg-black/20', !on);
+                }
+                btn.addEventListener('click', () => paint(btn.getAttribute('aria-pressed') !== 'true'));
+                return { get: () => btn.getAttribute('aria-pressed') === 'true', reset: () => paint(false) };
+            }
+            const tPunct = wireToggle('t-btn-punct');
+            const tNums = wireToggle('t-btn-num');
+
+            function syncTPrivate() {
+                const on = !!tPrivateBtn?.classList.contains('on');
+                tPrivateBtn?.setAttribute('aria-checked', on ? 'true' : 'false');
+                if (tVisibilityHint) {
+                    tVisibilityHint.textContent = on
+                        ? 'Only people with the code can join.'
+                        : 'Anyone can find and join it from the Join a Tournament list.';
+                }
+            }
+            tPrivateBtn?.addEventListener('click', () => { tPrivateBtn.classList.toggle('on'); syncTPrivate(); });
+            tPrivateBtn?.addEventListener('keydown', (e) => {
+                if (e.key !== ' ') return;
+                e.preventDefault();
+                tPrivateBtn.click();
+            });
+
+            function formatCloses(ms) {
+                const left = Math.max(0, Math.round((Number(ms) - Date.now()) / 1000));
+                if (!ms || !left) return '';
+                return 'closes in ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+            }
+
+            function renderTournamentListings(rows) {
+                if (!tList || !tListEmpty) return;
+                tList.innerHTML = '';
+                (Array.isArray(rows) ? rows : []).forEach((t) => {
+                    if (!t || !t.roomCode) return;
+                    const config = decodeRoomListingConfig(t.config);
+                    const players = Number(t.players) || 0;
+                    const size = Number(t.size) || Number(t.maxPlayers) || 8;
+                    const isFull = players >= size;
+                    const item = document.createElement('div');
+                    item.className = 'flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-white/[0.035]';
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0 flex-1';
+                    const name = document.createElement('div');
+                    name.className = 'text-sm text-white font-bold truncate';
+                    name.textContent = t.roomName || 'Public Tournament';
+                    const details = document.createElement('div');
+                    details.className = 'text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-x-1';
+                    const parts = [
+                        players + '/' + size + ' players',
+                        'best of ' + (Number(t.bestOf) || 1),
+                        config.amount + 's',
+                    ];
+                    details.textContent = parts.join(' · ') + ' · ';
+                    const entry = document.createElement('span');
+                    entry.innerHTML = config.stake && window.usertypoStake
+                        ? window.usertypoStake.coin(config.stake) + ' entry'
+                        : 'free';
+                    details.appendChild(entry);
+                    const timer = document.createElement('span');
+                    timer.className = 'ut-t-closes';
+                    timer.dataset.closesAt = String(t.closesAt || '');
+                    timer.textContent = t.closesAt ? ' · ' + formatCloses(t.closesAt) : '';
+                    details.appendChild(timer);
+                    const joinButton = document.createElement('button');
+                    joinButton.type = 'button';
+                    joinButton.className = 'px-3 py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30 text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+                    joinButton.textContent = isFull ? 'Full' : 'Join';
+                    joinButton.disabled = isFull;
+                    joinButton.addEventListener('click', async () => {
+                        joinButton.disabled = true;
+                        try {
+                            await joinTournamentByCode(t.roomCode);
+                        } finally {
+                            joinButton.disabled = false;
+                        }
+                    });
+                    info.append(name, details);
+                    item.append(info, joinButton);
+                    tList.appendChild(item);
+                });
+                tListEmpty.classList.toggle('hidden', tList.childElementCount > 0);
+            }
+
+            function tickTournamentTimers() {
+                tList?.querySelectorAll('.ut-t-closes').forEach((el) => {
+                    const at = Number(el.dataset.closesAt);
+                    el.textContent = at ? ' · ' + formatCloses(at) : '';
+                });
+            }
+
+            async function refreshTournamentListings() {
+                const api = window.usertypoMultiplayer;
+                if (!api || typeof api.getTournamentListings !== 'function') {
+                    renderTournamentListings([]);
+                    return;
+                }
+                renderTournamentListings(api.getTournamentListings());
+                if (isMultiplayerUnavailable()) return;
+                try {
+                    renderTournamentListings(await api.loadTournamentListings());
+                } catch (_) { /* code entry still works */ }
+            }
+
+            window.addEventListener('usertypo:multiplayer:tournamentListings', (event) => {
+                if (isModalVisible(tJoinModal)) renderTournamentListings(event.detail);
+            });
+
+            async function joinTournamentByCode(pin) {
+                const code = String(pin || '').replace(/\D/g, '').slice(0, 4);
+                if (code.length !== 4 || !window.usertypoMultiplayer) return;
+                if (tJoinSubmit) tJoinSubmit.disabled = true;
+                try {
+                    const result = await window.usertypoMultiplayer.joinTournamentCode(code);
+                    navigateTo('/tournament?' + new URLSearchParams({ t: result.roomId, code: code }).toString());
+                } catch (error) {
+                    const msg = String(error && error.message || '');
+                    window.usertypoNotifications?.showToast(msg || 'Tournament not found', /full/i.test(msg) ? 'groups' : 'error');
+                } finally {
+                    if (tJoinSubmit) tJoinSubmit.disabled = false;
+                }
+            }
+
+            function openJoinTournamentModal() {
+                if (tJoinInput) {
+                    tJoinInput.value = '';
+                    setTimeout(() => tJoinInput.focus(), 100);
+                }
+                openTModal(tJoinModal, tJoinContent);
+                refreshTournamentListings();
+                if (tListTimer) clearInterval(tListTimer);
+                tListTimer = setInterval(tickTournamentTimers, 1000);
+            }
+
+            function openCreateTournamentModal() {
+                const nameInput = document.getElementById('create-tournament-name-input');
+                if (nameInput) nameInput.value = '';
+                tSize.reset();
+                tBestOf.reset();
+                tAmount.reset();
+                tPunct.reset();
+                tNums.reset();
+                tPrivateBtn?.classList.remove('on');
+                syncTPrivate();
+                setCreateButtonLoading(tCreateSubmit, false);
+                if (tStakeEl && window.usertypoStake) {
+                    window.usertypoStake.mount(tStakeEl, { kind: 'tournament', value: 0 });
+                }
+                openTModal(tCreateModal, tCreateContent);
+            }
+
+            tJoinInput?.addEventListener('input', () => {
+                const digits = tJoinInput.value.replace(/\D/g, '').slice(0, 4);
+                if (tJoinInput.value !== digits) tJoinInput.value = digits;
+            });
+            tJoinSubmit?.addEventListener('click', () => joinTournamentByCode(tJoinInput?.value || ''));
+
+            tCreateSubmit?.addEventListener('click', async () => {
+                if (!window.usertypoMultiplayer) return;
+                const isPrivate = !!tPrivateBtn?.classList.contains('on');
+                const nameInput = document.getElementById('create-tournament-name-input');
+                const name = nameInput && nameInput.value.trim()
+                    ? nameInput.value.trim()
+                    : (isPrivate ? 'Private Tournament' : 'Public Tournament');
+                setCreateButtonLoading(tCreateSubmit, true);
+                try {
+                    const result = await window.usertypoMultiplayer.createTournament({
+                        name: name,
+                        isPrivate: isPrivate,
+                        size: tSize.get(),
+                        bestOf: tBestOf.get(),
+                        config: {
+                            mode: 'time',
+                            amount: tAmount.get(),
+                            lang: 'english',
+                            punct: tPunct.get() ? '1' : '0',
+                            nums: tNums.get() ? '1' : '0',
+                            stake: tStakeEl && tStakeEl.__utStake ? tStakeEl.__utStake.get() : 0,
+                        },
+                    });
+                    navigateTo('/tournament?' + new URLSearchParams({ t: result.roomId, code: result.roomCode }).toString());
+                } catch (error) {
+                    window.usertypoNotifications?.showToast(error.message || 'Could not create tournament', 'error');
+                    setCreateButtonLoading(tCreateSubmit, false);
+                }
+            });
+
+            document.getElementById('mp-open-tournament-btn')?.addEventListener('click', () => {
+                if (window.usertypoMobile && window.usertypoMobile.blockMultiplayerIfMobile()) return;
+                if (isMultiplayerUnavailable()) return;
+                openTModal(tChoiceModal, tChoiceContent);
+            });
+            document.getElementById('tournaments-choice-join-btn')?.addEventListener('click', () => {
+                closeTModal(tChoiceModal, tChoiceContent);
+                openJoinTournamentModal();
+            });
+            document.getElementById('tournaments-choice-create-btn')?.addEventListener('click', () => {
+                closeTModal(tChoiceModal, tChoiceContent);
+                openCreateTournamentModal();
+            });
+            [
+                ['close-tournaments-choice-btn', tChoiceModal, tChoiceContent],
+                ['tournaments-choice-backdrop', tChoiceModal, tChoiceContent],
+                ['close-join-tournament-btn', tJoinModal, tJoinContent],
+                ['join-tournament-backdrop', tJoinModal, tJoinContent],
+                ['close-create-tournament-btn', tCreateModal, tCreateContent],
+                ['create-tournament-backdrop', tCreateModal, tCreateContent],
+            ].forEach(([id, modal, content]) => {
+                document.getElementById(id)?.addEventListener('click', () => closeTModal(modal, content));
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    [[tChoiceModal, tChoiceContent], [tJoinModal, tJoinContent], [tCreateModal, tCreateContent]]
+                        .forEach(([modal, content]) => { if (isModalVisible(modal)) closeTModal(modal, content); });
+                    return;
+                }
+                if (e.key !== 'Enter') return;
+                if (isModalVisible(tJoinModal)) {
+                    if (e.target.closest && e.target.closest('#close-join-tournament-btn, #public-tournament-list')) return;
+                    e.preventDefault();
+                    joinTournamentByCode(tJoinInput?.value || '');
+                } else if (isModalVisible(tCreateModal)) {
+                    // Enter creates from anywhere in the form, even after an option button was clicked.
+                    // (The stake picker's custom amount box handles its own Enter and stops it here.)
+                    if (e.target.closest && e.target.closest('#close-create-tournament-btn')) return;
+                    if (e.repeat || tCreateSubmit?.disabled) return;
+                    e.preventDefault();
+                    tCreateSubmit?.click();
+                }
+            });
+
+
+            joinPublicDualBtn?.addEventListener('click', showPublicDualList);
+            createPublicDualBtn?.addEventListener('click', () => {
+                if (isMultiplayerUnavailable()) {
+                    window.usertypoNotifications?.showToast(
+                        'Creating a duel needs the multiplayer server. You can still join TypeBot from Join a duel.',
+                        'error'
+                    );
+                    return;
+                }
+                const request = window.DualMatch?.loadRequest?.();
+                if (request?.mode === 'matchmaking' && request?.status === 'searching') {
+                    window.usertypoNotifications?.showToast(
+                        'You cannot create a duel while already looking for a duel.',
+                        'error'
+                    );
+                    return;
+                }
+                findMatchChoice?.classList.add('hidden');
+                findMatchListView?.classList.add('hidden');
+                findMatchForm?.classList.remove('hidden');
+                resetFindMatchForm();
+                if (fmStakeEl && window.usertypoStake) {
+                    window.usertypoStake.mount(fmStakeEl, { kind: 'duel', value: 0 });
+                }
+            });
+            backFromDualListBtn?.addEventListener('click', showFindMatchChoice);
+            window.addEventListener('usertypo:multiplayer:listings', (event) => {
+                if (!findMatchListView?.classList.contains('hidden')) {
+                    renderPublicDualListings(event.detail);
+                }
+            });
+
+            if (fmAmountContainer) {
+                fmAmountContainer.querySelectorAll('button').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        fmAmountContainer.querySelectorAll('button').forEach(b => {
+                            b.classList.remove('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                            b.classList.add('bg-white/10', 'text-slate-200', 'border-transparent');
+                        });
+                        btn.classList.remove('bg-white/10', 'text-slate-200', 'border-transparent');
+                        btn.classList.add('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                    });
+                });
+            }
+
+            if (fmBtnPunct) fmBtnPunct.addEventListener('click', () => toggleModalSetting(fmBtnPunct));
+            if (fmBtnNum) fmBtnNum.addEventListener('click', () => toggleModalSetting(fmBtnNum));
+
+            if (closeFindMatchBtn) closeFindMatchBtn.addEventListener('click', closeFindMatchModal);
+            if (closeFindMatchChoiceBtn) closeFindMatchChoiceBtn.addEventListener('click', closeFindMatchModal);
+            if (closeFindMatchListBtn) closeFindMatchListBtn.addEventListener('click', closeFindMatchModal);
+            if (findMatchBackdrop) findMatchBackdrop.addEventListener('click', closeFindMatchModal);
+
+            document.addEventListener('keydown', (e) => {
+                if (!isModalVisible(findMatchModal)) return;
+                if (!findMatchChoice?.classList.contains('hidden')) {
+                    if (e.key === 'Tab') {
+                        if (window.usertypo_settingsApi?.areKeyboardShortcutsEnabled
+                            && !window.usertypo_settingsApi.areKeyboardShortcutsEnabled()) {
+                            return;
+                        }
+                        e.preventDefault();
+                        dualChoiceKeyboardTarget = 'create';
+                        createPublicDualBtn?.focus();
+                        return;
+                    }
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (dualChoiceKeyboardTarget === 'create') createPublicDualBtn?.click();
+                        else joinPublicDualBtn?.click();
+                    }
+                    return;
+                }
+                if (e.key !== 'Enter') return;
+                if (findMatchForm?.classList.contains('hidden')) return;
+                if (e.target && e.target.closest && e.target.closest('#close-find-match-btn')) return;
+                e.preventDefault();
+                submitFindMatchBtn?.click();
+            });
+
+            if (submitFindMatchBtn) {
+                submitFindMatchBtn.addEventListener('click', async () => {
+                    const config = collectFmConfig();
+                    setCreateButtonLoading(submitFindMatchBtn, true);
+                    try {
+                        await startFindMatchFlow(config);
+                        closeFindMatchModal();
+                    } catch (error) {
+                        window.usertypoNotifications?.showToast(error.message || 'Could not create duel', 'error');
+                    } finally {
+                        setCreateButtonLoading(submitFindMatchBtn, false);
+                    }
+                });
+            }
+
+            function startFindMatchFlow(cfg) {
+                if (!window.DualMatch || typeof window.DualMatch.sendMatchmaking !== 'function') {
+                    return Promise.reject(new Error('Multiplayer is not ready.'));
+                }
+                return window.DualMatch.sendMatchmaking(cfg);
+            }
+};
+
+var __prevSpaCleanup = window.__spaPageCleanup;
+window.__spaPageCleanup = function() {
+    __pageAbort.abort();
+    __pageTimers.forEach(function(t) {
+        if (t.kind === 'interval') __origClearInterval(t.id);
+        else __origClearTimeout(t.id);
+    });
+    document.querySelectorAll('#spa-page-root > main, #spa-content > main').forEach(function(el) {
+        el.removeAttribute('inert');
+    });
+    document.addEventListener = __origDocAEL;
+    window.addEventListener = __origWinAEL;
+    window.setInterval = __origSetInterval;
+    window.setTimeout = __origSetTimeout;
+    if (typeof __prevSpaCleanup === 'function') {
+        try { __prevSpaCleanup(); } catch (e) {}
+    }
+};
+
+</script>

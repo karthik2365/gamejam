@@ -1,0 +1,2882 @@
+<style type="text/css">
+. { box-shadow: 0 0 15px rgba(0,208,255,0.1); }
+        .cyan-glow-text { text-shadow: 0 0 8px rgba(0,208,255,0.5); }
+        .font-headline { font-family: 'Roboto Mono', monospace; }
+
+        /* Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Premium Drag-and-Drop Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ */
+
+        .sortable-card { position: relative; }
+
+        /* Source card stays visible, just dimmed — NEVER collapses */
+        .sortable-card.is-dragging {
+            opacity: 0.25 !important;
+            pointer-events: none !important;
+            transition: opacity 0.15s ease !important;
+        }
+
+        /* Glowing drop-target indicator (not the source!) */
+        .drag-placeholder {
+            border-radius: var(--theme-box-radius, 1.375rem);
+            border: 2px dashed rgba(0, 208, 255, 0.5);
+            background: rgba(0, 208, 255, 0.04);
+            box-shadow: inset 0 0 20px rgba(0, 208, 255, 0.06);
+            animation: ph-pulse 1.8s ease-in-out infinite;
+        }
+        @keyframes ph-pulse {
+            0%, 100% { border-color: rgba(0,208,255,0.35); }
+            50%       { border-color: rgba(0,208,255,0.7); box-shadow: inset 0 0 30px rgba(0,208,255,0.1); }
+        }
+
+        /* Floating drag clone — keeps the card's NATURAL look, just elevated */
+        .drag-clone {
+            position: fixed !important;
+            z-index: 9999 !important;
+            pointer-events: none !important;
+            border-radius: var(--theme-box-radius, 1.375rem) !important;
+            overflow: hidden !important;
+            outline: none !important;
+            /* Elevated depth shadow only — no cyan/blue border */
+            box-shadow: 0 22px 65px rgba(0,0,0,0.65) !important;
+            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+            transform: scale(1.02) !important;
+            opacity: 0.97 !important;
+            will-change: left, top !important;
+        }
+
+        .sortable-card:focus,
+        .sortable-card:focus-visible,
+        .sortable-card.is-dragging,
+        .drag-handle:focus,
+        .drag-handle:focus-visible,
+        .drag-clone:focus,
+        .drag-clone:focus-visible {
+            outline: none !important;
+        }
+
+        .sortable-card.is-sliding {
+            transition: none !important;
+            will-change: transform;
+            z-index: 1;
+        }
+
+        /* Drag handle */
+        .drag-handle {
+            cursor: grab;
+            opacity: 0;
+            transition: opacity 0.18s ease;
+            display: flex;
+            align-items: center;
+        }
+        .sortable-card:hover .drag-handle { opacity: 0.55; }
+        .drag-handle:hover { opacity: 1 !important; }
+        .drag-handle:active { cursor: grabbing; }
+        .card-static .drag-handle { display: none !important; }
+
+        .pot-card .pot-btn {
+            background: transparent;
+            color: var(--theme-text-muted, #646669);
+            border: none;
+            border-radius: 0.35rem;
+            padding: 0.35rem 0.7rem;
+            font-size: 0.75rem;
+            font-family: 'Roboto Mono', monospace;
+            line-height: 1.3;
+            cursor: pointer;
+            transition: color 0.12s ease, background 0.12s ease;
+        }
+        .pot-card .pot-btn:hover {
+            color: var(--theme-text, #d1d0c5);
+        }
+        .pot-card .pot-btn.is-active {
+            color: var(--theme-bg, #323437);
+            background: var(--theme-primary, #00d0ff);
+        }
+        .pot-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 0.85rem;
+            position: relative;
+            z-index: 5;
+        }
+        .pot-header h2 {
+            margin: 0;
+            padding-top: 0.35rem;
+        }
+        .pot-filter-bubble-wrap {
+            position: relative;
+            width: 2.131rem;
+            height: 2.131rem;
+            flex-shrink: 0;
+            overflow: visible;
+            z-index: 20;
+        }
+        /* Match #expanding-bubble chrome exactly (theme overrides fill via settings.js) */
+        .pot-filter-bubble {
+            position: absolute;
+            top: 0;
+            right: 0;
+            box-sizing: border-box;
+            width: 2.131rem;
+            height: 2.131rem;
+            border-radius: 1.066rem;
+            overflow: hidden;
+            cursor: default;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            background: var(--theme-menu-bg) !important;
+            background-color: var(--theme-menu-bg) !important;
+            background-image: none !important;
+            backdrop-filter: blur(4px) !important;
+            -webkit-backdrop-filter: blur(4px) !important;
+            z-index: 1;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        }
+        .pot-filter-bubble:not(.is-open):hover {
+            border-color: rgba(255, 255, 255, 0.2) !important;
+            box-shadow: 0 0 15px rgba(var(--theme-primary-rgb), var(--gi-25, 0.25)), 0 4px 15px rgba(0, 0, 0, 0.2) !important;
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            background-image: none !important;
+        }
+        .pot-filter-bubble.is-open {
+            border: 1px solid rgba(255, 255, 255, 0.05) !important;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5) !important;
+            background: var(--theme-menu-bg) !important;
+            background-color: var(--theme-menu-bg) !important;
+            background-image: none !important;
+            backdrop-filter: blur(4px) !important;
+            -webkit-backdrop-filter: blur(4px) !important;
+        }
+        .pot-filter-bubble-toggle {
+            appearance: none;
+            -webkit-appearance: none;
+            position: absolute;
+            top: 0;
+            right: 0;
+            z-index: 3;
+            width: 2.131rem;
+            height: 2.131rem;
+            padding: 0;
+            margin: 0;
+            border: none;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 0;
+            font-size: 0;
+            cursor: pointer;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+            color: var(--theme-primary, #00d0ff);
+        }
+        .pot-filter-bubble:not(.is-open) .pot-filter-bubble-toggle {
+            inset: 0;
+            width: auto;
+            height: auto;
+        }
+        .pot-filter-bubble-toggle:focus,
+        .pot-filter-bubble-toggle:active {
+            outline: none;
+            background: transparent;
+        }
+        .pot-filter-bubble-icon-stack {
+            position: relative;
+            width: 1.172rem;
+            height: 1.172rem;
+            flex-shrink: 0;
+        }
+        .pot-filter-bubble-icon {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.172rem;
+            height: 1.172rem;
+            color: var(--theme-text-muted, #94a3b8);
+            filter: none;
+            transform-origin: center center;
+            transition: color 0.2s ease, filter 0.2s ease;
+        }
+        .pot-filter-bubble-icon .material-symbols-outlined {
+            font-size: 1.066rem;
+            line-height: 1;
+        }
+        .pot-filter-bubble-icon-close {
+            display: none !important;
+        }
+        .pot-filter-bubble-toggle:hover .pot-filter-bubble-icon,
+        .pot-filter-bubble:hover .pot-filter-bubble-icon,
+        .pot-filter-bubble.is-open .pot-filter-bubble-icon {
+            color: var(--theme-primary, #00d0ff);
+            filter: drop-shadow(0 0 10px rgba(var(--theme-primary-rgb), var(--gi-60, 0.6)));
+        }
+        .pot-filter-bubble-content {
+            box-sizing: border-box;
+            width: 100%;
+            min-height: 2.131rem;
+            padding: 0 2.131rem 0 0.45rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.18s ease;
+        }
+        .pot-filter-bubble.is-open .pot-filter-bubble-content {
+            pointer-events: auto;
+            opacity: 1;
+        }
+        .pot-filters-actions {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 0.1rem;
+            height: 2.131rem;
+            white-space: nowrap;
+        }
+        .pot-filters-actions .pot-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            flex: 0 0 auto;
+            width: auto;
+            height: 1.705rem;
+            padding: 0 0.7rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            font-size: 0.72rem;
+            color: var(--theme-text, #cbd5e1);
+            background: transparent;
+        }
+        .pot-filters-actions .pot-btn:hover {
+            color: var(--theme-fg-strong, #ffffff);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        .pot-filters-actions .pot-btn.is-active {
+            color: var(--theme-primary, #00d0ff);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        .pot-filters-actions .pot-btn .material-symbols-outlined {
+            font-size: 0.799rem;
+            color: inherit;
+        }
+        .pot-filters-actions [data-pot-presets]:not(.hidden) {
+            display: none;
+        }
+        .pot-presets-section {
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.4rem 0.35rem 0.55rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .pot-presets-section:not(.hidden) {
+            display: flex;
+        }
+        .pot-preset-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.1rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            overflow: hidden;
+        }
+        .pot-preset-chip .pot-btn {
+            height: 1.492rem;
+            padding: 0 0.65rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            font-size: 0.68rem;
+            color: var(--theme-text, #cbd5e1);
+        }
+        .pot-preset-chip .pot-btn:hover {
+            color: var(--theme-fg-strong, #fff);
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .pot-preset-chip.is-active {
+            border-color: rgba(var(--theme-primary-rgb, 0, 208, 255), 0.45);
+            background: rgba(var(--theme-primary-rgb, 0, 208, 255), 0.1);
+        }
+        .pot-preset-chip.is-active .pot-btn[data-pot-preset] {
+            color: var(--theme-primary, #00d0ff);
+        }
+        .pot-preset-delete {
+            width: 28px;
+            height: 28px;
+            padding: 0 !important;
+            color: #64748b !important;
+            background: transparent !important;
+        }
+        .pot-preset-delete:hover {
+            color: var(--theme-error, #ef4444) !important;
+            background: rgba(239, 68, 68, 0.12) !important;
+        }
+        .pot-preset-delete .material-symbols-outlined {
+            font-size: 14px;
+        }
+        .pot-advanced {
+            display: none;
+            flex-direction: column;
+            gap: 0.7rem;
+            padding: 0.55rem 0.35rem 0.7rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .pot-filter-bubble.is-advanced .pot-advanced {
+            display: flex;
+        }
+        .pot-advanced-block .pot-filter-title {
+            margin-bottom: 0.3rem;
+        }
+        .pot-advanced-block .pot-filter-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+        }
+        .pot-advanced-block .pot-btn {
+            padding: 0.32rem 0.75rem;
+            font-size: 0.7rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+        }
+        .pot-range-row {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.55rem;
+            margin-bottom: 0.45rem;
+        }
+        @keyframes potPillGlow {
+            0%, 100% { box-shadow: 0 0 8px rgba(var(--theme-primary-rgb, 0, 208, 255), var(--gi-35, .35)); }
+            50% { box-shadow: 0 0 18px rgba(var(--theme-primary-rgb, 0, 208, 255), var(--gi-60, .6)); }
+        }
+        .pot-tab-pill {
+            display: flex;
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: var(--theme-box-radius, 1.375rem);
+            padding: 4px;
+            gap: 2px;
+            position: relative;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+        .pot-tab-pill .pot-btn {
+            position: relative;
+            z-index: 2;
+            padding: 0.4rem 1.15rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            border: none;
+            background: transparent !important;
+            color: #64748b;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            line-height: 1.2;
+        }
+        .pot-tab-pill .pot-btn:hover {
+            color: #94a3b8;
+            background: transparent !important;
+        }
+        .pot-tab-pill .pot-btn.is-active {
+            color: var(--theme-fg-strong, #fff);
+            background: transparent !important;
+        }
+        .pot-tab-pill-indicator {
+            position: absolute;
+            top: 4px;
+            height: calc(100% - 8px);
+            border-radius: var(--theme-box-radius, 1.375rem);
+            background: rgba(var(--theme-primary-rgb, 0, 208, 255), 0.18);
+            border: 1px solid rgba(var(--theme-primary-rgb, 0, 208, 255), 0.5);
+            box-shadow: 0 0 10px rgba(var(--theme-primary-rgb, 0, 208, 255), var(--gi-25, 0.25));
+            transition: left 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+            animation: potPillGlow 3s ease infinite;
+            z-index: 1;
+        }
+        .pot-filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem 0.75rem;
+        }
+        .pot-filter-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            color: var(--theme-text-muted, #646669);
+            font-size: 0.7rem;
+            text-transform: lowercase;
+            letter-spacing: 0.02em;
+            font-family: 'Roboto Mono', monospace;
+        }
+        .pot-filter-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+        }
+        .pot-above {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem 0.9rem;
+            margin: 0.85rem 0 0.35rem;
+            color: var(--theme-text-muted, #646669);
+            font-size: 0.68rem;
+            font-family: 'Roboto Mono', monospace;
+        }
+        .pot-above-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+        }
+        .pot-above-chip .material-symbols-outlined {
+            font-size: 14px;
+            opacity: 0.85;
+        }
+        .performance-chart-wrap {
+            position: relative;
+            height: 20rem;
+            margin-top: 0.35rem;
+        }
+        .performance-chart-empty {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--theme-text-muted, #646669);
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.75rem;
+            pointer-events: none;
+        }
+        .performance-chart-empty.hidden { display: none; }
+        .pot-graph-tooltip {
+            position: absolute;
+            display: none;
+            pointer-events: none;
+            z-index: 50;
+            padding: 0.375rem 0.625rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            font-size: 11px;
+            font-family: 'Roboto Mono', ui-monospace, monospace;
+            font-weight: 700;
+            white-space: nowrap;
+            line-height: 1.8;
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            -webkit-backdrop-filter: blur(4px);
+            backdrop-filter: blur(4px);
+            color: var(--theme-text, #e2e8f0);
+        }
+        .pot-below {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
+        .pot-below-text {
+            color: var(--theme-text-muted, #646669);
+            font-size: 0.72rem;
+            font-family: 'Roboto Mono', monospace;
+        }
+        .pot-below-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+        .pot-below-btns .pot-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            padding: 0.4rem 0.85rem;
+        }
+        .pot-below-btns .material-symbols-outlined {
+            font-size: 15px;
+        }
+
+        .score-distribution-layout {
+            display: grid;
+            grid-template-columns: 2.25rem minmax(0, 1fr);
+            grid-template-rows: 14rem auto;
+            grid-template-areas:
+                "y chart"
+                "empty x";
+            gap: 0.5rem 0.75rem;
+        }
+
+        .score-distribution-layout.hidden {
+            display: none;
+        }
+
+        .score-distribution-chart {
+            grid-area: chart;
+            height: 14rem;
+            display: flex;
+            align-items: flex-end;
+            gap: clamp(3px, 0.55vw, 8px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background-image: repeating-linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0.035) 0,
+                rgba(255, 255, 255, 0.035) 1px,
+                transparent 1px,
+                transparent 20%
+            );
+        }
+
+        .score-distribution-y-axis {
+            grid-area: y;
+            position: relative;
+            color: var(--theme-text-muted, #94a3b8);
+            font-family: "Roboto Mono", monospace;
+            font-size: 0.6rem;
+            line-height: 1;
+        }
+
+        .score-distribution-y-axis span {
+            position: absolute;
+            right: 0;
+            transform: translateY(-50%);
+        }
+
+        .score-distribution-x-axis {
+            grid-area: x;
+            display: flex;
+            gap: clamp(3px, 0.55vw, 8px);
+            color: var(--theme-text-muted, #94a3b8);
+            font-family: "Roboto Mono", monospace;
+            font-size: clamp(0.42rem, 0.62vw, 0.6rem);
+            line-height: 1;
+        }
+
+
+        .score-distribution-column {
+            position: relative;
+            flex: 1 1 0;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            align-items: flex-end;
+            border: 0;
+            padding: 0;
+            background: transparent;
+            outline: none !important;
+            cursor: default;
+        }
+
+        .score-distribution-bar {
+            width: 100%;
+            min-height: 3px;
+            height: var(--bar-height);
+            border-radius: var(--theme-box-radius, 1.375rem) var(--theme-box-radius, 1.375rem) 0 0;
+            background: color-mix(
+                in srgb,
+                var(--theme-primary, #00d0ff) var(--bar-strength),
+                var(--theme-bg-secondary, #1a1d23)
+            );
+            transition: filter 160ms ease, transform 160ms ease;
+            transform-origin: bottom;
+        }
+
+        .score-distribution-column.is-empty .score-distribution-bar {
+            min-height: 0;
+        }
+
+        .score-distribution-column:hover .score-distribution-bar,
+        .score-distribution-column:focus-visible .score-distribution-bar {
+            filter: brightness(1.2);
+            transform: scaleY(1.025);
+        }
+
+        /* Shared tip — identical open-menu material as #expanding-bubble (no  gradient) */
+        .usertypo-menu-pill-tip {
+            box-sizing: border-box;
+            border: 1px solid rgba(255, 255, 255, 0.05) !important;
+            border-radius: var(--theme-box-radius, 1.375rem) !important;
+            background: var(--theme-menu-bg) !important;
+            background-color: var(--theme-menu-bg) !important;
+            background-image: none !important;
+            backdrop-filter: blur(4px) !important;
+            -webkit-backdrop-filter: blur(4px) !important;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5) !important;
+            color: var(--theme-text) !important;
+            font-family: "Roboto Mono", monospace;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .score-distribution-column::after {
+            content: attr(aria-label);
+            position: absolute;
+            left: 50%;
+            bottom: calc(var(--bar-height) + 0.5rem);
+            transform: translateX(-50%) translateY(0.25rem);
+            padding: 0.4rem 0.7rem;
+            box-sizing: border-box;
+            border: 1px solid rgba(255, 255, 255, 0.05) !important;
+            border-radius: var(--theme-box-radius, 1.375rem) !important;
+            background: var(--theme-menu-bg) !important;
+            background-color: var(--theme-menu-bg) !important;
+            background-image: none !important;
+            backdrop-filter: blur(4px) !important;
+            -webkit-backdrop-filter: blur(4px) !important;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5) !important;
+            color: var(--theme-text) !important;
+            font-family: "Roboto Mono", monospace;
+            font-size: 0.65rem;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            z-index: 30;
+            transition: opacity 140ms ease, transform 140ms ease, visibility 140ms ease;
+        }
+
+        .score-distribution-column:hover::after,
+        .score-distribution-column:focus-visible::after {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .score-distribution-column.tooltip-edge-left::after {
+            left: 0;
+            transform: translateY(0.25rem);
+        }
+
+        .score-distribution-column.tooltip-edge-left:hover::after,
+        .score-distribution-column.tooltip-edge-left:focus-visible::after {
+            transform: translateY(0);
+        }
+
+        .score-distribution-column.tooltip-edge-right::after {
+            right: 0;
+            left: auto;
+            transform: translateY(0.25rem);
+        }
+
+        .score-distribution-column.tooltip-edge-right:hover::after,
+        .score-distribution-column.tooltip-edge-right:focus-visible::after {
+            transform: translateY(0);
+        }
+
+        /* Hardware Hotspots — activity-style legend + key tooltips */
+        .hotspotsHeatLegend {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+            font-family: "Roboto Mono", monospace;
+            font-size: 0.75rem;
+            color: var(--theme-text-muted, #94a3b8);
+            text-transform: lowercase;
+        }
+        .hotspotsHeatLegend span:first-child { margin-right: 3px; }
+        .hotspotsHeatLegend span:last-child { margin-left: 3px; }
+        .hotspotsHeatLegend div {
+            width: 0.9rem;
+            height: 0.9rem;
+            border-radius: 3px;
+        }
+        .hotspotsHeatLegend div[data-level="0"] { background: rgba(185, 28, 28, 0.12); }
+        .hotspotsHeatLegend div[data-level="1"] { background: rgba(185, 28, 28, 0.35); }
+        .hotspotsHeatLegend div[data-level="2"] { background: rgba(185, 28, 28, 0.55); }
+        .hotspotsHeatLegend div[data-level="3"] { background: rgba(185, 28, 28, 0.75); }
+        .hotspotsHeatLegend div[data-level="4"] { background: rgba(185, 28, 28, 0.92); }
+
+        #hardware-hotspots-card {
+            position: relative;
+            overflow: visible;
+        }
+
+        #hardware-hotspots-card #dynamic-keymap-container {
+            overflow: visible;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        #hardware-hotspots-card #dynamic-keymap {
+            transform: scale(1.14) translateY(0.45rem);
+            transform-origin: center center;
+            margin: 1rem 0 1.1rem;
+            width: max-content;
+            max-width: none;
+        }
+
+        /* CSS ::after tips disabled — JS float tip stays inside the card */
+        #hardware-hotspots-card .hotspot-key-tip {
+            position: relative;
+        }
+        #hardware-hotspots-card .hotspot-key-tip[aria-label]:hover::after {
+            content: none;
+            display: none;
+        }
+
+        #hotspot-float-tip {
+            position: absolute;
+            left: 0;
+            top: 0;
+            z-index: 80;
+            padding: 0.45rem 0.75rem;
+            font-size: 0.7rem;
+            opacity: 0;
+            visibility: hidden;
+            transform: translate(-50%, calc(-100% - 6px));
+            transition: opacity 140ms ease, visibility 140ms ease;
+            max-width: calc(100% - 1.5rem);
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        #hotspot-float-tip.is-visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Profile mini-stat hover pills */
+        .profile-hero-center {
+            position: relative;
+            z-index: 30;
+        }
+        .profile-stat-card {
+            position: relative;
+            z-index: 1;
+        }
+        .profile-stat-card:hover {
+            z-index: 50;
+        }
+        .profile-stat-tip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-bottom: 0.5rem;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.75rem;
+            line-height: 1.25;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 200ms ease, visibility 200ms ease;
+            z-index: 60;
+        }
+        .profile-stat-card:hover .profile-stat-tip {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Expanding Bubble Menu — width/height animated via JS (same path open & close) */
+        /* Header Logo */
+</style>
+
+<!-- Main Content -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-6 pt-4 pb-8 relative z-10">
+        <!-- Hero Section -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center mb-16 min-h-0">
+            <!-- Left: Timed Bests -->
+            <div class="flex flex-col gap-4 order-2 lg:order-1">
+                <h3
+                    class="font-headline text-xs uppercase tracking-widest text-slate-500 mb-2 opacity-0 animate-fade-in-up [animation-delay:250ms]">
+                    Timed Bests</h3>
+                <div
+                    class=" p-6 rounded-lg  flex justify-between items-center opacity-0 animate-fade-in-up [animation-delay:300ms]"
+                    data-best-card data-mode="time" data-amount="15">
+                    <div>
+                        <span class="font-headline text-slate-400 text-sm block">15 Seconds</span>
+                        <span data-best-wpm class="font-headline text-4xl font-bold text-primary cyan-glow-text">—</span>
+                        <span class="text-xs text-primary ml-1">WPM</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500 text-xs block">Accuracy</span>
+                        <span data-best-acc class="font-headline text-xl text-slate-500">—</span>
+                    </div>
+                </div>
+                <div
+                    class=" p-6 rounded-lg  flex justify-between items-center opacity-0 animate-fade-in-up [animation-delay:400ms]"
+                    data-best-card data-mode="time" data-amount="30">
+                    <div>
+                        <span class="font-headline text-slate-400 text-sm block">30 Seconds</span>
+                        <span data-best-wpm class="font-headline text-4xl font-bold text-primary cyan-glow-text">—</span>
+                        <span class="text-xs text-primary ml-1">WPM</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500 text-xs block">Accuracy</span>
+                        <span data-best-acc class="font-headline text-xl text-slate-500">—</span>
+                    </div>
+                </div>
+                <div
+                    class=" p-6 rounded-lg  flex justify-between items-center opacity-0 animate-fade-in-up [animation-delay:500ms]"
+                    data-best-card data-mode="time" data-amount="60">
+                    <div>
+                        <span class="font-headline text-slate-400 text-sm block">60 Seconds</span>
+                        <span data-best-wpm class="font-headline text-4xl font-bold text-primary cyan-glow-text">—</span>
+                        <span class="text-xs text-primary ml-1">WPM</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500 text-xs block">Accuracy</span>
+                        <span data-best-acc class="font-headline text-xl text-slate-500">—</span>
+                    </div>
+                </div>
+                <div
+                    class=" p-6 rounded-lg  flex justify-between items-center opacity-0 animate-fade-in-up [animation-delay:600ms]"
+                    data-best-card data-mode="time" data-amount="120">
+                    <div>
+                        <span class="font-headline text-slate-400 text-sm block">120 Seconds</span>
+                        <span data-best-wpm class="font-headline text-4xl font-bold text-primary cyan-glow-text">—</span>
+                        <span class="text-xs text-primary ml-1">WPM</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500 text-xs block">Accuracy</span>
+                        <span data-best-acc class="font-headline text-xl text-slate-500">—</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Center: Profile & Global Stats -->
+            <div
+                class="profile-hero-center flex flex-col items-center order-1 lg:order-2 opacity-0 animate-fade-in-up [animation-delay:100ms]">
+                <div id="profile-badges" class="ut-badge-host mb-3" hidden></div>
+                <div class="relative flex items-center justify-center w-40 h-40 mb-6">
+                    <svg class="absolute inset-0 w-full h-full -rotate-90 pointer-events-none" viewBox="0 0 40 40" aria-hidden="true">
+                        <circle id="profile-xp-track" cx="20" cy="20" r="18" fill="none"
+                            stroke="var(--theme-ring-track, rgba(255,255,255,0.12))" stroke-width="1.35"></circle>
+                        <circle id="profile-xp-ring" cx="20" cy="20" r="18" fill="none"
+                            stroke="rgb(var(--theme-primary-rgb))" stroke-width="1.35" stroke-linecap="round"
+                            class="transition-[stroke-dashoffset] duration-700 ease-out"
+                            style="stroke-dasharray: 113.097; stroke-dashoffset: 113.097;"></circle>
+                    </svg>
+                    <span id="profile-avatar-wrap" class="relative z-[1] flex items-center justify-center w-[72.7%] h-[72.7%] rounded-full overflow-hidden bg-surface/60 border border-white/10 shadow-[0_4px_15px_rgba(0,0,0,0.25)] cursor-pointer group/avatar" role="button" tabindex="0" title="Change profile photo" aria-label="Change profile photo">
+                        <img id="profile-avatar" alt="Your profile photo" class="w-full h-full object-cover"
+                            src="" />
+                        <span class="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 opacity-0 group-hover/avatar:opacity-100 transition-opacity">
+                            <span class="material-symbols-outlined text-white text-[1.492rem]">photo_camera</span>
+                        </span>
+                    </span>
+                    <span id="profile-level-badge"
+                        class="absolute -bottom-1 left-1/2 -translate-x-1/2 z-[2] min-w-[1.75rem] h-7 px-2 rounded-full bg-primary text-on-primary text-sm font-black leading-7 text-center shadow-md">1</span>
+                </div>
+                <h1 id="profile-username" class="font-headline text-3xl font-bold tracking-tight text-slate-100 mb-1">Loading...</h1>
+                <div id="profile-public-id-row" class="flex items-center justify-center gap-2 mb-2">
+                    <p class="text-[0.65rem] font-bold uppercase tracking-widest text-slate-500">ID</p>
+                    <p id="profile-public-id" class="font-mono text-sm font-bold tracking-wider text-slate-300">—</p>
+                    <button type="button" id="profile-public-id-copy" title="Copy your user ID"
+                        class="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-white/10 text-slate-400 hover:text-primary hover:border-primary/40 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                        disabled>
+                        <span class="material-symbols-outlined text-[0.95rem]" id="profile-public-id-copy-icon">content_copy</span>
+                    </button>
+                </div>
+                <p id="profile-level-title" class="text-xs font-bold uppercase tracking-widest text-primary mb-2">Novice</p>
+                <p id="profile-followers" class="player-followers mb-2" hidden></p>
+                <div class="flex items-center gap-4 mb-6 text-[0.586rem] font-bold text-slate-500">
+                    <span id="profile-xp-progress" class="tracking-wide">0 / 100 XP</span>
+                    <span class="flex items-center gap-1 text-amber-400">
+                        <span class="material-symbols-outlined text-[0.746rem]">local_fire_department</span>
+                        <span id="profile-streak-value">0</span>
+                        <span class="text-slate-500">day streak</span>
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full">
+                    <div class="profile-stat-card  p-4 rounded-lg text-center cursor-default">
+                        <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Tests</span>
+                        <span id="stat-tests-display" class="font-headline text-lg font-semibold text-slate-100 truncate block">—</span>
+                        <div class="profile-stat-tip usertypo-menu-pill-tip">
+                            <span id="stat-tests-tooltip">0 Tests Taken</span>
+                        </div>
+                    </div>
+                    <div class="profile-stat-card  p-4 rounded-lg text-center cursor-default">
+                        <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Time</span>
+                        <span id="stat-time-display" class="font-headline text-lg font-semibold text-slate-100 truncate block">—</span>
+                        <div class="profile-stat-tip usertypo-menu-pill-tip">
+                            <span id="stat-time-tooltip">0 Seconds of Typing</span>
+                        </div>
+                    </div>
+                    <div class="profile-stat-card  p-4 rounded-lg text-center cursor-default">
+                        <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Words</span>
+                        <span id="stat-words-display" class="font-headline text-lg font-semibold text-slate-100 truncate block">—</span>
+                        <div class="profile-stat-tip usertypo-menu-pill-tip">
+                            <span id="stat-words-tooltip">0 Words Typed</span>
+                        </div>
+                    </div>
+                    <div class="profile-stat-card  p-4 rounded-lg text-center cursor-default">
+                        <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Rank</span>
+                        <span id="stat-rank-display" class="font-headline text-lg font-semibold text-primary truncate block">—</span>
+                        <div class="profile-stat-tip usertypo-menu-pill-tip">
+                            <span id="stat-rank-tooltip">Loading global rank…</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Right: Word Bests -->
+            <div class="flex flex-col gap-4 order-3">
+                <h3
+                    class="font-headline text-xs uppercase tracking-widest text-slate-500 mb-2 opacity-0 animate-fade-in-up [animation-delay:250ms]">
+                    Word Bests</h3>
+                <div
+                    class=" p-6 rounded-lg  flex justify-between items-center opacity-0 animate-fade-in-up [animation-delay:300ms]"
+                    data-best-card data-mode="words" data-amount="10">
+                    <div>
+                        <span class="font-headline text-slate-400 text-sm block">10 Words</span>
+                        <span data-best-wpm class="font-headline text-4xl font-bold text-primary cyan-glow-text">—</span>
+                        <span class="text-xs text-primary ml-1">WPM</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500 text-xs block">Accuracy</span>
+                        <span data-best-acc class="font-headline text-xl text-slate-500">—</span>
+                    </div>
+                </div>
+                <div
+                    class=" p-6 rounded-lg  flex justify-between items-center opacity-0 animate-fade-in-up [animation-delay:400ms]"
+                    data-best-card data-mode="words" data-amount="25">
+                    <div>
+                        <span class="font-headline text-slate-400 text-sm block">25 Words</span>
+                        <span data-best-wpm class="font-headline text-4xl font-bold text-primary cyan-glow-text">—</span>
+                        <span class="text-xs text-primary ml-1">WPM</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500 text-xs block">Accuracy</span>
+                        <span data-best-acc class="font-headline text-xl text-slate-500">—</span>
+                    </div>
+                </div>
+                <div
+                    class=" p-6 rounded-lg  flex justify-between items-center opacity-0 animate-fade-in-up [animation-delay:500ms]"
+                    data-best-card data-mode="words" data-amount="50">
+                    <div>
+                        <span class="font-headline text-slate-400 text-sm block">50 Words</span>
+                        <span data-best-wpm class="font-headline text-4xl font-bold text-primary cyan-glow-text">—</span>
+                        <span class="text-xs text-primary ml-1">WPM</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500 text-xs block">Accuracy</span>
+                        <span data-best-acc class="font-headline text-xl text-slate-500">—</span>
+                    </div>
+                </div>
+                <div
+                    class=" p-6 rounded-lg  flex justify-between items-center opacity-0 animate-fade-in-up [animation-delay:600ms]"
+                    data-best-card data-mode="words" data-amount="100">
+                    <div>
+                        <span class="font-headline text-slate-400 text-sm block">100 Words</span>
+                        <span data-best-wpm class="font-headline text-4xl font-bold text-primary cyan-glow-text">—</span>
+                        <span class="text-xs text-primary ml-1">WPM</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-500 text-xs block">Accuracy</span>
+                        <span data-best-acc class="font-headline text-xl text-slate-500">—</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <!-- Advanced Analytics Masonry-ish Grid -->
+        <section id="sortable-container"
+            class="grid grid-cols-1 md:grid-cols-12 gap-6 mb-16 opacity-0 animate-fade-in-up [animation-delay:700ms]">
+            <!-- Top Graph Area: Performance Graph Full Width -->
+            <div class="col-span-12  glass-panel p-6 rounded-xl pot-card" id="performance-over-time-card">
+                <div class="pot-header">
+                    <h2 class="font-headline text-lg font-bold">Performance Over Time</h2>
+                    <div class="pot-filter-bubble-wrap">
+                        <div class="pot-filter-bubble" data-pot-filter-bubble>
+                            <button type="button" class="pot-filter-bubble-toggle" data-pot-toggle-filters aria-label="Open filters" aria-expanded="false" title="Filters">
+                                <span class="pot-filter-bubble-icon-stack" aria-hidden="true">
+                                    <span class="pot-filter-bubble-icon pot-filter-bubble-icon-filter">
+                                        <span class="material-symbols-outlined">filter_alt</span>
+                                    </span>
+                                </span>
+                            </button>
+                            <div class="pot-filter-bubble-content">
+                                <div class="pot-filters-actions" data-pot-filters-panel>
+                                    <button type="button" class="pot-btn allFilters">all</button>
+                                    <button type="button" class="pot-btn currentConfigFilter">current settings</button>
+                                    <button type="button" class="pot-btn toggleAdvancedFilters">advanced</button>
+                                    <button type="button" class="pot-btn createFilterPresetBtn">save as preset</button>
+                                </div>
+                                <div class="pot-presets-section hidden" data-pot-presets></div>
+                                <div class="pot-advanced" data-pot-advanced>
+                                    <div class="pot-advanced-block">
+                                        <div class="pot-filter-row">
+                                            <div class="pot-filter-title">
+                                                <span class="material-symbols-outlined text-[0.746rem]">build</span>
+                                                advanced filters
+                                            </div>
+                                            <div class="pot-filter-btns">
+                                                <button type="button" class="pot-btn noFilters">clear</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="pot-advanced-block">
+                                        <div class="pot-filter-title"><span class="material-symbols-outlined text-[0.746rem]">workspace_premium</span> personal best</div>
+                                        <div class="pot-filter-btns">
+                                            <button type="button" class="pot-btn is-active" data-pot-group="pb" data-pot-filter="no">no</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="pb" data-pot-filter="yes">yes</button>
+                                        </div>
+                                    </div>
+                                    <div class="pot-advanced-block">
+                                        <div class="pot-filter-title"><span class="material-symbols-outlined text-[0.746rem]">view_list</span> mode</div>
+                                        <div class="pot-filter-btns">
+                                            <button type="button" class="pot-btn is-active" data-pot-group="mode" data-pot-filter="words">words</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="mode" data-pot-filter="time">time</button>
+                                        </div>
+                                    </div>
+                                    <div class="pot-advanced-block">
+                                        <div class="pot-filter-title"><span class="material-symbols-outlined text-[0.746rem]">text_fields</span> words</div>
+                                        <div class="pot-filter-btns">
+                                            <button type="button" class="pot-btn is-active" data-pot-group="words" data-pot-filter="10">10</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="words" data-pot-filter="25">25</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="words" data-pot-filter="50">50</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="words" data-pot-filter="100">100</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="words" data-pot-filter="custom">custom</button>
+                                        </div>
+                                    </div>
+                                    <div class="pot-advanced-block">
+                                        <div class="pot-filter-title"><span class="material-symbols-outlined text-[0.746rem]">schedule</span> time</div>
+                                        <div class="pot-filter-btns">
+                                            <button type="button" class="pot-btn is-active" data-pot-group="time" data-pot-filter="15">15</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="time" data-pot-filter="30">30</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="time" data-pot-filter="60">60</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="time" data-pot-filter="120">120</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="time" data-pot-filter="custom">custom</button>
+                                        </div>
+                                    </div>
+                                    <div class="pot-advanced-block">
+                                        <div class="pot-filter-title"><span class="material-symbols-outlined text-[0.746rem]">alternate_email</span> punctuation</div>
+                                        <div class="pot-filter-btns">
+                                            <button type="button" class="pot-btn is-active" data-pot-group="punctuation" data-pot-filter="on">on</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="punctuation" data-pot-filter="off">off</button>
+                                        </div>
+                                    </div>
+                                    <div class="pot-advanced-block">
+                                        <div class="pot-filter-title"><span class="material-symbols-outlined text-[0.746rem]">tag</span> numbers</div>
+                                        <div class="pot-filter-btns">
+                                            <button type="button" class="pot-btn is-active" data-pot-group="numbers" data-pot-filter="on">on</button>
+                                            <button type="button" class="pot-btn is-active" data-pot-group="numbers" data-pot-filter="off">off</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pot-range-row">
+                    <div class="pot-tab-pill" data-pot-group-wrap="date">
+                        <div class="pot-tab-pill-indicator" data-pot-pill-indicator="date"></div>
+                        <button type="button" class="pot-btn" data-pot-group="date" data-pot-filter="last_day">last day</button>
+                        <button type="button" class="pot-btn" data-pot-group="date" data-pot-filter="last_week">last week</button>
+                        <button type="button" class="pot-btn" data-pot-group="date" data-pot-filter="last_month">last month</button>
+                        <button type="button" class="pot-btn is-active" data-pot-group="date" data-pot-filter="all">all</button>
+                    </div>
+                    <div class="pot-tab-pill" data-pot-group-wrap="results">
+                        <div class="pot-tab-pill-indicator" data-pot-pill-indicator="results"></div>
+                        <button type="button" class="pot-btn" data-pot-group="results" data-pot-filter="last_10">last 10</button>
+                        <button type="button" class="pot-btn" data-pot-group="results" data-pot-filter="last_50">last 50</button>
+                        <button type="button" class="pot-btn" data-pot-group="results" data-pot-filter="last_100">last 100</button>
+                        <button type="button" class="pot-btn is-active" data-pot-group="results" data-pot-filter="all">all tests</button>
+                    </div>
+                </div>
+
+                <div class="pot-above" data-pot-above></div>
+
+                <div class="performance-chart-wrap">
+                    <canvas id="performance-over-time-chart" aria-label="Performance over time chart"></canvas>
+                    <div data-pot-tooltip class="pot-graph-tooltip" aria-hidden="true"></div>
+                    <div data-pot-empty class="performance-chart-empty hidden">No data found. Check your filters.</div>
+                </div>
+
+                <div class="pot-below">
+                    <div class="pot-below-text" data-pot-trend></div>
+                    <div class="pot-below-btns">
+                        <button type="button" class="pot-btn is-active" data-pot-chart-toggle="0">
+                            <span class="material-symbols-outlined">speed</span> Speed
+                        </button>
+                        <button type="button" class="pot-btn is-active" data-pot-chart-toggle="1">
+                            <span class="material-symbols-outlined">my_location</span> Accuracy
+                        </button>
+                        <button type="button" class="pot-btn is-active" data-pot-chart-toggle="2">
+                            <span class="material-symbols-outlined">show_chart</span> Avg of 10
+                        </button>
+                        <button type="button" class="pot-btn is-active" data-pot-chart-toggle="3">
+                            <span class="material-symbols-outlined">show_chart</span> Avg of 100
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-span-12  glass-panel p-6 rounded-xl" id="hand-biometrics-card">
+                <div class="flex items-center mb-6">
+                    <h2 class="font-headline text-lg font-bold">Hand Biometrics &amp; Consistency <span class="text-slate-500 font-normal text-sm">(last 50 tests)</span></h2>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 mb-8">
+                    <div class="flex justify-between border-r border-white/5 pr-6 md:pr-12">
+                        <div class="space-y-4">
+                            <div>
+                                <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Left
+                                    Hand</span>
+                                <span class="font-headline text-3xl font-bold text-slate-100"><span id="hand-left-wpm">—</span> <span
+                                        class="text-xs font-normal text-slate-500">WPM</span></span>
+                            </div>
+                            <div class="flex gap-8">
+                                <div>
+                                    <span class="text-[0.533rem] text-slate-500 block">Accuracy</span>
+                                    <span id="hand-left-acc" class="font-headline text-slate-100">—</span>
+                                </div>
+                                <div>
+                                    <span class="text-[0.533rem] text-slate-500 block">Total Errors</span>
+                                    <span id="hand-left-errors" class="font-headline text-slate-100">—</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Slowest
+                                Finger</span>
+                            <span id="hand-left-slowest" class="font-headline text-sm font-medium text-error">—</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between">
+                        <div class="space-y-4">
+                            <div>
+                                <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Right
+                                    Hand</span>
+                                <span class="font-headline text-3xl font-bold text-primary cyan-glow-text"><span id="hand-right-wpm">—</span> <span
+                                        class="text-xs font-normal text-slate-500">WPM</span></span>
+                            </div>
+                            <div class="flex gap-8">
+                                <div>
+                                    <span class="text-[0.533rem] text-slate-500 block">Accuracy</span>
+                                    <span id="hand-right-acc" class="font-headline text-slate-100">—</span>
+                                </div>
+                                <div>
+                                    <span class="text-[0.533rem] text-slate-500 block">Total Errors</span>
+                                    <span id="hand-right-errors" class="font-headline text-slate-100">—</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Slowest
+                                Finger</span>
+                            <span id="hand-right-slowest" class="font-headline text-sm font-medium text-error">—</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative w-full max-w-4xl mx-auto py-4">
+                    <div class="absolute left-1/2 top-0 bottom-0 w-px bg-white/10 z-0"></div>
+                    <div class="space-y-6 relative z-10">
+                        <div class="flex items-center gap-4">
+                            <div class="flex-1 flex justify-end">
+                                <div id="hand-bar-left-wpm" class="h-8 bg-[#475569] rounded-l flex items-center justify-end px-3 text-[0.533rem] font-bold text-white transition-all"
+                                    style="width: 0%;">—</div>
+                            </div>
+                            <div class="w-32 text-center">
+                                <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 font-headline">Avg
+                                    Speed</span>
+                            </div>
+                            <div class="flex-1 flex justify-start">
+                                <div id="hand-bar-right-wpm" class="h-8 bg-primary rounded-r flex items-center justify-start px-3 text-[0.533rem] font-bold text-background-dark transition-all"
+                                    style="width: 0%;">—</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="flex-1 flex justify-end">
+                                <div id="hand-bar-left-acc" class="h-8 bg-[#475569]/60 rounded-l flex items-center justify-end px-3 text-[0.533rem] font-bold text-white transition-all"
+                                    style="width: 0%;">—</div>
+                            </div>
+                            <div class="w-32 text-center">
+                                <span
+                                    class="text-[0.533rem] uppercase tracking-widest text-slate-500 font-headline">Accuracy</span>
+                            </div>
+                            <div class="flex-1 flex justify-start">
+                                <div id="hand-bar-right-acc" class="h-8 bg-primary/60 rounded-r flex items-center justify-start px-3 text-[0.533rem] font-bold text-background-dark transition-all"
+                                    style="width: 0%;">—</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="flex-1 flex justify-end">
+                                <div id="hand-bar-left-errors" class="h-8 bg-[#475569]/20 rounded-l flex items-center justify-end px-3 text-[0.533rem] font-bold text-white transition-all"
+                                    style="width: 0%;">—</div>
+                            </div>
+                            <div class="w-32 text-center">
+                                <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 font-headline">Error
+                                    Vol.</span>
+                            </div>
+                            <div class="flex-1 flex justify-start">
+                                <div id="hand-bar-right-errors" class="h-8 bg-primary/20 rounded-r flex items-center justify-start px-3 text-[0.533rem] font-bold text-background-dark transition-all"
+                                    style="width: 0%;">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Error Diagnostics -->
+            <div class="col-span-12  glass-panel p-6 rounded-xl" id="error-diagnostics-card">
+                <div class="flex items-baseline justify-between gap-4 mb-6">
+                    <h2 class="font-headline text-lg font-bold">Error Diagnostics &amp; Weakness Analysis <span class="text-slate-500 font-normal text-sm">(last 50 tests)</span></h2>
+                </div>
+                <div id="diag-content" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div class="space-y-8">
+                        <h3 class="text-[0.533rem] uppercase tracking-widest text-slate-500 font-headline mb-4">The
+                            Blacklist
+                        </h3>
+                        <div class="space-y-4">
+                            <div>
+                                <span class="text-[0.533rem] text-slate-500 block mb-2">Top 5 Errored Bigrams</span>
+                                <div id="diag-top-bigrams" class="space-y-1">
+                                    <div class="text-xs text-slate-500 font-headline">—</div>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="text-[0.533rem] text-slate-500 block mb-2">Top 5 Errored Words</span>
+                                <div id="diag-top-words" class="space-y-1">
+                                    <div class="text-xs text-slate-500 font-headline">—</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-center">
+                        <h3 class="text-[0.533rem] uppercase tracking-widest text-slate-500 font-headline mb-6 self-start">
+                            Error Anatomy</h3>
+                        <div class="relative w-32 h-32 mb-6">
+                            <svg id="diag-anatomy-svg" class="w-full h-full -rotate-90" viewBox="0 0 36 36"></svg>
+                            <div class="absolute inset-0 flex items-center justify-center flex-col">
+                                <span id="diag-anatomy-total" class="font-headline text-sm text-slate-100">—</span>
+                                <span class="text-[0.48rem] font-headline text-slate-500">TOTAL</span>
+                            </div>
+                        </div>
+                        <div id="diag-anatomy-legend" class="grid grid-cols-1 gap-2 w-full px-4">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full" style="background:var(--theme-primary-light, #6cdaff)"></span>
+                                <span class="text-xs text-slate-400">Mistype (—)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full" style="background:color-mix(in srgb, var(--theme-primary-light, #6cdaff) 75%, var(--theme-text, #e2e8f0) 25%)"></span>
+                                <span class="text-xs text-slate-400">Reversal (—)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full" style="background:color-mix(in srgb, var(--theme-primary-light, #6cdaff) 50%, var(--theme-text, #e2e8f0) 50%)"></span>
+                                <span class="text-xs text-slate-400">Overshoot (—)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full" style="background:color-mix(in srgb, var(--theme-primary-light, #6cdaff) 25%, var(--theme-text, #e2e8f0) 75%)"></span>
+                                <span class="text-xs text-slate-400">Missed (—)</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full" style="background:var(--theme-text, #e2e8f0)"></span>
+                                <span class="text-xs text-slate-400">Extra (—)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-6">
+                        <h3 class="text-[0.533rem] uppercase tracking-widest text-slate-500 font-headline mb-4">Mechanical
+                            Friction</h3>
+                        <div>
+                            <span class="text-[0.533rem] text-slate-500 block mb-2">Key Confusion</span>
+                            <div id="diag-key-confusion" class="space-y-2">
+                                <div class="text-xs text-slate-500 font-headline">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- Hardware Hotspots -->
+            <div class="col-span-12  glass-panel p-6 rounded-xl" id="hardware-hotspots-card">
+                <div class="w-full flex items-center justify-between gap-4 mb-6">
+                    <h2 class="font-headline text-lg font-bold">Hardware Hotspots <span class="text-slate-500 font-normal text-sm">(last 50 tests)</span></h2>
+                    <div class="hotspotsHeatLegend" aria-label="Error intensity legend">
+                        <span>less</span>
+                        <div data-level="0"></div>
+                        <div data-level="1"></div>
+                        <div data-level="2"></div>
+                        <div data-level="3"></div>
+                        <div data-level="4"></div>
+                        <span>more</span>
+                    </div>
+                </div>
+                <div class="w-full flex flex-col lg:flex-row gap-8 items-center">
+                    <div class="lg:w-56 shrink-0 flex flex-col justify-center order-2 lg:order-1">
+                        <span class="text-[0.533rem] text-slate-500 block mb-3 uppercase tracking-widest font-headline">Top 5 Errored Characters</span>
+                        <div id="hotspot-top-chars-row" class="flex items-baseline gap-3 mb-4 flex-wrap">
+                            <span class="font-headline font-bold text-red-400 text-3xl">—</span>
+                        </div>
+                        <div id="hotspot-top-chars-list" class="space-y-1">
+                            <div class="text-xs text-slate-500 font-headline">—</div>
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0 flex flex-col items-center justify-center order-1 lg:order-2 py-2">
+                        <div id="dynamic-keymap-container" class="w-full flex flex-col items-center justify-center">
+                            <div id="dynamic-keymap"
+                                class="flex flex-col gap-1.5 items-center justify-center pb-2"></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="hotspot-float-tip" class="usertypo-menu-pill-tip" aria-hidden="true"></div>
+            </div>
+            <!-- Full Width Layout: Activity Tracker followed by Score Distribution -->
+            <div class="col-span-12 glass-panel p-6 rounded-xl opacity-0 animate-fade-in-up [animation-delay:350ms]">
+                <h2 class="font-headline text-lg font-bold mb-6">Activity Tracker</h2>
+                <div id="userstats-test-activity" class="testActivity hidden">
+                    <div class="wrapper">
+                        <div class="top">
+                            <div class="year">
+                                <div class="yearPicker">
+                                    <button type="button" class="yearSelectButton" aria-label="Activity period"
+                                        aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="yearSelectLabel">last 12 months</span>
+                                        <span class="material-symbols-outlined yearSelectChevron"
+                                            aria-hidden="true">expand_more</span>
+                                    </button>
+                                    <div class="yearSelectMenu hidden" role="listbox"
+                                        aria-label="Activity period options"></div>
+                                </div>
+                            </div>
+                            <div class="title"></div>
+                            <div class="legend">
+                                <span>less</span>
+                                <div data-level="0"></div>
+                                <div data-level="1"></div>
+                                <div data-level="2"></div>
+                                <div data-level="3"></div>
+                                <div data-level="4"></div>
+                                <span>more</span>
+                            </div>
+                        </div>
+                        <div class="activity"></div>
+                        <div class="months"></div>
+                        <div class="days"></div>
+                        <div class="nodata hidden">No data found.</div>
+                        <div class="note">Note: All activity data is using UTC time.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-span-12 glass-panel p-6 rounded-xl">
+                <div class="flex items-center justify-between gap-4 mb-6">
+                    <h2 class="font-headline text-lg font-bold">Score Distribution</h2>
+                    <span id="score-distribution-summary"
+                        class="text-[0.533rem] uppercase tracking-widest text-slate-500 font-headline">Loading…</span>
+                </div>
+                <div class="w-full">
+                    <div id="score-distribution-layout" class="score-distribution-layout">
+                        <div id="score-distribution-y-axis" class="score-distribution-y-axis"
+                            aria-label="Number of tests"></div>
+                        <div id="score-distribution-chart" class="score-distribution-chart"
+                            role="img" aria-label="Distribution of completed typing test scores"></div>
+                        <div id="score-distribution-x-axis" class="score-distribution-x-axis"
+                            aria-label="WPM ranges"></div>
+                    </div>
+                    <div id="score-distribution-empty"
+                        class="hidden h-40 items-center justify-center text-sm text-slate-500 font-headline">
+                        Complete a typing test to see your score distribution.
+                    </div>
+                </div>
+            </div>
+            <!-- Test History Table -->
+            <div class="col-span-12 glass-panel rounded-xl overflow-hidden">
+                <div class="p-6 border-b border-white/5 flex justify-between items-center">
+                    <h2 class="font-headline text-lg font-bold">Comprehensive Test History</h2>
+                    <div class="flex gap-3">
+                        <button id="test-history-export" type="button" disabled
+                            class="text-xs font-headline flex items-center gap-2 text-slate-500 hover:text-slate-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                            <span class="material-symbols-outlined text-sm">download</span> Export CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="bg-surface-light/30 text-[0.533rem] uppercase tracking-widest text-slate-500">
+                                <th class="px-6 py-4 font-medium">Mode</th>
+                                <th class="px-6 py-4 font-medium">WPM</th>
+                                <th class="px-6 py-4 font-medium">Accuracy</th>
+                                <th class="px-6 py-4 font-medium">Raw</th>
+                                <th class="px-6 py-4 font-medium">Consistency</th>
+                                <th class="px-6 py-4 font-medium">Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="test-history-body" class="text-sm divide-y divide-white/5">
+                        </tbody>
+                    </table>
+                </div>
+                <div id="test-history-footer" class="p-4 bg-background-dark text-center hidden">
+                    <button id="test-history-load-more" type="button" class="font-headline text-sm text-primary hover:underline transition-all">Load More
+                        Records</button>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- Footer (matching testpage) -->
+
+<script>
+// --- SPA lifecycle (auto-injected) ---
+const __pageAbort = new AbortController();
+const __pageSignal = __pageAbort.signal;
+const __pageTimers = [];
+const __origDocAEL = document.addEventListener.bind(document);
+const __origWinAEL = window.addEventListener.bind(window);
+const __origSetInterval = window.setInterval.bind(window);
+const __origSetTimeout = window.setTimeout.bind(window);
+const __origClearInterval = window.clearInterval.bind(window);
+const __origClearTimeout = window.clearTimeout.bind(window);
+function __spaMergeSignal(options) {
+    if (options && typeof options === 'object') {
+        if (options.signal) return options;
+        return Object.assign({}, options, { signal: __pageSignal });
+    }
+    if (typeof options === 'boolean') return { capture: options, signal: __pageSignal };
+    return { signal: __pageSignal };
+}
+document.addEventListener = function(type, listener, options) {
+    return __origDocAEL(type, listener, __spaMergeSignal(options));
+};
+window.addEventListener = function(type, listener, options) {
+    return __origWinAEL(type, listener, __spaMergeSignal(options));
+};
+window.setInterval = function(handler, timeout) {
+    const id = __origSetInterval(handler, timeout);
+    __pageTimers.push({ kind: 'interval', id: id });
+    return id;
+};
+window.setTimeout = function(handler, timeout) {
+    const id = __origSetTimeout(handler, timeout);
+    __pageTimers.push({ kind: 'timeout', id: id });
+    return id;
+};
+
+if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        window.scrollTo(0, 0);
+
+        window.__spaPageInit = function() {
+            var profileSignupDate = null;
+
+            if (typeof window.renderKeymap === 'function') {
+                window.renderKeymap(true, true);
+            }
+
+            function renderTestActivity(sessions) {
+                var el = document.getElementById('userstats-test-activity');
+                if (!el || !window.usertypoTestActivity) return;
+
+                if (!sessions || !sessions.length) {
+                    window.usertypoTestActivity.clear(el);
+                    return;
+                }
+
+                var signupDate = profileSignupDate;
+                if (!signupDate && window.__USERTYPO_PROFILE__) {
+                    signupDate = window.__USERTYPO_PROFILE__.created_at || null;
+                }
+
+                window.usertypoTestActivity.init(el, sessions, signupDate);
+            }
+
+            async function fillProfileIdentity() {
+                var nameEl = document.getElementById('profile-username');
+                var avatarEl = document.getElementById('profile-avatar');
+                var publicIdEl = document.getElementById('profile-public-id');
+                var publicIdCopyBtn = document.getElementById('profile-public-id-copy');
+                var publicIdCopyIcon = document.getElementById('profile-public-id-copy-icon');
+
+                function defaultAvatar() {
+                    return (window.usertypoPlayerAvatar && window.usertypoPlayerAvatar.DEFAULT_AVATAR_URL)
+                        || '';
+                }
+
+                function applyPublicId(publicId) {
+                    var id = String(publicId || '').trim().toUpperCase();
+                    if (publicIdEl) publicIdEl.textContent = id || '—';
+                    if (publicIdCopyBtn) publicIdCopyBtn.disabled = !id;
+                }
+
+                function apply(name, avatarUrl, publicId) {
+                    if (nameEl) nameEl.textContent = name || 'Player';
+                    if (avatarEl) {
+                        avatarEl.src = avatarUrl || defaultAvatar();
+                        avatarEl.alt = (name || 'Player') + ' profile photo';
+                    }
+                    applyPublicId(publicId);
+                }
+
+                if (publicIdCopyBtn && !publicIdCopyBtn.dataset.bound) {
+                    publicIdCopyBtn.dataset.bound = '1';
+                    publicIdCopyBtn.addEventListener('click', async function () {
+                        var id = (publicIdEl && publicIdEl.textContent || '').trim();
+                        if (!id || id === '—') return;
+                        try {
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                await navigator.clipboard.writeText(id);
+                            } else {
+                                var ta = document.createElement('textarea');
+                                ta.value = id;
+                                document.body.appendChild(ta);
+                                ta.select();
+                                document.execCommand('copy');
+                                ta.remove();
+                            }
+                            if (publicIdCopyIcon) publicIdCopyIcon.textContent = 'check';
+                            setTimeout(function () {
+                                if (publicIdCopyIcon) publicIdCopyIcon.textContent = 'content_copy';
+                            }, 1200);
+                        } catch (e) { /* ignore */ }
+                    });
+                }
+
+                if (!window.usertypoAuth) {
+                    apply('Guest', null, '');
+                    return;
+                }
+
+                try {
+                    await window.usertypoAuth.ready();
+                    var state = window.usertypoAuth.getState();
+                    if (!state.isSignedIn || !state.user) {
+                        apply('Guest', null, '');
+                        if (window.navigateTo) window.navigateTo('/signin');
+                        else window.location.href = '/signin';
+                        return;
+                    }
+
+                    var user = state.user;
+                    var fallbackName = user.username || 'Player';
+                    var fallbackAvatar = (user.hasImage === true && user.imageUrl) ? user.imageUrl : null;
+                    apply(fallbackName, fallbackAvatar, '');
+
+                    if (window.usertypoProfiles && typeof window.usertypoProfiles.ensureMyProfile === 'function') {
+                        var profile = window.__USERTYPO_PROFILE__ || await window.usertypoProfiles.ensureMyProfile(user);
+                        window.__USERTYPO_PROFILE__ = profile;
+                        if (profile) {
+                            apply(
+                                profile.username || fallbackName,
+                                profile.avatar_url || fallbackAvatar,
+                                profile.public_id || ''
+                            );
+                            profileSignupDate = profile.created_at || null;
+                        }
+                    }
+
+                    if (window.usertypoBadges) {
+                        var badgeName = (nameEl && nameEl.textContent) || fallbackName;
+                        window.usertypoBadges.fetchOne(user.id).then(function (badges) {
+                            window.usertypoBadges.mountRow(document.getElementById('profile-badges'), badges, {
+                                max: 5,
+                                size: 'md',
+                                username: badgeName,
+                            });
+                        });
+                    }
+
+                    fillProfileFollowers(user.id);
+                    fillProfileProgression();
+                } catch (err) {
+                    console.error('[usertypo userstats] profile load failed', err);
+                    apply('Player', null, '');
+                }
+            }
+
+            function bindProfileAvatarUpload() {
+                var wrap = document.getElementById('profile-avatar-wrap');
+                if (!wrap || wrap.dataset.bound === '1') return;
+                wrap.dataset.bound = '1';
+
+                function openMenu() {
+                    if (window.usertypoAvatarEditor && typeof window.usertypoAvatarEditor.open === 'function') {
+                        window.usertypoAvatarEditor.open();
+                        return;
+                    }
+                    if (window.usertypoNotifications && window.usertypoNotifications.showToast) {
+                        window.usertypoNotifications.showToast('Photo editor unavailable.', 'error');
+                    }
+                }
+
+                wrap.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openMenu();
+                });
+                wrap.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openMenu();
+                    }
+                });
+            }
+
+            // Follower count from the notifications worker (cached; no Supabase).
+            function fillProfileFollowers(userId) {
+                var el = document.getElementById('profile-followers');
+                var PA = window.usertypoPlayerActions;
+                if (!el || !PA || !userId) return;
+                PA.followers([userId]).then(function (counts) {
+                    var n = counts[userId];
+                    if (n == null) return;
+                    el.innerHTML = '<strong>' + PA.formatCount(n) + '</strong>' + (Number(n) === 1 ? ' follower' : ' followers');
+                    el.hidden = false;
+                });
+            }
+
+            async function fillProfileProgression() {
+                var badge = document.getElementById('profile-level-badge');
+                var titleEl = document.getElementById('profile-level-title');
+                var xpEl = document.getElementById('profile-xp-progress');
+                var streakEl = document.getElementById('profile-streak-value');
+                var ring = document.getElementById('profile-xp-ring');
+                var PROFILE_XP_RING_CIRCUMFERENCE = 2 * Math.PI * 18;
+
+                // Paint what we already have straight away; a fresh copy (if any) arrives
+                // through usertypo:progression-updated and repaints.
+                var progression = window.usertypoProgression && typeof window.usertypoProgression.getCached === 'function'
+                    ? window.usertypoProgression.getCached()
+                    : null;
+                if (!progression && window.usertypoProgression && typeof window.usertypoProgression.getMine === 'function') {
+                    try {
+                        progression = await window.usertypoProgression.getMine();
+                    } catch (err) {
+                        console.warn('[usertypo userstats] progression load failed', err);
+                    }
+                }
+                if (!progression) {
+                    progression = window.__USERTYPO_PROGRESSION__ || {
+                        level: 1,
+                        title: 'Novice',
+                        xpIntoLevel: 0,
+                        xpToNext: 100,
+                        percentToNext: 0,
+                        currentStreak: 0,
+                    };
+                }
+
+                if (badge) badge.textContent = String(Math.max(1, Math.floor(Number(progression.level) || 1)));
+                if (titleEl) titleEl.textContent = progression.title || 'Novice';
+                if (xpEl) {
+                    xpEl.textContent = window.usertypoProgression && window.usertypoProgression.formatLevelProgress
+                        ? window.usertypoProgression.formatLevelProgress(progression.level, progression.xpIntoLevel, progression.xpToNext)
+                        : (progression.xpIntoLevel || 0) + ' / ' + (progression.xpToNext || 100) + ' XP';
+                }
+                if (streakEl) streakEl.textContent = String(progression.currentStreak || 0);
+                if (ring) {
+                    var pct = Math.min(100, Math.max(0, Number(progression.percentToNext) || 0));
+                    ring.style.strokeDasharray = String(PROFILE_XP_RING_CIRCUMFERENCE);
+                    ring.style.strokeDashoffset = String(PROFILE_XP_RING_CIRCUMFERENCE * (1 - pct / 100));
+                }
+            }
+
+            bindProfileAvatarUpload();
+            // Identity, stats, rank and diagnostics load side by side; none waits on another.
+            fillProfileIdentity();
+            loadUserStats();
+            loadUserRank();
+            loadErrorDiagnostics();
+
+            window.addEventListener('usertypo:profile-synced', function () {
+                fillProfileIdentity();
+            });
+            window.addEventListener('usertypo:progression-updated', function () {
+                fillProfileProgression();
+            });
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState !== 'visible') return;
+                if (!document.getElementById('hardware-hotspots-card')) return;
+                var keymap = document.getElementById('dynamic-keymap');
+                if (!keymap || !window.__USERTYPO_HOTSPOT_COUNTS__) return;
+                if (window.usertypoDiagnostics && typeof window.usertypoDiagnostics.applyKeyHeatmap === 'function') {
+                    window.usertypoDiagnostics.applyKeyHeatmap(
+                        keymap,
+                        window.__USERTYPO_HOTSPOT_COUNTS__,
+                        { topN: 15 }
+                    );
+                }
+            });
+
+            var historyOffset = 0;
+            var historyPageSize = 10;
+            var historyTotal = 0;
+            var historyLoading = false;
+            var allHistorySessions = [];
+
+            async function refreshPerformanceChart(sessionsList) {
+                if (!window.usertypoPerformanceChart) return;
+                var root = document.getElementById('performance-over-time-card');
+                if (!root) return;
+                try {
+                    if (typeof window.usertypoPerformanceChart.init === 'function') {
+                        await window.usertypoPerformanceChart.init({
+                            root: root,
+                            sessions: sessionsList || [],
+                        });
+                    }
+                } catch (err) {
+                    console.error('[usertypo userstats] performance chart failed', err);
+                }
+            }
+
+            function renderBestCards(bests) {
+                if (!bests || !window.usertypoSessions) return;
+                var cards = document.querySelectorAll('[data-best-card]');
+                cards.forEach(function (card) {
+                    var mode = card.getAttribute('data-mode');
+                    var amount = Number(card.getAttribute('data-amount'));
+                    var key = mode + ':' + amount;
+                    var best = bests[key];
+                    var wpmEl = card.querySelector('[data-best-wpm]');
+                    var accEl = card.querySelector('[data-best-acc]');
+
+                    if (!best) {
+                        if (wpmEl) wpmEl.textContent = '—';
+                        if (accEl) accEl.textContent = '—';
+                        return;
+                    }
+
+                    if (wpmEl) wpmEl.textContent = String(Math.round(best.wpm));
+                    if (accEl) accEl.textContent = window.usertypoSessions.formatAccuracy(best.accuracy);
+                });
+            }
+
+            function renderSummary(summary) {
+                if (!summary || !window.usertypoSessions) return;
+
+                var testsDisplay = document.getElementById('stat-tests-display');
+                var testsTooltip = document.getElementById('stat-tests-tooltip');
+                var timeDisplay = document.getElementById('stat-time-display');
+                var timeTooltip = document.getElementById('stat-time-tooltip');
+                var wordsDisplay = document.getElementById('stat-words-display');
+                var wordsTooltip = document.getElementById('stat-words-tooltip');
+
+                if (testsDisplay) {
+                    testsDisplay.textContent = window.usertypoSessions.formatCompactNumber(summary.tests);
+                }
+                if (testsTooltip) {
+                    testsTooltip.textContent = summary.tests.toLocaleString() + ' Tests Taken';
+                }
+                if (timeDisplay) {
+                    timeDisplay.textContent = window.usertypoSessions.formatDurationShort(summary.totalSeconds);
+                }
+                if (timeTooltip) {
+                    var hours = summary.totalSeconds / 3600;
+                    timeTooltip.textContent = hours >= 1
+                        ? (Math.round(hours * 10) / 10).toLocaleString() + ' Hours of Typing'
+                        : summary.totalSeconds.toLocaleString() + ' Seconds of Typing';
+                }
+                if (wordsDisplay) {
+                    wordsDisplay.textContent = window.usertypoSessions.formatCompactNumber(summary.totalWords);
+                }
+                if (wordsTooltip) {
+                    wordsTooltip.textContent = summary.totalWords.toLocaleString() + ' Words Typed';
+                }
+            }
+
+            var scoreDistributionState = { distribution: null, width: 0 };
+
+            function renderScoreDistribution(distribution) {
+                scoreDistributionState.distribution = distribution;
+                drawScoreDistribution(1);
+            }
+
+            // factor 1 = 5 WPM buckets, factor 2 = 10 WPM buckets (only when labels don't fit)
+            function drawScoreDistribution(factor) {
+                var distribution = scoreDistributionState.distribution;
+                var layout = document.getElementById('score-distribution-layout');
+                var chart = document.getElementById('score-distribution-chart');
+                var xAxis = document.getElementById('score-distribution-x-axis');
+                var yAxis = document.getElementById('score-distribution-y-axis');
+                var empty = document.getElementById('score-distribution-empty');
+                var summary = document.getElementById('score-distribution-summary');
+                if (!layout || !chart || !xAxis || !yAxis || !empty || !summary) return;
+
+                var bins = distribution && Array.isArray(distribution.bins)
+                    ? window.usertypoScoreAxis.mergeBins(distribution.bins, factor)
+                    : [];
+                var maxCount = bins.reduce(function (max, bin) {
+                    return Math.max(max, Number(bin.count) || 0);
+                }, 0);
+
+                chart.replaceChildren();
+                xAxis.replaceChildren();
+                yAxis.replaceChildren();
+
+                if (!bins.length || !distribution.total) {
+                    layout.classList.add('hidden');
+                    empty.classList.remove('hidden');
+                    empty.classList.add('flex');
+                    summary.textContent = 'No completed tests';
+                    return;
+                }
+
+                layout.classList.remove('hidden');
+                empty.classList.add('hidden');
+                empty.classList.remove('flex');
+
+                function formatWpm(value) {
+                    var rounded = Math.round(Number(value) * 10) / 10;
+                    return rounded % 1 === 0 ? String(rounded) : rounded.toFixed(1);
+                }
+
+                var yAxisMax = Math.max(5, Math.ceil(maxCount / 5) * 5);
+                for (var tick = 5; tick >= 0; tick--) {
+                    var yLabel = document.createElement('span');
+                    yLabel.textContent = String((yAxisMax / 5) * tick);
+                    yLabel.style.top = (((5 - tick) / 5) * 100) + '%';
+                    yAxis.appendChild(yLabel);
+                }
+
+                bins.forEach(function (bin, index) {
+                    var heightRatio = yAxisMax > 0
+                        ? bin.count / yAxisMax
+                        : 0;
+                    var colorRatio = maxCount > 0
+                        ? bin.count / maxCount
+                        : 0;
+                    var column = document.createElement('button');
+                    column.type = 'button';
+                    column.className = 'score-distribution-column';
+                    if (!bin.count) column.classList.add('is-empty');
+                    if (index < 2) column.classList.add('tooltip-edge-left');
+                    if (index >= bins.length - 2) column.classList.add('tooltip-edge-right');
+
+                    var rangeLabel = formatWpm(bin.start) + '–' + formatWpm(bin.end) + ' WPM';
+                    column.setAttribute(
+                        'aria-label',
+                        rangeLabel + ': ' + bin.count + ' test' + (bin.count === 1 ? '' : 's')
+                    );
+                    column.style.setProperty('--bar-height', (heightRatio * 100) + '%');
+                    column.style.setProperty('--bar-strength', (25 + colorRatio * 75) + '%');
+
+                    var bar = document.createElement('span');
+                    bar.className = 'score-distribution-bar';
+                    bar.setAttribute('aria-hidden', 'true');
+                    column.appendChild(bar);
+                    chart.appendChild(column);
+
+                    xAxis.appendChild(window.usertypoScoreAxis.makeLabel(
+                        formatWpm(bin.start) + '-' + formatWpm(bin.end)
+                    ));
+                });
+
+                // Labels that don't fit horizontally → switch to 10 WPM buckets once, then rotate as needed
+                var fit = window.usertypoScoreAxis.layoutLabels(xAxis);
+                if (factor === 1 && !fit.allFit) {
+                    drawScoreDistribution(2);
+                    return;
+                }
+                scoreDistributionState.width = chart.clientWidth;
+
+                summary.textContent =
+                    distribution.total.toLocaleString() + ' completed test' +
+                    (distribution.total === 1 ? '' : 's') +
+                    ' · ' + formatWpm(distribution.average) + ' average WPM';
+            }
+
+            // Redraw when the chart's width changes so bucket size and label angle adapt
+            (function observeScoreDistributionWidth() {
+                var chart = document.getElementById('score-distribution-chart');
+                if (!chart || !window.ResizeObserver) return;
+                var observer = new ResizeObserver(function () {
+                    if (!scoreDistributionState.distribution || chart.clientWidth === scoreDistributionState.width) return;
+                    drawScoreDistribution(1);
+                });
+                observer.observe(chart);
+            })();
+
+            function buildHistoryRow(session) {
+                var tr = document.createElement('tr');
+                tr.className = 'hover:bg-white/5 transition-colors';
+                if (session.failed) tr.classList.add('opacity-60');
+
+                var mode = window.usertypoSessions.formatModeLabel(session.mode, session.amount);
+                var wpm = session.failed ? '—' : String(Math.round(Number(session.wpm) || 0));
+                var acc = session.failed ? '—' : window.usertypoSessions.formatAccuracy(session.accuracy);
+                var raw = session.failed ? '—' : String(Math.round(Number(session.raw_wpm) || 0));
+                var consistency = session.failed
+                    ? '—'
+                    : window.usertypoSessions.formatAccuracy(session.consistency);
+                var date = window.usertypoSessions.formatRelativeTime(session.created_at);
+
+                tr.innerHTML =
+                    '<td class="px-6 py-4 font-headline text-slate-400">' + mode + (session.failed ? ' (failed)' : '') + '</td>' +
+                    '<td class="px-6 py-4 font-headline font-bold text-primary">' + wpm + '</td>' +
+                    '<td class="px-6 py-4 text-slate-500">' + acc + '</td>' +
+                    '<td class="px-6 py-4 text-slate-500">' + raw + '</td>' +
+                    '<td class="px-6 py-4 text-slate-500">' + consistency + '</td>' +
+                    '<td class="px-6 py-4 text-xs text-slate-500">' + date + '</td>';
+
+                return tr;
+            }
+
+            function renderHistoryRows(sessions, append) {
+                var tbody = document.getElementById('test-history-body');
+                if (!tbody) return;
+
+                if (!append) tbody.innerHTML = '';
+
+                if (!sessions.length && !append) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500 text-sm">No tests yet. Complete a typing test to see your history here.</td></tr>';
+                    return;
+                }
+
+                sessions.forEach(function (session) {
+                    tbody.appendChild(buildHistoryRow(session));
+                });
+            }
+
+            function updateHistoryFooter() {
+                var footer = document.getElementById('test-history-footer');
+                if (!footer) return;
+                var hasMore = historyOffset < historyTotal;
+                footer.classList.toggle('hidden', !hasMore);
+            }
+
+            function exportTestHistoryCsv() {
+                if (window.usertypoSessions && typeof window.usertypoSessions.exportTestHistoryCsv === 'function') {
+                    window.usertypoSessions.exportTestHistoryCsv(allHistorySessions).then(function (result) {
+                        if (result && result.error && window.usertypoNotifications) {
+                            window.usertypoNotifications.showToast(
+                                result.message || 'No test history to export.',
+                                'error'
+                            );
+                        }
+                    }).catch(function (err) {
+                        console.error('[usertypo userstats] export failed', err);
+                    });
+                    return;
+                }
+                if (!allHistorySessions.length) return;
+            }
+
+            function loadMoreHistory() {
+                if (historyLoading || !window.usertypoSessions) return;
+                if (historyOffset >= historyTotal && historyTotal > 0) return;
+
+                historyLoading = true;
+                try {
+                    var nextSessions = allHistorySessions.slice(
+                        historyOffset,
+                        historyOffset + historyPageSize
+                    );
+                    renderHistoryRows(nextSessions, true);
+                    historyOffset += nextSessions.length;
+                    updateHistoryFooter();
+                } catch (err) {
+                    console.error('[usertypo userstats] history load failed', err);
+                } finally {
+                    historyLoading = false;
+                }
+            }
+
+            async function loadUserRank() {
+                var display = document.getElementById('stat-rank-display');
+                var tooltip = document.getElementById('stat-rank-tooltip');
+                var rankContext = { mode: 'time', amount: 30, timeframe: 'alltime' };
+
+                if (!window.usertypoLeaderboards || typeof window.usertypoLeaderboards.getMyRank !== 'function') {
+                    if (display) display.textContent = '—';
+                    if (tooltip) tooltip.textContent = 'Global rank unavailable';
+                    return;
+                }
+
+                if (display) display.textContent = '…';
+                if (tooltip) tooltip.textContent = 'Loading all-time timed 30s rank…';
+
+                try {
+                    await window.usertypoAuth.ready();
+                    var state = window.usertypoAuth.getState();
+                    if (!state.isSignedIn) {
+                        window.usertypoLeaderboards.renderRankStat(display, tooltip, { error: 'guest' }, rankContext);
+                        return;
+                    }
+
+                    var result = await window.usertypoLeaderboards.getMyRank(rankContext);
+                    window.usertypoLeaderboards.renderRankStat(display, tooltip, result, rankContext);
+                } catch (err) {
+                    console.error('[usertypo userstats] rank load failed', err);
+                    if (display) display.textContent = '—';
+                    if (tooltip) tooltip.textContent = 'Could not load global rank';
+                }
+            }
+
+            async function loadErrorDiagnostics() {
+                if (!window.usertypoDiagnostics) {
+                    renderErrorDiagnostics(null);
+                    renderHardwareHotspots(null);
+                    renderHandBiometrics(null);
+                    return;
+                }
+
+                try {
+                    var listed = await window.usertypoDiagnostics.listMyDiagnostics({
+                        limit: window.usertypoDiagnostics.HISTORY_LIMIT || 50,
+                    });
+                    if (listed.error === 'guest') {
+                        renderErrorDiagnostics(null);
+                        renderHardwareHotspots(null);
+                        renderHandBiometrics(null);
+                        return;
+                    }
+
+                    var rows = listed.rows || [];
+                    if (!rows.length) {
+                        renderErrorDiagnostics(null);
+                        renderHardwareHotspots(null);
+                        renderHandBiometrics(null);
+                        return;
+                    }
+
+                    var agg = window.usertypoDiagnostics.aggregateDiagnostics(rows);
+                    renderErrorDiagnostics(agg);
+                    renderHardwareHotspots(agg);
+                    renderHandBiometrics(agg);
+                } catch (err) {
+                    console.error('[usertypo userstats] diagnostics load failed', err);
+                    renderErrorDiagnostics(null);
+                    renderHardwareHotspots(null);
+                    renderHandBiometrics(null);
+                }
+            }
+
+            function formatDiagChar(value) {
+                if (window.usertypoDiagnostics && typeof window.usertypoDiagnostics.formatCharLabel === 'function') {
+                    return window.usertypoDiagnostics.formatCharLabel(value);
+                }
+                return value === ' ' ? 'Space' : String(value == null ? '' : value);
+            }
+
+            function bindHotspotFloatTip() {
+                var card = document.getElementById('hardware-hotspots-card');
+                var tip = document.getElementById('hotspot-float-tip');
+                var keymap = document.getElementById('dynamic-keymap');
+                if (!card || !tip || !keymap || tip.dataset.bound === '1') return;
+                tip.dataset.bound = '1';
+
+                var PAD = 10;
+                var hideTimer = null;
+
+                function hideTip() {
+                    tip.classList.remove('is-visible');
+                    tip.setAttribute('aria-hidden', 'true');
+                }
+
+                function positionTip(keyEl) {
+                    var label = keyEl.getAttribute('aria-label');
+                    if (!label) {
+                        hideTip();
+                        return;
+                    }
+
+                    tip.textContent = label;
+                    tip.classList.add('is-visible');
+                    tip.setAttribute('aria-hidden', 'false');
+
+                    // Measure with tip temporarily at origin so size is accurate
+                    tip.style.left = '0px';
+                    tip.style.top = '0px';
+                    tip.style.transform = 'translate(0, 0)';
+
+                    var cardRect = card.getBoundingClientRect();
+                    var keyRect = keyEl.getBoundingClientRect();
+                    var tipW = tip.offsetWidth || 0;
+                    var tipH = tip.offsetHeight || 0;
+
+                    // Prefer centered above the key
+                    var left = (keyRect.left + keyRect.width / 2) - cardRect.left;
+                    var top = (keyRect.top - cardRect.top) - 6;
+
+                    var minLeft = PAD + tipW / 2;
+                    var maxLeft = cardRect.width - PAD - tipW / 2;
+                    if (maxLeft < minLeft) {
+                        left = cardRect.width / 2;
+                    } else {
+                        left = Math.min(Math.max(left, minLeft), maxLeft);
+                    }
+
+                    // Keep the whole pill inside the card vertically
+                    var tipTop = top - tipH;
+                    if (tipTop < PAD) {
+                        // Flip below the key if it won't fit above
+                        top = (keyRect.bottom - cardRect.top) + 6 + tipH;
+                        tipTop = top - tipH;
+                        if (tipTop < PAD) {
+                            top = PAD + tipH;
+                        }
+                    }
+                    var maxTop = cardRect.height - PAD;
+                    if (top > maxTop) top = maxTop;
+
+                    tip.style.left = left + 'px';
+                    tip.style.top = top + 'px';
+                    tip.style.transform = 'translate(-50%, -100%)';
+                }
+
+                keymap.addEventListener('mouseover', function (e) {
+                    var keyEl = e.target && e.target.closest ? e.target.closest('.hotspot-key-tip[aria-label]') : null;
+                    if (!keyEl || !keymap.contains(keyEl)) return;
+                    if (hideTimer) {
+                        clearTimeout(hideTimer);
+                        hideTimer = null;
+                    }
+                    positionTip(keyEl);
+                });
+
+                keymap.addEventListener('mouseout', function (e) {
+                    var related = e.relatedTarget;
+                    if (related && keymap.contains(related) && related.closest && related.closest('.hotspot-key-tip[aria-label]')) {
+                        return;
+                    }
+                    hideTimer = setTimeout(hideTip, 60);
+                });
+
+                keymap.addEventListener('focusin', function (e) {
+                    var keyEl = e.target && e.target.closest ? e.target.closest('.hotspot-key-tip[aria-label]') : null;
+                    if (keyEl) positionTip(keyEl);
+                });
+                keymap.addEventListener('focusout', function () {
+                    hideTimer = setTimeout(hideTip, 60);
+                });
+            }
+
+            function renderHardwareHotspots(agg) {
+                var keymap = document.getElementById('dynamic-keymap');
+                if (typeof window.renderKeymap === 'function') {
+                    window.renderKeymap(true, true);
+                }
+
+                var counts = (agg && agg.characterCounts) || {};
+                var chars = (agg && agg.topCharacters) || [];
+                window.__USERTYPO_HOTSPOT_COUNTS__ = counts;
+
+                if (keymap && window.usertypoDiagnostics && typeof window.usertypoDiagnostics.applyKeyHeatmap === 'function') {
+                    window.usertypoDiagnostics.applyKeyHeatmap(keymap, counts, { topN: 15 });
+                }
+
+                bindHotspotFloatTip();
+
+                var rowEl = document.getElementById('hotspot-top-chars-row');
+                var listEl = document.getElementById('hotspot-top-chars-list');
+                var sizeClasses = ['text-3xl', 'text-2xl', 'text-xl', 'text-lg', 'text-base'];
+
+                if (rowEl) {
+                    if (!chars.length) {
+                        rowEl.innerHTML = '<span class="font-headline font-bold text-red-400 text-3xl">—</span>';
+                    } else {
+                        rowEl.innerHTML = chars.map(function (entry, index) {
+                            return '<span class="font-headline font-bold text-red-400 '
+                                + sizeClasses[index]
+                                + '">' + escapeHtml(formatDiagChar(entry.key)) + '</span>';
+                        }).join('');
+                    }
+                }
+                if (listEl) {
+                    if (!chars.length) {
+                        listEl.innerHTML = '<div class="text-xs text-slate-500 font-headline">—</div>';
+                    } else {
+                        listEl.innerHTML = chars.map(function (entry) {
+                            return '<div class="flex justify-between text-xs font-headline">'
+                                + '<span class="text-red-400/80">' + escapeHtml(formatDiagChar(entry.key)) + '</span>'
+                                + '<span class="text-slate-500">' + entry.count + '×</span>'
+                                + '</div>';
+                        }).join('');
+                    }
+                }
+            }
+
+            function setText(id, value) {
+                var el = document.getElementById(id);
+                if (el) el.textContent = value;
+            }
+
+            function setBar(id, label, pct) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                var width = Math.max(0, Math.min(100, pct || 0));
+                if (label === '—') {
+                    width = 0;
+                } else if (width < 10) {
+                    width = 10;
+                }
+                el.style.width = width + '%';
+                el.textContent = label;
+            }
+
+            function renderHandBiometrics(agg) {
+                var hands = agg && agg.hands;
+                var left = hands && hands.left;
+                var right = hands && hands.right;
+                var hasData = !!(left && right && (left.chars || right.chars || left.errors || right.errors));
+
+                setText('hand-left-wpm', hasData && left.wpm != null ? String(left.wpm) : '—');
+                setText('hand-right-wpm', hasData && right.wpm != null ? String(right.wpm) : '—');
+                setText('hand-left-acc', hasData && left.accuracy != null ? (left.accuracy + '%') : '—');
+                setText('hand-right-acc', hasData && right.accuracy != null ? (right.accuracy + '%') : '—');
+                setText('hand-left-errors', hasData ? String(left.errors || 0) : '—');
+                setText('hand-right-errors', hasData ? String(right.errors || 0) : '—');
+                setText('hand-left-slowest', (hasData && hands.leftSlowest && hands.leftSlowest.label) || '—');
+                setText('hand-right-slowest', (hasData && hands.rightSlowest && hands.rightSlowest.label) || '—');
+
+                var maxWpm = Math.max(left && left.wpm || 0, right && right.wpm || 0, 1);
+                var maxAcc = 100;
+                var maxErr = Math.max(left && left.errors || 0, right && right.errors || 0, 1);
+
+                setBar(
+                    'hand-bar-left-wpm',
+                    hasData && left.wpm != null ? (left.wpm + ' WPM') : '—',
+                    hasData && left.wpm != null ? (left.wpm / maxWpm) * 100 : 0
+                );
+                setBar(
+                    'hand-bar-right-wpm',
+                    hasData && right.wpm != null ? (right.wpm + ' WPM') : '—',
+                    hasData && right.wpm != null ? (right.wpm / maxWpm) * 100 : 0
+                );
+                setBar(
+                    'hand-bar-left-acc',
+                    hasData && left.accuracy != null ? (left.accuracy + '%') : '—',
+                    hasData && left.accuracy != null ? (left.accuracy / maxAcc) * 100 : 0
+                );
+                setBar(
+                    'hand-bar-right-acc',
+                    hasData && right.accuracy != null ? (right.accuracy + '%') : '—',
+                    hasData && right.accuracy != null ? (right.accuracy / maxAcc) * 100 : 0
+                );
+                setBar(
+                    'hand-bar-left-errors',
+                    hasData ? String(left.errors || 0) : '—',
+                    hasData ? ((left.errors || 0) / maxErr) * 100 : 0
+                );
+                setBar(
+                    'hand-bar-right-errors',
+                    hasData ? String(right.errors || 0) : '—',
+                    hasData ? ((right.errors || 0) / maxErr) * 100 : 0
+                );
+            }
+
+            function readCssColor(varName, fallback) {
+                var value = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+                return value || fallback;
+            }
+
+            function parseCssColorToRgb(color) {
+                if (!color) return null;
+                var hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+                if (hex) {
+                    var h = hex[1];
+                    if (h.length === 3) {
+                        h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+                    }
+                    return {
+                        r: parseInt(h.slice(0, 2), 16),
+                        g: parseInt(h.slice(2, 4), 16),
+                        b: parseInt(h.slice(4, 6), 16),
+                    };
+                }
+                var rgb = color.match(/^rgba?\(\s*([0-9.]+)\s*,\s*([0-9.]+)\s*,\s*([0-9.]+)/i);
+                if (rgb) {
+                    return {
+                        r: Math.round(Number(rgb[1])),
+                        g: Math.round(Number(rgb[2])),
+                        b: Math.round(Number(rgb[3])),
+                    };
+                }
+                return null;
+            }
+
+            // Logo: typ_ → --theme-primary-light, user → --theme-text
+            function buildAnatomyThemeColors() {
+                var from = parseCssColorToRgb(readCssColor('--theme-primary-light', '#6cdaff'))
+                    || { r: 108, g: 218, b: 255 };
+                var to = parseCssColorToRgb(readCssColor('--theme-text', '#e2e8f0'))
+                    || { r: 226, g: 232, b: 240 };
+                return [0, 0.25, 0.5, 0.75, 1].map(function (t) {
+                    var r = Math.round(from.r + (to.r - from.r) * t);
+                    var g = Math.round(from.g + (to.g - from.g) * t);
+                    var b = Math.round(from.b + (to.b - from.b) * t);
+                    return 'rgb(' + r + ', ' + g + ', ' + b + ')';
+                });
+            }
+
+            function renderErrorDiagnostics(agg) {
+                var anatomyColors = buildAnatomyThemeColors();
+                var blankAnatomy = [
+                    { label: 'Mistype', count: 0, percent: null },
+                    { label: 'Reversal', count: 0, percent: null },
+                    { label: 'Overshoot', count: 0, percent: null },
+                    { label: 'Missed', count: 0, percent: null },
+                    { label: 'Extra', count: 0, percent: null },
+                ];
+                var data = agg || {
+                    totalErrors: 0,
+                    anatomy: blankAnatomy,
+                    topBigrams: [],
+                    topWords: [],
+                    topConfusions: [],
+                };
+                var isBlank = !agg || !agg.totalErrors;
+
+                var bigramsEl = document.getElementById('diag-top-bigrams');
+                if (bigramsEl) {
+                    if (!(data.topBigrams || []).length) {
+                        bigramsEl.innerHTML = '<div class="text-xs text-slate-500 font-headline">—</div>';
+                    } else {
+                        bigramsEl.innerHTML = data.topBigrams.map(function (entry) {
+                            return '<div class="flex justify-between text-xs font-headline">'
+                                + '<span class="text-slate-400">' + escapeHtml(entry.bigram) + '</span>'
+                                + '<span class="text-slate-500">' + entry.count + '×</span>'
+                                + '</div>';
+                        }).join('');
+                    }
+                }
+
+                var wordsEl = document.getElementById('diag-top-words');
+                if (wordsEl) {
+                    if (!(data.topWords || []).length) {
+                        wordsEl.innerHTML = '<div class="text-xs text-slate-500 font-headline">—</div>';
+                    } else {
+                        wordsEl.innerHTML = data.topWords.map(function (entry) {
+                            return '<div class="flex justify-between text-xs font-headline">'
+                                + '<span class="text-slate-400">' + escapeHtml(entry.word) + '</span>'
+                                + '<span class="text-slate-500">' + entry.wpm + ' WPM</span>'
+                                + '</div>';
+                        }).join('');
+                    }
+                }
+
+                var totalEl = document.getElementById('diag-anatomy-total');
+                if (totalEl) totalEl.textContent = isBlank ? '—' : String(data.totalErrors || 0);
+
+                var svg = document.getElementById('diag-anatomy-svg');
+                var legend = document.getElementById('diag-anatomy-legend');
+                if (svg) {
+                    var rings = '';
+                    var offset = 0;
+                    var visibleSlices = isBlank
+                        ? []
+                        : (data.anatomy || []).filter(function (slice) { return slice.count; });
+                    var CAP = (2 / (2 * Math.PI * 16)) * 100;
+                    var GAP = visibleSlices.length > 1 ? 1.15 : 0;
+                    var n = visibleSlices.length;
+                    var pcts = visibleSlices.map(function (slice) {
+                        return Math.max(0, Math.min(100, slice.percent));
+                    });
+                    var available = 100 - n * GAP;
+                    var visuals = pcts.map(function (pct) { return (pct / 100) * available; });
+                    var minVisual = 2 * CAP + 0.05;
+                    var deficit = 0;
+                    for (var vi = 0; vi < visuals.length; vi++) {
+                        if (pcts[vi] > 0 && visuals[vi] < minVisual) {
+                            deficit += minVisual - visuals[vi];
+                            visuals[vi] = minVisual;
+                        }
+                    }
+                    if (deficit > 0) {
+                        var flexible = [];
+                        var flexTotal = 0;
+                        for (var fi = 0; fi < visuals.length; fi++) {
+                            var excess = visuals[fi] - minVisual;
+                            if (excess > 0.01) {
+                                flexible.push(fi);
+                                flexTotal += excess;
+                            }
+                        }
+                        if (flexTotal > 0) {
+                            flexible.forEach(function (fi) {
+                                var excess = visuals[fi] - minVisual;
+                                visuals[fi] -= deficit * (excess / flexTotal);
+                            });
+                        }
+                    }
+                    var cursor = 0;
+                    visibleSlices.forEach(function (slice, index) {
+                        var colorIndex = (data.anatomy || []).indexOf(slice);
+                        var visual = visuals[index];
+                        var arc = Math.max(visual - 2 * CAP, 0.05);
+                        var start = cursor + CAP;
+                        rings += '<circle cx="18" cy="18" fill="none" r="16" pathLength="100" stroke="'
+                            + anatomyColors[colorIndex >= 0 ? colorIndex : index]
+                            + '" stroke-linecap="round" stroke-dasharray="' + arc + ' ' + (100 - arc)
+                            + '" stroke-dashoffset="' + (-start)
+                            + '" stroke-width="4"></circle>';
+                        cursor += visual + GAP;
+                    });
+                    svg.innerHTML = rings;
+                }
+                if (legend) {
+                    legend.innerHTML = (data.anatomy || blankAnatomy).map(function (slice, index) {
+                        var pctLabel = isBlank || slice.percent == null ? '—' : (slice.percent + '%');
+                        return '<div class="flex items-center gap-2">'
+                            + '<span class="w-2 h-2 rounded-full" style="background:' + anatomyColors[index] + '"></span>'
+                            + '<span class="text-xs text-slate-400">'
+                            + escapeHtml(slice.label) + ' (' + pctLabel + ')</span>'
+                            + '</div>';
+                    }).join('');
+                }
+
+                var confusionEl = document.getElementById('diag-key-confusion');
+                if (confusionEl) {
+                    if (!(data.topConfusions || []).length) {
+                        confusionEl.innerHTML = '<div class="text-xs text-slate-500 font-headline">—</div>';
+                    } else {
+                        confusionEl.innerHTML = data.topConfusions.map(function (pair) {
+                            return '<div class="bg-surface px-3 py-1.5 rounded-full text-[0.533rem] font-headline border border-white/5 flex items-center justify-between gap-3">'
+                                + '<span><span class="text-slate-500">Expected</span> '
+                                + '<span class="text-slate-100 font-bold">' + escapeHtml(formatDiagChar(pair.expected)) + '</span> '
+                                + '<span class="text-primary mx-2">→</span> '
+                                + '<span class="text-slate-500">Typed</span> '
+                                + '<span class="text-error font-bold">' + escapeHtml(formatDiagChar(pair.typed)) + '</span></span>'
+                                + '<span class="text-slate-500">' + pair.count + '×</span>'
+                                + '</div>';
+                        }).join('');
+                    }
+                }
+            }
+
+            function escapeHtml(value) {
+                return String(value == null ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            async function loadUserStats() {
+                if (!window.usertypoSessions || typeof window.usertypoSessions.getMyStats !== 'function') {
+                    return;
+                }
+
+                try {
+                    await window.usertypoAuth.ready();
+                    var state = window.usertypoAuth.getState();
+                    if (!state.isSignedIn) return;
+
+                    var stats = await window.usertypoSessions.getMyStats();
+                    if (stats.error) return;
+
+                    renderBestCards(stats.bests);
+                    renderSummary(stats.summary);
+                    renderTestActivity(stats.allSessions || []);
+                    renderScoreDistribution(stats.scoreDistribution);
+
+                    historyOffset = 0;
+                    historyTotal = stats.totalSessions || 0;
+                    allHistorySessions = stats.allSessions || [];
+                    refreshPerformanceChart(stats.allSessions || []);
+                    var initialHistory = (stats.recentSessions || []).slice(0, historyPageSize);
+                    renderHistoryRows(initialHistory, false);
+                    historyOffset = initialHistory.length;
+                    updateHistoryFooter();
+
+                    var exportBtn = document.getElementById('test-history-export');
+                    if (exportBtn) exportBtn.disabled = allHistorySessions.length === 0;
+                } catch (err) {
+                    console.error('[usertypo userstats] stats load failed', err);
+                }
+            }
+
+            var loadMoreBtn = document.getElementById('test-history-load-more');
+            if (loadMoreBtn) {
+                loadMoreBtn.addEventListener('click', function () {
+                    loadMoreHistory();
+                });
+            }
+
+            var exportBtn = document.getElementById('test-history-export');
+            if (exportBtn) {
+                exportBtn.addEventListener('click', exportTestHistoryCsv);
+            }
+
+            const pageTrack = document.getElementById('page-scroll-track');
+            const pageThumb = document.getElementById('page-scroll-thumb');
+            let isDragging = false, startY, startScrollTop;
+
+            function updatePageScrollbar() {
+                const docH = document.documentElement.scrollHeight;
+                const winH = window.innerHeight;
+                const scrollable = docH - winH;
+                if (scrollable <= 0) { pageTrack.style.display = 'none'; return; }
+                pageTrack.style.display = 'block';
+                const pct = window.scrollY / scrollable;
+                const trackH = pageTrack.clientHeight;
+                const thumbH = Math.max(trackH * (winH / docH), 40);
+                pageThumb.style.height = thumbH + 'px';
+                pageThumb.style.top = (pct * (trackH - thumbH)) + 'px';
+            }
+
+            // Show on mouse near right edge
+            document.addEventListener('mousemove', e => {
+                if (isDragging || window.innerWidth - e.clientX < 40) {
+                    pageTrack.classList.remove('opacity-0', 'translate-x-4', 'pointer-events-none');
+                    pageTrack.classList.add('opacity-100', 'translate-x-0', 'pointer-events-auto');
+                } else {
+                    pageTrack.classList.add('opacity-0', 'translate-x-4', 'pointer-events-none');
+                    pageTrack.classList.remove('opacity-100', 'translate-x-0', 'pointer-events-auto');
+                }
+            });
+
+            window.addEventListener('scroll', updatePageScrollbar);
+            window.addEventListener('resize', updatePageScrollbar);
+
+            pageThumb.addEventListener('mousedown', e => {
+                isDragging = true;
+                startY = e.clientY;
+                startScrollTop = window.scrollY;
+                document.body.style.userSelect = 'none';
+                pageThumb.classList.add('bg-primary');
+            });
+            document.addEventListener('mousemove', e => {
+                if (!isDragging) return;
+                const docH = document.documentElement.scrollHeight;
+                const winH = window.innerHeight;
+                const maxScroll = docH - winH;
+                const thumbH = pageThumb.clientHeight;
+                const maxThumbTop = pageTrack.clientHeight - thumbH;
+                const deltaY = e.clientY - startY;
+                window.scrollTo(0, startScrollTop + (deltaY / maxThumbTop) * maxScroll);
+            });
+            document.addEventListener('mouseup', () => {
+                if (!isDragging) return;
+                isDragging = false;
+                document.body.style.userSelect = '';
+                pageThumb.classList.remove('bg-primary');
+            });
+
+            // Global Spacebar Scroll Prevention
+            window.addEventListener('keydown', (e) => {
+                if (e.key === ' ' || e.key === 'Spacebar') {
+                    const activeEl = document.activeElement;
+                    if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) {
+                        return;
+                    }
+                    e.preventDefault();
+                }
+            });
+
+            setTimeout(updatePageScrollbar, 100);
+
+            // Ã¢â€â‚¬Ã¢â€â‚¬ PREMIUM DRAG-AND-DROP Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+            const sortContainer = document.getElementById('sortable-container');
+            if (sortContainer) {
+
+                // State
+                let dragCard = null, dragClone = null, placeholder = null;
+                let rafId = null, scrollRAF = null;
+                let targetX = 0, targetY = 0;   // where cursor wants the clone
+                let currentX = 0, currentY = 0; // current lerp position
+                let offX = 0, offY = 0;
+                let lastInsertBefore = null;
+                let lastDragY = null;
+                const LERP = 0.13;              // smoothing factor (0=no follow, 1=instant)
+                const SCROLL_ZONE = 80, SCROLL_SPEED = 13;
+                const SLIDE_MS = 380;
+                const OVERLAP_RATIO = 0.5;      // swap when half the shorter card of the pair overlaps
+
+                function captureCardRects() {
+                    const map = new Map();
+                    sortContainer.querySelectorAll('.sortable-card:not(.card-static)').forEach((el) => {
+                        map.set(el, el.getBoundingClientRect());
+                    });
+                    return map;
+                }
+
+                function animateCardsFrom(firstRects) {
+                    sortContainer.querySelectorAll('.sortable-card:not(.is-dragging):not(.card-static)').forEach((el) => {
+                        const first = firstRects.get(el);
+                        if (!first) return;
+                        const last = el.getBoundingClientRect();
+                        const dx = first.left - last.left;
+                        const dy = first.top - last.top;
+                        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+
+                        if (typeof el.getAnimations === 'function') {
+                            el.getAnimations().forEach(function (anim) { anim.cancel(); });
+                        }
+
+                        el.classList.add('is-sliding');
+                        el.animate(
+                            [
+                                { transform: 'translate(' + dx + 'px, ' + dy + 'px)' },
+                                { transform: 'translate(0, 0)' },
+                            ],
+                            {
+                                duration: SLIDE_MS,
+                                easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
+                                fill: 'both',
+                            }
+                        ).finished.then(function () {
+                            el.classList.remove('is-sliding');
+                            el.style.transform = '';
+                        }).catch(function () {
+                            el.classList.remove('is-sliding');
+                            el.style.transform = '';
+                        });
+                    });
+                }
+
+                // Ã¢â€â‚¬Ã¢â€â‚¬ Setup cards Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+                Array.from(sortContainer.children).forEach((card, i) => {
+                    const heading = card.querySelector('h2');
+                    const id = heading
+                        ? heading.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '')
+                        : `card-${i}`;
+                    card.dataset.cardId = id;
+                    card.classList.add('sortable-card');
+
+                    if (id === 'comprehensive-test-history') {
+                        card.classList.add('card-static');
+                        return;
+                    }
+
+                    card.style.position = 'relative';
+                    
+                    const h2 = card.querySelector('h2');
+                    if (h2) {
+                        const handle = document.createElement('div');
+                        handle.className = 'drag-handle';
+                        handle.innerHTML = '<span class="material-symbols-outlined text-[0.959rem] text-slate-400 hover:text-primary transition-colors">drag_indicator</span>';
+                        h2.classList.add('flex', 'items-center', 'gap-2', '-ml-2');
+                        h2.insertBefore(handle, h2.firstChild);
+                        
+                        handle.addEventListener('mousedown', e => {
+                            e.preventDefault();
+                            if (dragCard) return; // block double-fire
+                            startDrag(card, e.clientX, e.clientY);
+                        });
+                    } else {
+                        const handle = document.createElement('div');
+                        handle.className = 'drag-handle';
+                        handle.innerHTML = '<span class="material-symbols-outlined text-[0.959rem] text-slate-400 hover:text-primary transition-colors">drag_indicator</span>';
+                        card.insertBefore(handle, card.firstChild);
+                        
+                        handle.addEventListener('mousedown', e => {
+                            e.preventDefault();
+                            if (dragCard) return; // block double-fire
+                            startDrag(card, e.clientX, e.clientY);
+                        });
+                    }
+                });
+
+                // Ã¢â€â‚¬Ã¢â€â‚¬ Lerp animation loop Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+                function lerpLoop() {
+                    if (!dragClone) return;
+                    currentX += (targetX - currentX) * LERP;
+                    currentY += (targetY - currentY) * LERP;
+                    dragClone.style.left = currentX + 'px';
+                    dragClone.style.top = currentY + 'px';
+                    rafId = requestAnimationFrame(lerpLoop);
+                }
+
+                // Ã¢â€â‚¬Ã¢â€â‚¬ Drag start Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+                function startDrag(card, startX, startY) {
+                    dragCard = card;
+                    lastInsertBefore = null;
+                    lastDragY = null;
+                    const rect = card.getBoundingClientRect();
+                    offX = startX - rect.left;
+                    offY = startY - rect.top;
+                    currentX = targetX = rect.left;
+                    currentY = targetY = rect.top;
+
+                    // 1. Clone FIRST (before dimming) so clone has all original classes
+                    dragClone = card.cloneNode(true);
+                    // Keep card's own classes (rounded-xl, , p-6…) + add drag-clone
+                    dragClone.className = card.className + ' drag-clone';
+                    dragClone.style.width = rect.width + 'px';
+                    dragClone.style.height = rect.height + 'px';
+                    dragClone.style.left = currentX + 'px';
+                    dragClone.style.top = currentY + 'px';
+                    dragClone.style.outline = 'none';
+                    dragClone.style.border = '1px solid rgba(255, 255, 255, 0.08)';
+                    dragClone.style.boxShadow = '0 22px 65px rgba(0,0,0,0.65)';
+                    // Remove handle icon from clone
+                    const cloneHandles = dragClone.querySelectorAll('.drag-handle');
+                    cloneHandles.forEach(h => h.remove());
+                    document.body.appendChild(dragClone);
+
+                    // 2. Dim source card in-place (holds its grid slot)
+                    card.classList.add('is-dragging');
+
+                    document.body.style.userSelect = 'none';
+                    document.body.style.cursor = 'grabbing';
+
+                    rafId = requestAnimationFrame(lerpLoop);
+                    document.addEventListener('mousemove', onMove);
+                    document.addEventListener('mouseup', onUp);
+                }
+
+                // Ã¢â€â‚¬Ã¢â€â‚¬ Mouse move (live-swap) Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+                function onMove(e) {
+                    targetX = e.clientX - offX;
+                    targetY = e.clientY - offY;
+                    autoScroll(e.clientY);
+
+                    if (!dragCard) return;
+
+                    const H = (dragClone && dragClone.offsetHeight) || dragCard.offsetHeight || 1;
+                    const dragTop = targetY;
+                    const dragBottom = targetY + H;
+
+                    // Direction from pointer movement — required so a post-swap overlap
+                    // doesn't immediately bounce the card back.
+                    const originTop = dragCard.getBoundingClientRect().top;
+                    const dy = lastDragY == null ? (targetY - originTop) : (targetY - lastDragY);
+                    lastDragY = targetY;
+                    const movingDown = dy > 0.5;
+                    const movingUp = dy < -0.5;
+                    if (!movingDown && !movingUp) return;
+
+                    function isMovable(el) {
+                        return el && el.classList.contains('sortable-card')
+                            && !el.classList.contains('card-static')
+                            && el !== dragCard;
+                    }
+
+                    function overlapY(r) {
+                        return Math.max(0, Math.min(dragBottom, r.bottom) - Math.max(dragTop, r.top));
+                    }
+
+                    // Threshold vs the shorter of the two cards — a tall drag over a short
+                    // neighbor can never reach 50% of the tall card's height.
+                    function swapThreshold(neighborRect) {
+                        var neighborH = Math.max(1, neighborRect.height || 0);
+                        return Math.min(H, neighborH) * OVERLAP_RATIO;
+                    }
+
+                    // Swap DOWN when half the overlapping pair covers the next card.
+                    const next = dragCard.nextElementSibling;
+                    if (movingDown && isMovable(next)) {
+                        const r = next.getBoundingClientRect();
+                        const ov = overlapY(r);
+                        const threshold = swapThreshold(r);
+                        if (ov >= threshold) {
+                            const firstRects = captureCardRects();
+                            next.after(dragCard);
+                            lastInsertBefore = dragCard.nextElementSibling;
+                            animateCardsFrom(firstRects);
+                            return;
+                        }
+                    }
+
+                    // Swap UP when half the overlapping pair covers the previous card.
+                    const prev = dragCard.previousElementSibling;
+                    if (movingUp && isMovable(prev)) {
+                        const r = prev.getBoundingClientRect();
+                        const ov = overlapY(r);
+                        const threshold = swapThreshold(r);
+                        if (ov >= threshold) {
+                            const firstRects = captureCardRects();
+                            sortContainer.insertBefore(dragCard, prev);
+                            lastInsertBefore = dragCard.nextElementSibling;
+                            animateCardsFrom(firstRects);
+                        }
+                    }
+                }
+
+                // Ã¢â€â‚¬Ã¢â€â‚¬ Mouse up / drop Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+                function onUp() {
+                    document.removeEventListener('mousemove', onMove);
+                    document.removeEventListener('mouseup', onUp);
+                    cancelAnimationFrame(rafId);
+                    cancelAnimationFrame(scrollRAF);
+                    rafId = scrollRAF = null;
+                    lastInsertBefore = null;
+
+                    if (!dragCard || !dragClone) return;
+
+                    // Glide clone to wherever the card landed, then fade it out
+                    const finalRect = dragCard.getBoundingClientRect();
+                    dragClone.style.transition = [
+                        'left 0.20s cubic-bezier(0.16,1,0.3,1)',
+                        'top  0.20s cubic-bezier(0.16,1,0.3,1)',
+                        'transform 0.20s cubic-bezier(0.16,1,0.3,1)',
+                        'opacity 0.15s ease'
+                    ].join(',');
+                    dragClone.style.left = finalRect.left + 'px';
+                    dragClone.style.top = finalRect.top + 'px';
+                    dragClone.style.transform = 'scale(1)';
+                    dragClone.style.opacity = '0';
+
+                    setTimeout(() => {
+                        if (!dragCard) return;
+                        dragCard.classList.remove('is-dragging');
+                        dragClone.remove();
+                        document.body.style.userSelect = '';
+                        document.body.style.cursor = '';
+                        // Subtle pop-in to confirm the drop
+                        dragCard.animate(
+                            [{ transform: 'scale(1.015)', opacity: '0.7' },
+                            { transform: 'scale(1)', opacity: '1' }],
+                            { duration: 250, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'forwards' }
+                        );
+                        dragCard = null; dragClone = null; placeholder = null;
+                        saveSortOrder();
+                    }, 210);
+                }
+
+                // Ã¢â€â‚¬Ã¢â€â‚¬ Edge scroll Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+                function autoScroll(clientY) {
+                    cancelAnimationFrame(scrollRAF);
+                    const winH = window.innerHeight;
+                    let delta = 0;
+                    if (clientY < SCROLL_ZONE)
+                        delta = -SCROLL_SPEED * (1 - clientY / SCROLL_ZONE);
+                    else if (clientY > winH - SCROLL_ZONE)
+                        delta = SCROLL_SPEED * (1 - (winH - clientY) / SCROLL_ZONE);
+                    if (delta !== 0) {
+                        window.scrollBy(0, delta);
+                        scrollRAF = requestAnimationFrame(() => autoScroll(clientY));
+                    }
+                }
+
+                function saveSortOrder() {
+                    const order = [...sortContainer.querySelectorAll('.sortable-card')].map(c => c.dataset.cardId);
+                    localStorage.setItem('userstats-card-order', JSON.stringify(order));
+                }
+
+                function restoreSortOrder() {
+                    const saved = localStorage.getItem('userstats-card-order');
+                    if (!saved) return;
+                    try {
+                        const order = JSON.parse(saved);
+                        const cardMap = {};
+                        sortContainer.querySelectorAll('.sortable-card').forEach(c => {
+                            cardMap[c.dataset.cardId] = c;
+                        });
+                        // Keep static cards in place
+                        const staticCard = sortContainer.querySelector('.card-static');
+                        order.forEach(id => {
+                            const c = cardMap[id];
+                            if (c && !c.classList.contains('card-static')) {
+                                if (staticCard) {
+                                    sortContainer.insertBefore(c, staticCard);
+                                } else {
+                                    sortContainer.appendChild(c);
+                                }
+                            }
+                        });
+                    } catch (e) { }
+                }
+
+                restoreSortOrder();
+            }
+        };
+
+var __prevSpaCleanup = window.__spaPageCleanup;
+window.__spaPageCleanup = function() {
+    __pageAbort.abort();
+    __pageTimers.forEach(function(t) {
+        if (t.kind === 'interval') __origClearInterval(t.id);
+        else __origClearTimeout(t.id);
+    });
+    document.addEventListener = __origDocAEL;
+    window.addEventListener = __origWinAEL;
+    window.setInterval = __origSetInterval;
+    window.setTimeout = __origSetTimeout;
+    if (window.usertypoPerformanceChart && typeof window.usertypoPerformanceChart.destroy === 'function') {
+        try { window.usertypoPerformanceChart.destroy(); } catch (e) {}
+    }
+    if (typeof __prevSpaCleanup === 'function') {
+        try { __prevSpaCleanup(); } catch (e) {}
+    }
+};
+
+</script>

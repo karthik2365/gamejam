@@ -1,0 +1,57 @@
+# usertypo_ Admin Worker — moderation, reports, dwell, impersonation.
+# Deploy: npm run worker:admin:deploy:dev  /  npm run worker:admin:deploy:prod
+# Secrets: CLERK_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY
+
+name = "usertypo-admin-dev"
+main = "src/index.ts"
+compatibility_date = "2026-07-27"
+
+[vars]
+ENVIRONMENT = "dev"
+PUBLIC_SITE_URL = "https://dev.usertypo.com"
+ALLOWED_ORIGINS = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000"
+CLERK_AUTHORIZED_PARTIES = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000"
+CLERK_FRONTEND_API = "trusted-prawn-31.clerk.accounts.dev"
+ADMIN_PUBLIC_IDS = "I9000RBN,0KTJ6BFW,EW7MDS87"
+SUPABASE_URL = "https://dzpbkyqsshdruwhffwhw.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_nnRcpE_zT8Vtv0Z4MNTBKw_TqJhGC10"
+
+[[d1_databases]]
+binding = "NOTIFICATIONS_DB"
+database_name = "usertypo-notifications-dev"
+database_id = "d00364f9-9a87-4354-84ce-4d183974b53a"
+
+[env.production]
+name = "usertypo-admin"
+vars = { ENVIRONMENT = "production", PUBLIC_SITE_URL = "https://usertypo.com", ALLOWED_ORIGINS = "https://usertypo.com,https://www.usertypo.com,https://usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", CLERK_AUTHORIZED_PARTIES = "https://usertypo.com,https://www.usertypo.com,https://usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", CLERK_FRONTEND_API = "clerk.usertypo.com", ADMIN_PUBLIC_IDS = "TE2CGW6Y,XRMXYTTF,D94QTBHG", SUPABASE_URL = "https://skebosepedaxnvcaizka.supabase.co", SUPABASE_ANON_KEY = "sb_publishable_NvfpUKNOtSQ8KuIP1H-JkA_ZriwgB72" }
+
+[[env.production.d1_databases]]
+binding = "NOTIFICATIONS_DB"
+database_name = "usertypo-notifications"
+database_id = "9edb5ade-4d19-4f59-94ff-0b4773343dec"
+
+# learn.usertypo.com shares the production Clerk app, so its progress keys match prod user ids.
+[[env.production.kv_namespaces]]
+binding = "LEARN_PROGRESS"
+id = "4ed5bde42dfb4b26bae4379c9b3f683d"
+
+# Pushes announcements to every open tab (SiteHub lives in the chat worker).
+[[env.production.durable_objects.bindings]]
+name = "SITE_HUB"
+class_name = "SiteHub"
+script_name = "usertypo-chat"
+
+[env.dev]
+name = "usertypo-admin-dev"
+vars = { ENVIRONMENT = "dev", PUBLIC_SITE_URL = "https://dev.usertypo.com", ALLOWED_ORIGINS = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", CLERK_AUTHORIZED_PARTIES = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", CLERK_FRONTEND_API = "trusted-prawn-31.clerk.accounts.dev", ADMIN_PUBLIC_IDS = "I9000RBN,0KTJ6BFW,EW7MDS87", SUPABASE_URL = "https://dzpbkyqsshdruwhffwhw.supabase.co", SUPABASE_ANON_KEY = "sb_publishable_nnRcpE_zT8Vtv0Z4MNTBKw_TqJhGC10" }
+
+[[env.dev.d1_databases]]
+binding = "NOTIFICATIONS_DB"
+database_name = "usertypo-notifications-dev"
+database_id = "d00364f9-9a87-4354-84ce-4d183974b53a"
+
+# Pushes announcements to every open tab (SiteHub lives in the chat worker).
+[[env.dev.durable_objects.bindings]]
+name = "SITE_HUB"
+class_name = "SiteHub"
+script_name = "usertypo-chat-dev"

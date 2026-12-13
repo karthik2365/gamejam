@@ -1,0 +1,596 @@
+<style type="text/css">
+        body {
+            color: var(--theme-text, #cbd5e1);
+        }
+
+        /* Game code is NOT loaded here: each card links to its own page under
+           /minigames/<slug>, which loads that game's code only when opened.
+           The background and the cards play each game's preview scene
+           (minigames/src/previews.js). */
+
+        /* No site background on this page: the games' gameplay is the backdrop. */
+        html.mg-hub-page #app-bg-image { display: none !important; }
+
+        /* ── Gameplay behind the page: one game at a time, dimmed ──
+           Fixed to the whole viewport (behind the transparent header too); it
+           never moves, while the header, cards and footer scroll over it. */
+        #mg-stage {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .mg-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .mg-bg-view { position: absolute; inset: 0; }
+        .mg-bg-layer {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+        .mg-bg-layer.is-shown { opacity: 1; }
+        .mg-bg-layer > canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+        .mg-bg-fallback {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+        }
+        .mg-bg-fallback .material-symbols-outlined {
+            font-size: 22rem;
+            color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.1);
+        }
+        .mg-bg-dim {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: rgba(var(--theme-bg-rgb, 0, 0, 0), 0.45);
+        }
+        #mg-stage > main { position: relative; z-index: 2; }
+
+        /* ── Grid: same columns as Community, but a short last row is centered
+           under the rows above (flex-wrap + center instead of CSS grid). ── */
+        #minigames-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2.75rem 3.5rem;
+            margin: 0 auto;
+            max-width: 19.5rem;
+        }
+        #minigames-grid > .minigame-card { flex: 0 0 19.5rem; width: 19.5rem; max-width: 100%; }
+        @media (min-width: 700px) {
+            #minigames-grid { max-width: calc(2 * 19.5rem + 3.5rem); }
+        }
+        @media (min-width: 1100px) {
+            #minigames-grid { max-width: calc(3 * 19.5rem + 2 * 4.75rem); gap: 3.25rem 4.75rem; }
+        }
+
+        /* ── One game ── A glass card; when the mouse rests on it for
+           HOVER_DELAY_MS it grows with the same spring as the Community tiles. */
+        .minigame-card {
+            --mg-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+            --mg-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 1.4rem 1.4rem 1.6rem;
+            border-radius: var(--theme-box-radius, 1.375rem);
+            /* The site's glass panel (.glass-panel in css/tailwind-input.css). */
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background-color: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            outline: none;
+            color: inherit;
+            text-decoration: none;
+            cursor: pointer;
+            transform: scale(1);
+            transition:
+                transform 0.38s var(--mg-ease-out),
+                background-color 0.38s var(--mg-ease-out),
+                border-color 0.38s var(--mg-ease-out),
+                box-shadow 0.38s var(--mg-ease-out);
+            will-change: transform;
+        }
+        /* Lifted: the card only grows. */
+        .minigame-card.is-lifted {
+            z-index: 2;
+            transform: scale(1.045);
+            transition: transform 0.55s var(--mg-spring);
+        }
+        .minigame-card:focus-visible {
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.45);
+        }
+        .minigame-thumb,
+        .minigame-stats,
+        .minigame-play {
+            transition: transform 0.45s var(--mg-ease-out);
+        }
+        .minigame-card.is-lifted .minigame-thumb { transform: scale(1.04); transition: transform 0.6s var(--mg-spring) 0.04s; }
+        .minigame-card.is-lifted .minigame-stats { transform: scale(1.03); transition: transform 0.6s var(--mg-spring) 0.08s; }
+        .minigame-card.is-lifted .minigame-play { transform: scale(1.06); transition: transform 0.5s var(--mg-spring) 0.12s; }
+
+        /* The thumbnail: the game's preview scene (minigames/src/previews.js,
+           the same one as on its rules page). The icon shows until it loads,
+           and for games that have no preview yet. */
+        .minigame-thumb {
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            margin-bottom: 1.1rem;
+            border-radius: calc(var(--theme-box-radius, 1.375rem) * 0.8);
+            overflow: hidden;
+            background:
+                linear-gradient(rgba(var(--theme-primary-rgb, 255, 255, 255), 0.06) 1px, transparent 1px) 0 0 / 12px 12px,
+                linear-gradient(90deg, rgba(var(--theme-primary-rgb, 255, 255, 255), 0.06) 1px, transparent 1px) 0 0 / 12px 12px,
+                rgba(var(--theme-primary-rgb, 255, 255, 255), 0.04);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.1);
+        }
+        .minigame-thumb .material-symbols-outlined {
+            font-size: 3rem;
+            color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.55);
+        }
+        .minigame-thumb.has-preview > .material-symbols-outlined,
+        .minigame-thumb.has-preview > .minigame-thumb-tag { display: none; }
+        .minigame-thumb > canvas { animation: minigameThumbIn 0.35s ease-out both; }
+        @keyframes minigameThumbIn { from { opacity: 0; } to { opacity: 1; } }
+        .minigame-thumb-tag {
+            position: absolute;
+            left: 0.6rem;
+            bottom: 0.5rem;
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--theme-text-muted, #94a3b8);
+        }
+
+        .minigame-name {
+            max-width: 100%;
+            font-size: 1.2rem;
+            font-weight: 700;
+            line-height: 1.3;
+            color: var(--theme-fg-strong, #fff);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .minigame-desc {
+            margin-top: 0.3rem;
+            min-height: 2.2rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            line-height: 1.4;
+            color: var(--theme-text-muted, #94a3b8);
+        }
+
+        .minigame-stats {
+            display: grid;
+            grid-template-columns: 1fr 1px 1fr;
+            align-items: center;
+            width: 100%;
+            margin-top: 1.1rem;
+            padding: 0.75rem 0.6rem;
+            border-radius: calc(var(--theme-box-radius, 1.375rem) * 0.7);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.05);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.08);
+        }
+        .minigame-stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.1rem;
+            min-width: 0;
+        }
+        .minigame-stat-value {
+            font-size: 1.05rem;
+            font-weight: 800;
+            line-height: 1.6;
+            color: var(--theme-primary, #fff);
+            white-space: nowrap;
+        }
+        .minigame-stat-label {
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--theme-text-muted, #94a3b8);
+        }
+        .minigame-stat-divider {
+            width: 1px;
+            height: 2.2rem;
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.1);
+        }
+
+        .minigame-play {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-top: 1.1rem;
+            padding: 0.5rem 1.2rem;
+            border-radius: 9999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--theme-bg, #000);
+            background: var(--theme-primary, #fff);
+        }
+        .minigame-play .material-symbols-outlined { font-size: 1.05rem; }
+
+        @keyframes minigameTileIn {
+            from { opacity: 0; transform: translate3d(0, 0.75rem, 0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
+        }
+        .minigame-card.is-entering { animation: minigameTileIn 0.5s var(--mg-ease-out) both; }
+
+        /* ── Locked games: the glass card stays, its contents keep their colors
+           but are darker; a lock icon takes the Play button's place and says
+           how to unlock. They still lift on hover. ── */
+        .minigame-card.is-locked { cursor: default; }
+        .minigame-card.is-locked > .minigame-thumb,
+        .minigame-card.is-locked > .minigame-name,
+        .minigame-card.is-locked > .minigame-desc,
+        .minigame-card.is-locked > .minigame-stats {
+            filter: brightness(0.45);
+            transition: filter 0.38s var(--mg-ease-out);
+        }
+        .minigame-card.is-locked.is-lifted > .minigame-thumb,
+        .minigame-card.is-locked.is-lifted > .minigame-name,
+        .minigame-card.is-locked.is-lifted > .minigame-desc,
+        .minigame-card.is-locked.is-lifted > .minigame-stats { filter: brightness(0.65); }
+        .minigame-lock {
+            display: grid;
+            place-items: center;
+            width: 2.6rem;
+            height: 2.6rem;
+            margin-top: 1.1rem;
+            border-radius: 9999px;
+            color: var(--theme-text, #cbd5e1);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.2);
+        }
+        .minigame-lock .material-symbols-outlined { font-size: 1.25rem; }
+        .minigame-lock-hint {
+            max-width: 15rem;
+            margin-top: 0.6rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            line-height: 1.4;
+            color: var(--theme-text-muted, #94a3b8);
+        }
+
+        #minigames-status { color: var(--theme-text-muted, #94a3b8); }
+
+        @media (prefers-reduced-motion: reduce) {
+            .minigame-card,
+            .minigame-card.is-lifted,
+            .minigame-thumb,
+            .minigame-stats,
+            .minigame-play {
+                transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s !important;
+            }
+            .minigame-card.is-lifted,
+            .minigame-card.is-lifted .minigame-thumb,
+            .minigame-card.is-lifted .minigame-stats,
+            .minigame-card.is-lifted .minigame-play { transform: none; }
+            .minigame-card.is-entering { animation: none; }
+            .mg-bg-layer { transition: none; }
+        }
+</style>
+
+<!-- Main Content: the games, with their gameplay playing behind them -->
+    <section id="mg-stage" aria-label="Minigames">
+        <div class="mg-bg" aria-hidden="true"><div class="mg-bg-view" id="mg-bg"></div></div>
+        <div class="mg-bg-dim" aria-hidden="true"></div>
+        <main class="flex-1 w-full max-w-7xl mx-auto px-6 pt-0 pb-28 flex flex-col relative z-10 gap-6">
+            <div style="padding-top: 2.5rem;">
+                <div id="minigames-grid"></div>
+                <p id="minigames-status" class="p-8 text-center text-sm hidden" aria-live="polite"></p>
+            </div>
+        </main>
+    </section>
+
+<script>
+window.__spaPageInit = function () {
+    var HOVER_DELAY_MS = 100;
+    var SCROLL_SETTLE_MS = 150;
+    var BG_SLIDE_MS = 5000;     // each game's gameplay shows this long behind the cards
+    // Scenes with a scripted 5-second ending (minigames/src/previews.js `reel`).
+    var REEL = { 'type-bomb': true, 'tug-of-type': true, 'type-shooter': true, 'type-fighter': true };
+
+    // The catalog is static data only. Each game is its own route
+    // (/minigames/<slug>); the router loads that game's code only when it is
+    // opened (ensureRouteScripts in js/router.js), never with the site.
+    // Listed in unlock order (js/minigame-unlocks.js).
+    var GAMES = [
+        { slug: 'tile-type', name: 'Tile Type', icon: 'keyboard',
+          desc: 'Type the falling tiles before they reach the bottom.',
+          players: '1', modes: 'Solo' },
+        { slug: 'type-bomb', name: 'Type Bomb', icon: 'local_fire_department',
+          desc: 'Type the word to pass the bomb before it goes off.',
+          players: '2', modes: 'Bot · 2P' },
+        { slug: 'tug-of-type', name: 'Tug of Type', icon: 'group',
+          desc: 'Out-type your rival to pull the rope to your side.',
+          players: '2', modes: 'Bot · 2P' },
+        { slug: 'type-shooter', name: 'Type Shooter', icon: 'track_changes',
+          desc: 'Type words to fire and blast what comes at you.',
+          players: '1–2', modes: 'Solo · 2P' },
+        { slug: 'type-fighter', name: 'Type Fighter', icon: 'swords',
+          desc: 'Land hits by typing faster than your opponent.',
+          players: '1–2', modes: 'Solo · 2P' },
+    ];
+
+    var grid = document.getElementById('minigames-grid');
+    var statusEl = document.getElementById('minigames-status');
+    var bg = document.getElementById('mg-bg');
+    if (!grid || !statusEl || !bg) return;
+
+    var abort = new AbortController();
+    var signal = abort.signal;
+    var firstRender = true;
+    document.documentElement.classList.add('mg-hub-page');
+
+    function esc(value) {
+        if (window.usertypoEscape && typeof window.usertypoEscape.html === 'function') {
+            return window.usertypoEscape.html(value);
+        }
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function unlocked(game) {
+        var u = window.usertypoMinigameUnlocks;
+        return !u || u.isUnlocked(game.slug);
+    }
+    function lockHint(game) {
+        var u = window.usertypoMinigameUnlocks;
+        return u ? u.hint(game.slug) : '';
+    }
+    function gameBySlug(slug) {
+        for (var i = 0; i < GAMES.length; i++) if (GAMES[i].slug === slug) return GAMES[i];
+        return null;
+    }
+
+    // ── The cards ──
+    function cardHtml(game, index) {
+        var locked = !unlocked(game);
+        var delay = firstRender ? ' style="animation-delay:' + (index * 60) + 'ms"' : '';
+        var cls = 'minigame-card' + (firstRender ? ' is-entering' : '') + (locked ? ' is-locked' : '');
+        var open = locked
+            ? '<div class="' + cls + '"' + delay + ' data-slug="' + esc(game.slug) + '" aria-disabled="true">'
+            : '<a data-spa-link class="' + cls + '"' + delay + ' href="/minigames/' + esc(game.slug) + '" data-slug="' + esc(game.slug) + '">';
+        var action = locked
+            ? '<span class="minigame-lock" role="img" aria-label="Locked"><span class="material-symbols-outlined" aria-hidden="true">lock</span></span>' +
+              '<div class="minigame-lock-hint">' + esc(lockHint(game)) + '</div>'
+            : '<span class="minigame-play"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>Play</span>';
+        return open +
+            '<div class="minigame-thumb" aria-hidden="true" data-preview="' + esc(game.slug) + '">' +
+                '<span class="material-symbols-outlined">' + esc(game.icon) + '</span>' +
+                '<span class="minigame-thumb-tag">Preview soon</span>' +
+            '</div>' +
+            '<div class="minigame-name">' + esc(game.name) + '</div>' +
+            '<div class="minigame-desc">' + esc(game.desc) + '</div>' +
+            '<div class="minigame-stats">' +
+                '<div class="minigame-stat"><span class="minigame-stat-value">' + esc(game.players) + '</span>' +
+                    '<span class="minigame-stat-label">Players</span></div>' +
+                '<span class="minigame-stat-divider"></span>' +
+                '<div class="minigame-stat"><span class="minigame-stat-value">' + esc(game.modes) + '</span>' +
+                    '<span class="minigame-stat-label">Modes</span></div>' +
+            '</div>' +
+            action +
+        (locked ? '</div>' : '</a>');
+    }
+
+    function render() {
+        grid.innerHTML = GAMES.map(cardHtml).join('');
+        // The entry animation's end frame would otherwise keep holding the
+        // card's transform, so the whole-card lift could never apply.
+        grid.querySelectorAll('.minigame-card.is-entering').forEach(function (card) {
+            card.addEventListener('animationend', function () {
+                card.classList.remove('is-entering');
+                card.style.animationDelay = '';
+            }, { once: true });
+        });
+        firstRender = false;
+        attachPreviews();
+        hovered = null;
+        clearTimeout(hoverTimer);
+        statusEl.classList.add('hidden');
+    }
+
+    // ── Thumbnails: each game playing by itself ──
+    // previews.js runs one animation loop for all previews, only while one is
+    // on screen.
+    var previews = [];
+    var previewsLoading = false;
+    function stopPreviews() {
+        previews.forEach(function (h) { h.stop(); });
+        previews = [];
+    }
+    function attachPreviews() {
+        stopPreviews();
+        var api = window.usertypoMinigamePreviews;
+        if (!api) { loadPreviews(); return; }
+        grid.querySelectorAll('.minigame-thumb[data-preview]').forEach(function (thumb) {
+            if (!api.has(thumb.dataset.preview)) return;
+            var h = api.attach(thumb, thumb.dataset.preview, { compact: true, fps: 30 });
+            if (!h) return;
+            previews.push(h);
+            thumb.classList.add('has-preview');
+        });
+    }
+    function loadPreviews() {
+        var load = window.usertypoLoadScriptOnce, src = window.usertypoMinigamePreviewsSrc;
+        if (previewsLoading || !load || !src) return;
+        previewsLoading = true;
+        load(src).then(function () {
+            if (signal.aborted) return;
+            attachPreviews();
+            showBg(hoverSlug || cycle[cycleIndex]);
+        }).catch(function () { /* the icons stay */ });
+    }
+
+    // ── Background: each game's gameplay for 5 seconds, or the hovered card's ──
+    var cycle = GAMES.map(function (g) { return g.slug; });
+    var cycleIndex = 0;
+    var bgLayer = null, bgHandle = null, bgSlug = '';
+    var cycleTimer = null;
+    var hoverSlug = '';
+
+    function showBg(slug) {
+        var game = gameBySlug(slug);
+        if (!game) return;
+        var api = window.usertypoMinigamePreviews;
+        if (slug === bgSlug && (bgHandle || !api || !api.has(slug))) return;
+        bgSlug = slug;
+        var oldLayer = bgLayer, oldHandle = bgHandle;
+        var layer = document.createElement('div');
+        layer.className = 'mg-bg-layer';
+        bg.appendChild(layer);
+        var handle = null;
+        if (api && api.has(slug)) {
+            handle = api.attach(layer, slug, REEL[slug] ? { fps: 60, reel: BG_SLIDE_MS } : { fps: 60 });
+        }
+        if (!handle) {
+            layer.innerHTML = '<div class="mg-bg-fallback"><span class="material-symbols-outlined">' + esc(game.icon) + '</span></div>';
+        }
+        bgLayer = layer;
+        bgHandle = handle;
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () { layer.classList.add('is-shown'); });
+        });
+        if (oldLayer) {
+            oldLayer.classList.remove('is-shown');
+            setTimeout(function () {
+                if (oldHandle) oldHandle.stop();
+                if (oldLayer.parentNode) oldLayer.parentNode.removeChild(oldLayer);
+            }, 650);
+        }
+    }
+
+    function scheduleCycle() {
+        clearTimeout(cycleTimer);
+        cycleTimer = setTimeout(function () {
+            if (hoverSlug) return;
+            cycleIndex = (cycleIndex + 1) % cycle.length;
+            showBg(cycle[cycleIndex]);
+            scheduleCycle();
+        }, BG_SLIDE_MS);
+    }
+
+    function setHoverBg(slug) {
+        if (slug === hoverSlug) return;
+        hoverSlug = slug;
+        if (slug) {
+            clearTimeout(cycleTimer);
+            showBg(slug);
+            return;
+        }
+        // Back to the rotation, from the game after the last one hovered.
+        var at = cycle.indexOf(bgSlug);
+        cycleIndex = at >= 0 ? at : cycleIndex;
+        scheduleCycle();
+    }
+
+    // ── Hover intent (same behaviour as Community), locked cards included ──
+    var hoverTimer = null;
+    var scrollTimer = null;
+    var hovered = null;
+    var scrolling = false;
+    var pointerX = -1;
+    var pointerY = -1;
+
+    function lower(el) { if (el) el.classList.remove('is-lifted'); }
+
+    function cardAt(target) {
+        var card = target && target.closest ? target.closest('.minigame-card') : null;
+        return card && grid.contains(card) ? card : null;
+    }
+
+    function arm(card) {
+        clearTimeout(hoverTimer);
+        if (!card || scrolling) return;
+        hoverTimer = setTimeout(function () {
+            if (hovered === card && !scrolling) {
+                card.classList.add('is-lifted');
+                setHoverBg(card.dataset.slug || '');
+            }
+        }, HOVER_DELAY_MS);
+    }
+
+    function setHovered(card) {
+        if (card !== hovered) {
+            lower(hovered);
+            hovered = card;
+            if (!card) setHoverBg('');
+            arm(card);
+        } else if (card && !card.classList.contains('is-lifted')) {
+            arm(card);
+        }
+    }
+
+    document.addEventListener('pointermove', function (event) {
+        if (event.pointerType && event.pointerType !== 'mouse') return;
+        if (event.clientX === pointerX && event.clientY === pointerY) return;
+        pointerX = event.clientX;
+        pointerY = event.clientY;
+        if (scrolling) return;
+        setHovered(cardAt(event.target));
+    }, { signal: signal, passive: true });
+
+    document.addEventListener('scroll', function () {
+        scrolling = true;
+        clearTimeout(hoverTimer);
+        lower(hovered);
+        hovered = null;
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(function () {
+            scrolling = false;
+            if (pointerX < 0) return;
+            setHovered(cardAt(document.elementFromPoint(pointerX, pointerY)));
+        }, SCROLL_SETTLE_MS);
+    }, { signal: signal, passive: true, capture: true });
+
+    grid.addEventListener('mouseleave', function () {
+        clearTimeout(hoverTimer);
+        lower(hovered);
+        hovered = null;
+        setHoverBg('');
+    }, { signal: signal });
+
+    render();
+    showBg(cycle[0]);
+    scheduleCycle();
+
+    if (window.usertypoPageScrollbar) window.usertypoPageScrollbar.enable();
+
+    var prevCleanup = window.__spaPageCleanup;
+    window.__spaPageCleanup = function () {
+        abort.abort();
+        stopPreviews();
+        clearTimeout(hoverTimer);
+        clearTimeout(scrollTimer);
+        clearTimeout(cycleTimer);
+        if (bgHandle) bgHandle.stop();
+        bgHandle = null;
+        bgLayer = null;
+        document.documentElement.classList.remove('mg-hub-page');
+        if (window.usertypoPageScrollbar) window.usertypoPageScrollbar.disable();
+        if (typeof prevCleanup === 'function') {
+            try { prevCleanup(); } catch (e) { /* ignore */ }
+        }
+    };
+};
+</script>

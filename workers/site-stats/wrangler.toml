@@ -1,0 +1,46 @@
+# usertypo_ Site Stats Worker — guest aggregates + merged About-page stats.
+# Deploy dev:  npm run worker:site-stats:deploy:dev
+
+name = "usertypo-site-stats-dev"
+main = "src/index.ts"
+compatibility_date = "2026-07-27"
+
+[durable_objects]
+bindings = [
+  { name = "SITE_STATS", class_name = "SiteStatsHub" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SiteStatsHub"]
+
+[vars]
+ENVIRONMENT = "dev"
+ALLOWED_ORIGINS = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000"
+SIGNED_IN_CACHE_MS = "60000"
+
+[env.production]
+name = "usertypo-site-stats"
+vars = { ENVIRONMENT = "production", ALLOWED_ORIGINS = "https://usertypo.com,https://www.usertypo.com,https://usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", SIGNED_IN_CACHE_MS = "60000", SUPABASE_URL = "https://skebosepedaxnvcaizka.supabase.co", SUPABASE_ANON_KEY = "sb_publishable_NvfpUKNOtSQ8KuIP1H-JkA_ZriwgB72" }
+
+[env.production.durable_objects]
+bindings = [
+  { name = "SITE_STATS", class_name = "SiteStatsHub" }
+]
+
+[[env.production.migrations]]
+tag = "v1"
+new_sqlite_classes = ["SiteStatsHub"]
+
+[env.dev]
+name = "usertypo-site-stats-dev"
+vars = { ENVIRONMENT = "dev", ALLOWED_ORIGINS = "https://dev.usertypo.com,https://dev.usertypo.pages.dev,http://localhost:3000,http://127.0.0.1:3000", SIGNED_IN_CACHE_MS = "60000", SUPABASE_URL = "https://dzpbkyqsshdruwhffwhw.supabase.co", SUPABASE_ANON_KEY = "sb_publishable_nnRcpE_zT8Vtv0Z4MNTBKw_TqJhGC10" }
+
+[env.dev.durable_objects]
+bindings = [
+  { name = "SITE_STATS", class_name = "SiteStatsHub" }
+]
+
+[[env.dev.migrations]]
+tag = "v1"
+new_sqlite_classes = ["SiteStatsHub"]

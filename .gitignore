@@ -1,9 +1,15 @@
-node_modules/
 dist/
-build/
+node_modules/
 .env
-.env.local
-.env.production.local
-.sites-runtime/
-*.tgz
-data/
+.env.*
+!.env.example
+.DS_Store
+*.log
+scripts/.fonts/
+.lh-tmp/
+.lighthouse*.json
+.psi-*.json
+
+# Wrangler local state and local worker secrets
+.wrangler/
+.dev.vars

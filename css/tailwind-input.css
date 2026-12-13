@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Shared component styles previously defined via Tailwind CDN
+ * `type="text/tailwindcss"` + @apply. Kept here so runtime CDN is unnecessary.
+ */
+@layer components {
+  .glass-panel {
+    @apply bg-surface/40 backdrop-blur-md border border-white/10 shadow-lg;
+    /* Flat menu-bubble glass — theme runtime overrides to --theme-menu-bg */
+    background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .glass-card {
+    @apply bg-surface/20 backdrop-blur-sm border border-white/5;
+    background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .player-pill {
+    @apply flex items-center gap-2 px-3 py-3 rounded-full border border-white/5 cursor-default;
+    background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+    background-image: none;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .rank-tag {
+    @apply text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full;
+  }
+}

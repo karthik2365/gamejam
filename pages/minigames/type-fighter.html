@@ -1,0 +1,20 @@
+<!-- Type Fighter. Everything (CSS, markup, game) comes from
+     minigames/src/type-fighter/game.js, which the router loads only on this
+     route; it imports the fight scene (minigames/type-fighter-game/arena.js)
+     when a match starts. Leaving the page calls destroy(), which removes all of it again. -->
+<main id="tf-root" class="tf-page"></main>
+
+<script>
+window.__spaPageInit = function () {
+    var game = window.usertypoTypeFighter;
+    var root = document.getElementById('tf-root');
+    if (game && root) game.mount(root);
+    var prevCleanup = window.__spaPageCleanup;
+    window.__spaPageCleanup = function () {
+        if (game) game.destroy();
+        if (typeof prevCleanup === 'function') {
+            try { prevCleanup(); } catch (e) { /* ignore */ }
+        }
+    };
+};
+</script>

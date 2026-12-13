@@ -1,0 +1,647 @@
+<style type="text/css">
+        .privacy-page {
+            font-family: 'Inter', sans-serif;
+            width: 100%;
+            min-width: 0;
+        }
+        .privacy-page h1,
+        .privacy-page h2 {
+            font-family: 'Space Grotesk', 'Inter', sans-serif;
+        }
+        .privacy-prose h2,
+        .privacy-prose section {
+            scroll-margin-top: 5rem;
+        }
+        .privacy-page a.privacy-link {
+            color: var(--theme-primary) !important;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+        .privacy-page a.privacy-link:hover {
+            color: var(--theme-text) !important;
+        }
+        .privacy-toc a {
+            color: #94a3b8;
+            text-decoration: none;
+            transition: color 0.15s ease;
+            cursor: pointer;
+        }
+        .privacy-toc a:hover {
+            color: var(--theme-primary);
+        }
+        .privacy-table {
+            width: 100%;
+            min-width: 36rem;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+        .privacy-table th,
+        .privacy-table td {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.75rem 1rem;
+            text-align: left;
+            vertical-align: top;
+        }
+        .privacy-table th {
+            background: rgba(var(--theme-primary-rgb), 0.08);
+            color: var(--theme-fg-strong, #e2e8f0);
+            font-weight: 600;
+        }
+        .privacy-table td {
+            color: var(--theme-text, #cbd5e1);
+        }
+        @media (max-width: 640px) {
+            .privacy-table {
+                font-size: 0.8125rem;
+            }
+            .privacy-table th,
+            .privacy-table td {
+                padding: 0.6rem 0.75rem;
+            }
+            .privacy-toc ol {
+                grid-template-columns: 1fr;
+            }
+        }
+</style>
+
+<main class="privacy-page flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-0 pb-4 relative z-10 min-w-0">
+    <div class="w-full max-w-5xl mx-auto py-6 sm:py-10 min-w-0">
+        <p class="text-[0.586rem] font-bold uppercase tracking-[0.2em] text-primary mb-3">Legal</p>
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-100 tracking-tight mb-3">Privacy Policy</h1>
+        <p class="text-xs sm:text-sm text-slate-400 mb-2">
+            <span class="text-slate-500">Last updated:</span> September 3, 2026
+            <span class="text-slate-600 mx-2">·</span>
+            <span class="text-slate-500">Effective:</span> July 25, 2026
+        </p>
+        <p class="text-sm text-slate-400 mb-8 sm:mb-10 leading-relaxed">
+            This Privacy Policy explains how <strong class="text-slate-200 font-semibold">usertypo_</strong>
+            (“we,” “us,” or “our”) collects, uses, and shares information when you use
+            <a class="privacy-link" href="https://usertypo.com" target="_blank" rel="noopener noreferrer">usertypo.com</a>
+            and related services (the “Service”).
+            Questions: <a class="privacy-link" href="mailto:contactus@usertypo.com">contactus@usertypo.com</a>.
+        </p>
+
+        <nav class="privacy-toc mb-8 sm:mb-12 p-4 sm:p-5 rounded-2xl border border-white/10 glass-panel" aria-label="Table of contents">
+            <p class="text-[0.586rem] font-bold uppercase tracking-widest text-slate-500 mb-3">Contents</p>
+            <ol class="grid sm:grid-cols-2 gap-x-6 gap-y-1.5 text-sm list-decimal list-inside">
+                <li><a href="#introduction" data-privacy-toc>Introduction</a></li>
+                <li><a href="#information-we-collect" data-privacy-toc>Information We Collect</a></li>
+                <li><a href="#how-we-use" data-privacy-toc>How We Use Your Information</a></li>
+                <li><a href="#how-we-share" data-privacy-toc>How We Share Your Information</a></li>
+                <li><a href="#cookies" data-privacy-toc>Cookies &amp; Similar Technologies</a></li>
+                <li><a href="#third-party-ads" data-privacy-toc>Third-Party Ads</a></li>
+                <li><a href="#your-rights" data-privacy-toc>Your Rights</a></li>
+                <li><a href="#retention" data-privacy-toc>Data Retention</a></li>
+                <li><a href="#security" data-privacy-toc>Data Security</a></li>
+                <li><a href="#children" data-privacy-toc>Children’s Privacy</a></li>
+                <li><a href="#transfers" data-privacy-toc>International Data Transfers</a></li>
+                <li><a href="#changes" data-privacy-toc>Changes to This Policy</a></li>
+                <li><a href="#contact" data-privacy-toc>Contact Us</a></li>
+            </ol>
+        </nav>
+
+        <article class="privacy-prose space-y-10 sm:space-y-12 text-sm sm:text-[0.799rem] leading-relaxed text-slate-300 min-w-0">
+
+            <section id="introduction">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">1. Introduction</h2>
+                <p class="mb-3">
+                    usertypo_ is a free online typing test platform.
+                    For privacy purposes, usertypo_ is the data controller of personal data processed
+                    through the Service.
+                </p>
+                <p>
+                    This policy applies to information collected through our website, accounts,
+                    multiplayer features, leaderboards, and related communications. By using the Service,
+                    you acknowledge this Privacy Policy. If you do not agree, please do not use the Service.
+                </p>
+            </section>
+
+            <section id="information-we-collect">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">2. Information We Collect</h2>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-6 mb-2">2.1 Account information (via Clerk)</h3>
+                <p class="mb-2">When you create or sign in to an account, we collect:</p>
+                <ul class="list-disc pl-5 space-y-1 mb-3">
+                    <li>Email address</li>
+                    <li>Username / display name</li>
+                    <li>Profile picture / avatar URL (if provided)</li>
+                    <li>Authentication method (email and password, or Google sign-in)</li>
+                    <li>Data provided by Google if you choose “Continue with Google”</li>
+                </ul>
+                <p class="text-sm text-slate-400">
+                    Passwords are handled by our authentication provider, Clerk. We do not see or store
+                    your password in plain text.
+                </p>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-6 mb-2">2.2 Typing and progress data (Supabase)</h3>
+                <p class="mb-2">If you are signed in, we store:</p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>Typing session results (WPM, raw WPM, accuracy, consistency, errors, character counts)</li>
+                    <li>Test configuration (mode, duration/word count, language, punctuation, numbers)</li>
+                    <li>Personal best markers and failed-test metadata</li>
+                    <li>Session diagnostics (error patterns and key-level timing summaries; limited history)</li>
+                    <li>XP, level, streaks, daily XP, and related XP event history</li>
+                </ul>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-6 mb-2">2.3 Social and profile data</h3>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>Friends list and friend requests</li>
+                    <li>Online presence / last-seen timestamp</li>
+                    <li>Notifications (for example, friend requests and acceptances)</li>
+                    <li>Blocked users</li>
+                    <li>Privacy settings such as profile visibility, friend-request preference, and leaderboard visibility</li>
+                    <li>Look &amp; Feel / theme settings when you are signed in (synced to your account)</li>
+                    <li>Public profile information (username, avatar, and stats you choose to make visible)</li>
+                </ul>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-6 mb-2">2.4 Leaderboard data (publicly visible)</h3>
+                <p>
+                    Username, avatar, WPM, accuracy, and consistency appear on public leaderboards
+                    when you are opted in.
+                    You can opt out using the <strong class="text-slate-200">show on leaderboard</strong>
+                    setting in your account settings.
+                </p>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-6 mb-2">2.5 Multiplayer data</h3>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>Room participation and race results</li>
+                    <li>Real-time typing progress during races (used to run the race; not stored permanently as keystroke streams)</li>
+                    <li>Connection metadata needed to operate multiplayer sessions</li>
+                </ul>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-6 mb-2">2.6 Local device data</h3>
+                <p>
+                    We store preferences and settings in your browser (for example, via localStorage),
+                    such as typing preferences (caret, sound, language, and related options).
+                    When you are signed in, Look &amp; Feel settings (color theme, custom themes,
+                    font, glow, and related theme options) are also synced to your account so they
+                    are available on other devices. Other preference data stays on your device unless
+                    you clear site data in your browser.
+                </p>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-6 mb-2">2.7 Automatically collected technical data</h3>
+                <p class="mb-2">
+                    When you use the Service, our hosting, security, authentication, advertising,
+                    analytics, and content-delivery partners automatically receive technical data
+                    such as:
+                </p>
+                <ul class="list-disc pl-5 space-y-1 mb-3">
+                    <li>IP address</li>
+                    <li>Browser type and version (user agent)</li>
+                    <li>Device and connection information</li>
+                    <li>Request logs and approximate location derived from IP (by providers)</li>
+                    <li>
+                        Approximate country code (ISO 3166-1 alpha-2) for signed-in accounts,
+                        derived from CDN edge location data, used only for aggregate community
+                        charts on the About page
+                    </li>
+                    <li>Cookies and similar technologies (see Sections 5 and 6)</li>
+                </ul>
+                <p class="mb-2">
+                    We use <strong class="text-slate-200">Google Analytics 4 (GA4)</strong>
+                    to measure page visits, unique users, and related usage metrics when you choose
+                    <strong class="text-slate-200">Accept all</strong> in the cookie banner.
+                    If you choose <strong class="text-slate-200">Essential only</strong>, GA4 is not loaded.
+                </p>
+            </section>
+
+            <section id="how-we-use">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">3. How We Use Your Information</h2>
+                <p class="mb-2">We use information to:</p>
+                <ul class="list-disc pl-5 space-y-1">
+                    <li>Provide and operate the typing test experience</li>
+                    <li>Save your settings, scores, progress, and diagnostics</li>
+                    <li>Power leaderboards, public profiles, friends, and notifications</li>
+                    <li>Enable multiplayer racing and prevent abuse (including anti-cheat WPM limits)</li>
+                    <li>Authenticate accounts and keep the Service secure</li>
+                    <li>Improve the website and fix issues</li>
+                    <li>Measure site usage with analytics (Google Analytics 4) when analytics cookies are accepted</li>
+                    <li>Show anonymized, aggregate community stats (for example on the About page)</li>
+                    <li>Display third-party advertisements that help keep the Service free</li>
+                    <li>Respond to privacy and support requests</li>
+                    <li>Comply with legal obligations</li>
+                </ul>
+            </section>
+
+            <section id="how-we-share">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">4. How We Share Your Information</h2>
+                <p class="mb-4">
+                    We do <strong class="text-slate-100">not sell</strong> your personal data.
+                </p>
+                <p class="mb-4">
+                    Some information is visible to other users by design (leaderboard entries, public
+                    profile details, multiplayer race presence). You can control leaderboard visibility
+                    in settings.
+                </p>
+                <p class="mb-3">
+                    We share information with service providers who process data on our behalf to run
+                    the Service:
+                </p>
+                <div class="overflow-x-auto -mx-1 px-1 rounded-xl border border-white/10 mb-4 max-w-full">
+                    <table class="privacy-table">
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>What they receive</th>
+                                <th>Purpose</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Clerk</td>
+                                <td>Email, username, avatar, login method, session data</td>
+                                <td>User authentication</td>
+                            </tr>
+                            <tr>
+                                <td>Google (sign-in)</td>
+                                <td>Account identifiers you authorize during Google OAuth</td>
+                                <td>Optional Google authentication</td>
+                            </tr>
+                            <tr>
+                                <td>Supabase</td>
+                                <td>Account-linked app data described in Section 2</td>
+                                <td>Database (Postgres)</td>
+                            </tr>
+                            <tr>
+                                <td>Cloudflare</td>
+                                <td>IP address, request metadata, security/CDN logs; may set cookies such as <code class="text-slate-300">__cf_bm</code> / <code class="text-slate-300">cf_clearance</code> when proxied through Cloudflare; connection metadata and room/race participation for multiplayer</td>
+                                <td>Website hosting, CDN, Workers, Durable Objects, and network security</td>
+                            </tr>
+                            <tr>
+                                <td>Google Analytics 4</td>
+                                <td>Page views, usage metrics, device/browser signals (when Accept all is chosen)</td>
+                                <td>Site analytics</td>
+                            </tr>
+                            <tr>
+                                <td>Third-party advertising partners</td>
+                                <td>Cookies, device/browser data, and browsing signals used to serve ads (when ads are enabled)</td>
+                                <td>Ad serving and monetization</td>
+                            </tr>
+                            <tr>
+                                <td>Google Fonts / similar CDNs</td>
+                                <td>IP address and request data when assets load</td>
+                                <td>Font and front-end asset delivery</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-sm text-slate-400 mb-3">
+                    Each provider processes data under its own privacy policy. Useful links:
+                </p>
+                <ul class="list-disc pl-5 space-y-1 text-sm">
+                    <li><a class="privacy-link" href="https://clerk.com/legal/privacy" target="_blank" rel="noopener noreferrer">Clerk Privacy Policy</a></li>
+                    <li><a class="privacy-link" href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer">Supabase Privacy Policy</a></li>
+                    <li><a class="privacy-link" href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Privacy Policy</a></li>
+                    <li><a class="privacy-link" href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
+                </ul>
+                <p class="mt-4">
+                    We may also disclose information if required by law, to protect rights and safety,
+                    or in connection with a merger, acquisition, or similar transaction (with notice
+                    where required).
+                </p>
+            </section>
+
+            <section id="cookies">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">5. Cookies &amp; Similar Technologies</h2>
+                <p class="mb-3">
+                    This section is our Cookie Policy. We and our partners use cookies and similar
+                    technologies as follows:
+                </p>
+                <ul class="list-disc pl-5 space-y-2 mb-4">
+                    <li>
+                        <strong class="text-slate-200">Essential:</strong> session and authentication
+                        cookies required to keep you signed in (via Clerk); your cookie-choice cookie
+                        (<code class="text-slate-300">usertypo_consent</code>); a compact theme boot
+                        cookie (<code class="text-slate-300">usertypo_theme_boot</code>); a shared custom
+                        theme cookie (<code class="text-slate-300">usertypo_custom_themes</code>) so
+                        saved custom themes appear on both usertypo.com and learn.usertypo.com; and, when the
+                        Service is served through Cloudflare, security/CDN cookies Cloudflare may set
+                        (for example <code class="text-slate-300">__cf_bm</code> or
+                        <code class="text-slate-300">cf_clearance</code>) to protect the site and
+                        deliver content. These are required for core operation.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200">Functional:</strong> typing preferences
+                        stored in your browser via localStorage (caret, sound, language, and related
+                        settings). When you are signed in, Look &amp; Feel / theme settings are also
+                        stored with your account so they sync across devices. Local preference data
+                        is separate from cookies.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200">Analytics:</strong> if you choose
+                        <strong class="text-slate-200">Accept all</strong>, Google Analytics 4 may set
+                        cookies such as <code class="text-slate-300">_ga</code> to measure visits and
+                        active users. Choosing <strong class="text-slate-200">Essential only</strong>
+                        turns analytics off and GA4 is not loaded.
+                    </li>
+                    <li>
+                        <strong class="text-slate-200">Advertising:</strong> when third-party ads are
+                        enabled, advertising partners may use cookies and similar technologies to serve
+                        ads that help keep the Service free.
+                    </li>
+                </ul>
+                <p class="mb-3">
+                    On first visit you can choose <strong class="text-slate-200">Accept all</strong> or
+                    <strong class="text-slate-200">Essential only</strong>. You can reopen the banner
+                    anytime via
+                    <button type="button" data-cookie-settings class="privacy-link bg-transparent border-0 p-0 m-0 font-inherit text-inherit cursor-pointer underline underline-offset-2">Cookie settings</button>,
+                    or block cookies in your browser. Blocking essential cookies may break login and
+                    other core features.
+                </p>
+                <p class="mb-3 text-sm text-slate-400">
+                    Note: Cloudflare cookies are set by Cloudflare’s network when the site is hosted
+                    or proxied through Cloudflare. We document them here; they are not created by
+                    first-party JavaScript in this app.
+                </p>
+            </section>
+
+            <section id="third-party-ads">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">6. Third-Party Ads</h2>
+                <p class="mb-3">
+                    The Service may display <strong class="text-slate-200">third-party advertisements</strong>
+                    to help keep usertypo_ free. When ads are enabled, advertising partners may use cookies
+                    and similar technologies to serve ads based on a user’s prior visits to this and other
+                    websites.
+                </p>
+                <ul class="list-disc pl-5 space-y-2 mb-4">
+                    <li>
+                        Advertising cookies may enable ad partners to serve ads based on your visits to
+                        this site and/or other sites on the Internet.
+                    </li>
+                    <li>
+                        Users may limit ads through browser controls and preference tools provided by ad
+                        networks, which can reduce but may not eliminate all ads.
+                    </li>
+                    <li>
+                        Ad-network publisher statistics measure ad impressions and revenue, which differ
+                        from site visit analytics in Google Analytics.
+                    </li>
+                </ul>
+                <p>
+                    When a specific advertising partner is configured, we will update this policy with
+                    that partner’s name and privacy links. Until then, ad placements on the site may show
+                    placeholders only.
+                </p>
+            </section>
+
+            <section id="your-rights">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">7. Your Rights</h2>
+                <h3 class="text-base font-semibold text-slate-200 mt-2 mb-2">For all users</h3>
+                <ul class="list-disc pl-5 space-y-1 mb-4">
+                    <li>Access information associated with your account</li>
+                    <li>Export your data (where available in Settings)</li>
+                    <li>Delete your account and associated app data</li>
+                    <li>Opt out of public leaderboards</li>
+                    <li>Update username, email, and privacy settings</li>
+                </ul>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-2 mb-2">EU/EEA users (GDPR)</h3>
+                <p class="mb-2">Where applicable, you may also have the right to:</p>
+                <ul class="list-disc pl-5 space-y-1 mb-4">
+                    <li>Data portability</li>
+                    <li>Rectification of inaccurate data</li>
+                    <li>Restriction of processing</li>
+                    <li>Object to certain processing</li>
+                    <li>Lodge a complaint with a supervisory authority</li>
+                </ul>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-2 mb-2">California users (CCPA/CPRA)</h3>
+                <p class="mb-2">Where applicable, California residents may have the right to:</p>
+                <ul class="list-disc pl-5 space-y-1 mb-4">
+                    <li>Know what personal information is collected</li>
+                    <li>Request deletion of personal information</li>
+                    <li>Opt out of the “sale” or “sharing” of personal information (we do not sell personal information)</li>
+                    <li>Non-discrimination for exercising privacy rights</li>
+                </ul>
+
+                <h3 class="text-base font-semibold text-slate-200 mt-2 mb-2">Indian users</h3>
+                <p>
+                    Where Indian law applies—including the Digital Personal Data Protection Act, 2023—
+                    you may contact us about privacy requests at
+                    <a class="privacy-link" href="mailto:contactus@usertypo.com">contactus@usertypo.com</a>.
+                </p>
+            </section>
+
+            <section id="retention">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">8. Data Retention</h2>
+                <ul class="list-disc pl-5 space-y-2">
+                    <li><strong class="text-slate-200">Account data:</strong> kept while your account remains active.</li>
+                    <li><strong class="text-slate-200">Typing sessions and progress:</strong> kept while your account exists.</li>
+                    <li><strong class="text-slate-200">Session diagnostics:</strong> we retain the most recent 50 diagnostics per user; older diagnostics are automatically deleted.</li>
+                    <li><strong class="text-slate-200">After account deletion:</strong> associated app data in our database is deleted (including cascade deletes of related records). Leaderboard rankings for that account are removed via our Cloudflare Worker. Authentication records are deleted through Clerk. Some residual copies may remain briefly in backups or logs until those systems rotate.</li>
+                </ul>
+            </section>
+
+            <section id="security">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">9. Data Security</h2>
+                <ul class="list-disc pl-5 space-y-2 mb-3">
+                    <li>Data in transit is protected with HTTPS/TLS</li>
+                    <li>Passwords are managed by Clerk; we do not store plaintext passwords</li>
+                    <li>Row Level Security (RLS) is enabled on our Supabase tables</li>
+                    <li>Server-side secrets are not exposed to the browser</li>
+                </ul>
+                <p>
+                    No method of transmission or storage is 100% secure. We work to protect your
+                    information, but we cannot guarantee absolute security.
+                </p>
+            </section>
+
+            <section id="children">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">10. Children’s Privacy</h2>
+                <p class="mb-3">
+                    The Service is intended for users age <strong class="text-slate-100">13 and older</strong>.
+                    We do not knowingly collect personal information from children under 13.
+                </p>
+                <p>
+                    If we learn that a child under 13 has created an account, we will delete it.
+                    Parents or guardians may contact
+                    <a class="privacy-link" href="mailto:contactus@usertypo.com">contactus@usertypo.com</a>
+                    to request deletion.
+                </p>
+            </section>
+
+            <section id="transfers">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">11. International Data Transfers</h2>
+                <p class="mb-3">
+                    Your information may be processed in countries where our service providers operate.
+                    For example, our database provider (Supabase) stores data in the European Union
+                    (Stockholm region), while providers such as Clerk, Google, and Cloudflare
+                    may process data in the United States or other locations. Because the Service is
+                    operated under Indian law, some data may also be processed in connection with that
+                    jurisdiction.
+                </p>
+                <p>
+                    By using the Service, you understand that your information may be transferred to
+                    and processed in countries that may have different data-protection laws than your
+                    own. Where required, we rely on appropriate safeguards offered by our providers
+                    (such as standard contractual clauses) and contractual commitments with those providers.
+                </p>
+            </section>
+
+            <section id="changes">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">12. Changes to This Policy</h2>
+                <p>
+                    We may update this Privacy Policy from time to time. The “Last updated” date at
+                    the top will change when we do. Continued use of the Service after an update means
+                    you accept the revised policy. For material changes, we may provide additional notice
+                    where appropriate.
+                </p>
+            </section>
+
+            <section id="contact">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-100 mb-4">13. Contact Us</h2>
+                <p class="mb-3">
+                    For privacy questions, data access, export, or deletion requests:
+                </p>
+                <ul class="list-disc pl-5 space-y-1 mb-4">
+                    <li>Email: <a class="privacy-link" href="mailto:contactus@usertypo.com">contactus@usertypo.com</a></li>
+                    <li>Website: <a class="privacy-link" href="https://usertypo.com" target="_blank" rel="noopener noreferrer">https://usertypo.com</a></li>
+                    <li>In-app: Settings → account tools for export and account deletion (when signed in)</li>
+                </ul>
+                <p class="text-sm text-slate-400">
+                    Operator: usertypo_ · Created by Saad Ali and Laksh Jhawar
+                </p>
+            </section>
+
+        </article>
+    </div>
+</main>
+
+<script>
+const __pageAbort = new AbortController();
+const __pageSignal = __pageAbort.signal;
+
+window.__spaPageInit = function () {
+    window.scrollTo(0, 0);
+
+    document.querySelectorAll('[data-privacy-toc]').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var href = link.getAttribute('href') || '';
+            var id = href.charAt(0) === '#' ? href.slice(1) : '';
+            var target = id ? document.getElementById(id) : null;
+            if (!target) return;
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (history.replaceState) {
+                history.replaceState({ spa: true, path: '/privacy', search: '' }, '', '/privacy#' + id);
+            }
+        }, { signal: __pageSignal });
+    });
+
+    const pageTrack = document.getElementById('page-scroll-track');
+    const pageThumb = document.getElementById('page-scroll-thumb');
+    if (!pageTrack || !pageThumb) return;
+
+    pageTrack.style.display = 'block';
+    pageTrack.style.visibility = '';
+
+    let isDragging = false;
+    let startY;
+    let startScrollTop;
+    var bodyEl = document.getElementById('app-body') || document.body;
+
+    function getScrollMetrics() {
+        var winH = window.innerHeight;
+        var docH = Math.max(
+            bodyEl.scrollHeight || 0,
+            document.documentElement.scrollHeight || 0,
+            document.documentElement.offsetHeight || 0
+        );
+        var scrollTop = Math.max(
+            window.scrollY || 0,
+            bodyEl.scrollTop || 0,
+            document.documentElement.scrollTop || 0
+        );
+        return {
+            docH: docH,
+            winH: winH,
+            scrollTop: scrollTop,
+            scrollable: Math.max(0, docH - winH),
+        };
+    }
+
+    function scrollToY(y) {
+        var top = Math.max(0, y);
+        window.scrollTo(0, top);
+        bodyEl.scrollTop = top;
+        document.documentElement.scrollTop = top;
+    }
+
+    function updatePageScrollbar() {
+        var m = getScrollMetrics();
+        if (m.scrollable <= 0) {
+            pageTrack.style.visibility = 'hidden';
+            return;
+        }
+        pageTrack.style.visibility = 'visible';
+        pageTrack.style.display = 'block';
+        var pct = Math.min(1, Math.max(0, m.scrollTop / m.scrollable));
+        var trackH = pageTrack.clientHeight || (window.innerHeight - 16);
+        var thumbH = Math.max(trackH * (m.winH / m.docH), 40);
+        pageThumb.style.height = thumbH + 'px';
+        pageThumb.style.top = (pct * (trackH - thumbH)) + 'px';
+    }
+
+    document.addEventListener('mousemove', function (e) {
+        if (isDragging || window.innerWidth - e.clientX < 40) {
+            pageTrack.classList.remove('opacity-0', 'translate-x-4', 'pointer-events-none');
+            pageTrack.classList.add('opacity-100', 'translate-x-0', 'pointer-events-auto');
+        } else {
+            pageTrack.classList.add('opacity-0', 'translate-x-4', 'pointer-events-none');
+            pageTrack.classList.remove('opacity-100', 'translate-x-0', 'pointer-events-auto');
+        }
+    }, { signal: __pageSignal });
+
+    window.addEventListener('scroll', updatePageScrollbar, { signal: __pageSignal, passive: true });
+    bodyEl.addEventListener('scroll', updatePageScrollbar, { signal: __pageSignal, passive: true });
+    window.addEventListener('resize', updatePageScrollbar, { signal: __pageSignal });
+
+    pageThumb.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        isDragging = true;
+        startY = e.clientY;
+        startScrollTop = getScrollMetrics().scrollTop;
+        document.body.style.userSelect = 'none';
+        pageThumb.classList.add('bg-primary');
+    }, { signal: __pageSignal });
+
+    document.addEventListener('mousemove', function (e) {
+        if (!isDragging) return;
+        var m = getScrollMetrics();
+        var trackH = pageTrack.clientHeight || (window.innerHeight - 16);
+        var thumbH = pageThumb.clientHeight || 40;
+        var maxThumbTop = Math.max(1, trackH - thumbH);
+        var deltaY = e.clientY - startY;
+        scrollToY(startScrollTop + (deltaY / maxThumbTop) * m.scrollable);
+        updatePageScrollbar();
+    }, { signal: __pageSignal });
+
+    document.addEventListener('mouseup', function () {
+        if (!isDragging) return;
+        isDragging = false;
+        document.body.style.userSelect = '';
+        pageThumb.classList.remove('bg-primary');
+    }, { signal: __pageSignal });
+
+    var mainEl = document.querySelector('.privacy-page');
+    if (mainEl && typeof ResizeObserver === 'function') {
+        var ro = new ResizeObserver(function () { updatePageScrollbar(); });
+        ro.observe(mainEl);
+        __pageAbort.signal.addEventListener('abort', function () { ro.disconnect(); }, { once: true });
+    }
+
+    requestAnimationFrame(function () {
+        updatePageScrollbar();
+        setTimeout(updatePageScrollbar, 100);
+        setTimeout(updatePageScrollbar, 400);
+    });
+};
+
+var __prevSpaCleanup = window.__spaPageCleanup;
+window.__spaPageCleanup = function () {
+    __pageAbort.abort();
+    document.body.style.userSelect = '';
+    if (typeof __prevSpaCleanup === 'function') __prevSpaCleanup();
+};
+</script>

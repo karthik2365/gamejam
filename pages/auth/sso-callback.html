@@ -1,0 +1,137 @@
+<style>
+    .sso-callback-wrap {
+        min-height: 40vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        text-align: center;
+        padding: 2rem;
+    }
+    .sso-callback-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--theme-text, #f1f5f9);
+    }
+    .sso-callback-msg {
+        font-size: 0.9rem;
+        color: var(--theme-text-muted, #94a3b8);
+        max-width: 28rem;
+    }
+    .sso-callback-error {
+        color: var(--theme-error, #ff6b6b);
+        font-size: 0.85rem;
+        max-width: 28rem;
+    }
+</style>
+
+<main class="sso-callback-wrap">
+    <div class="sso-callback-title" id="sso-callback-title">Finishing sign-in...</div>
+    <p class="sso-callback-msg" id="sso-callback-msg">Please wait while we connect your account.</p>
+    <p class="sso-callback-error hidden" id="sso-callback-error"></p>
+    <div id="clerk-captcha"></div>
+</main>
+
+<script>
+const __pageAbort = new AbortController();
+
+window.__spaPageInit = function () {
+    var titleEl = document.getElementById('sso-callback-title');
+    var msgEl = document.getElementById('sso-callback-msg');
+    var errEl = document.getElementById('sso-callback-error');
+    var OAUTH_CHOICE_KEY = 'usertypo_oauth_username_choice';
+
+    function showError(text) {
+        if (titleEl) titleEl.textContent = 'Sign-in incomplete';
+        if (msgEl) msgEl.textContent = 'We could not finish signing you in.';
+        if (errEl) {
+            errEl.textContent = text;
+            errEl.classList.remove('hidden');
+        }
+    }
+
+    function goTo(path, welcomeKind) {
+        if (welcomeKind && typeof window.usertypoSetAuthWelcome === 'function') {
+            window.usertypoSetAuthWelcome(welcomeKind);
+        }
+        if (window.navigateTo) window.navigateTo(path || '/');
+        else window.location.href = path || '/';
+    }
+
+    function inferWelcomeKind() {
+        try {
+            var state = window.usertypoAuth && window.usertypoAuth.getState && window.usertypoAuth.getState();
+            var user = state && state.user;
+            if (!user || !user.createdAt) return 'back';
+            var created = new Date(user.createdAt).getTime();
+            if (!isFinite(created)) return 'back';
+            if (Date.now() - created < 15 * 60 * 1000) return 'new';
+        } catch (e) { /* ignore */ }
+        return 'back';
+    }
+
+    function stashUsernameChoice(result) {
+        try {
+            sessionStorage.setItem(OAUTH_CHOICE_KEY, JSON.stringify({
+                googleDisplayName: (result && result.googleDisplayName) || '',
+                googleUsername: (result && result.googleUsername) || '',
+                hasGoogleName: !!(result && result.hasGoogleName),
+                suggestedUsername: (result && result.suggestedUsername) || '',
+                savedAt: Date.now(),
+            }));
+        } catch (e) { /* ignore */ }
+    }
+
+    if (!window.usertypoAuth) {
+        showError('Auth is not loaded.');
+        return;
+    }
+
+    window.usertypoAuth.handleSsoCallback()
+        .then(function (result) {
+            if (__pageAbort.signal.aborted) return;
+            if (result && result.status === 'complete') {
+                goTo(result.redirectTo || '/', inferWelcomeKind());
+                return;
+            }
+            if (result && result.status === 'email_exists') {
+                if (titleEl) titleEl.textContent = 'Account already exists';
+                if (msgEl) {
+                    msgEl.textContent = result.message
+                        || 'An account with this email already exists. Sign in with the method you used originally.';
+                }
+                if (errEl) {
+                    errEl.textContent = '';
+                    errEl.classList.add('hidden');
+                }
+                setTimeout(function () {
+                    goTo(result.redirectTo || '/signin');
+                }, 2800);
+                return;
+            }
+            if (result && (result.status === 'needs_username_choice' || result.status === 'needs_username')) {
+                stashUsernameChoice(result);
+                if (msgEl) msgEl.textContent = 'One more step — choose your username.';
+                goTo(result.redirectTo || '/signin?oauth=username');
+                return;
+            }
+            showError('Google sign-in did not complete. Please try again.');
+        })
+        .catch(function (err) {
+            if (__pageAbort.signal.aborted) return;
+            var msg = window.usertypoAuth.formatError(err);
+            showError(msg);
+            if (err && (err.code === 'email_already_exists' || /already exists/i.test(msg))) {
+                if (titleEl) titleEl.textContent = 'Account already exists';
+                setTimeout(function () {
+                    goTo('/signin');
+                }, 2800);
+            }
+        });
+};
+
+window.__spaPageCleanup = function () {
+    __pageAbort.abort();
+};
+</script>

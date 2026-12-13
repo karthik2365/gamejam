@@ -1,17 +1,2727 @@
-<!doctype html>
+<!DOCTYPE html>
+<!-- SPA Shell: For direct URL access / refresh on any route, configure the server to serve this file for all paths. See _redirects. -->
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#000000" />
-    <meta
-      name="description"
-      content="Explore typing minigames. Open Type Fighter to choose a pixel fighter and challenge a friend."
-    />
-    <title>Typing Minigames — Keyclash</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <!-- Boot overlay: first-paint full-screen cover (text injected centered by JS ? no FOUC) -->
+    <style id="usertypo-boot-overlay-critical">
+        #spa-boot-overlay {
+            position: fixed !important;
+            top: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            z-index: 40 !important;
+            display: block !important;
+            pointer-events: none !important;
+            background-color: var(--theme-bg, #000000) !important;
+        }
+        #spa-boot-overlay[hidden] {
+            display: none !important;
+        }
+        #spa-boot-typing {
+            position: fixed !important;
+            top: 50% !important;
+            left: 50% !important;
+            transform: translate(-50%, -50%) !important;
+            margin: 0 !important;
+            z-index: 41 !important;
+            pointer-events: none !important;
+            text-align: center !important;
+        }
+        body[data-boot-typing="1"] #spa-content,
+        body[data-boot-typing="1"] #header-left,
+        body[data-boot-typing="1"] #header-right {
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+    </style>
+    <title>Home - Typing Test | usertypo_</title>
+    <meta name="description" id="meta-description"
+        content="Free online typing test by usertypo_. Track WPM and accuracy, climb leaderboards, and race friends in real-time multiplayer." />
+    <meta name="robots" id="meta-robots" content="index, follow" />
+    <link rel="canonical" id="meta-canonical" href="https://usertypo.com/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="usertypo_" />
+    <meta property="og:title" id="og-title" content="Home - Typing Test | usertypo_" />
+    <meta property="og:description" id="og-description"
+        content="Free online typing test by usertypo_. Track WPM and accuracy, climb leaderboards, and race friends in real-time multiplayer." />
+    <meta property="og:url" id="og-url" content="https://usertypo.com/" />
+    <meta property="og:image" content="https://usertypo.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="usertypo_ ? free typing test, WPM, multiplayer" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" id="twitter-title" content="Home - Typing Test | usertypo_" />
+    <meta name="twitter:description" id="twitter-description"
+        content="Free online typing test by usertypo_. Track WPM and accuracy, climb leaderboards, and race friends in real-time multiplayer." />
+    <meta name="twitter:image" content="https://usertypo.com/og-image.png" />
+
+    <base href="/" />
+    <script>window.__usertypoBootPath = window.location.pathname;</script>
+    <script>
+    (function () {
+        var h = String(location.hostname || '').toLowerCase();
+        if (h === 'dev.usertypo.com' || h === 'www.dev.usertypo.com' || h === 'dev.usertypo.pages.dev') {
+            document.documentElement.setAttribute('data-staging', '1');
+        }
+    })();
+    </script>
+    <!-- Inline boot theme: Abyss/Paper by OS before CSS paints (no extra network hop) -->
+    <script>
+    (function () {
+        var ABYSS = { bgMain: '#000000', bgSecondary: '#444444', textPrimary: '#cccccc', textMuted: '#777777', accentPrimary: '#ffffff', accentHover: '#dddddd', error: '#ff4444' };
+        var PAPER = { bgMain: '#f2f4f7', bgSecondary: '#a8b0bc', textPrimary: '#2a3038', textMuted: '#64748b', accentPrimary: '#1e293b', accentHover: '#334155', error: '#dc2626' };
+        function preferredDefault() {
+            try {
+                if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) return 'Paper';
+            } catch (e) { /* ignore */ }
+            return 'Abyss';
+        }
+        function hexToRgb(hex) {
+            var h = String(hex || '').replace('#', '');
+            if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+            if (h.length !== 6) return '0, 0, 0';
+            return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0].join(', ');
+        }
+        var name = preferredDefault();
+        var p = name === 'Paper' ? PAPER : ABYSS;
+        var isLight = name === 'Paper';
+        var accentRGB = hexToRgb(p.accentPrimary);
+        var bgSecRGB = hexToRgb(p.bgSecondary);
+        var errorRGB = hexToRgb(p.error);
+        var bgMainRGB = hexToRgb(p.bgMain);
+        var onPrimary = isLight ? '#ffffff' : '#000000';
+        var fgStrong = isLight ? '#333333' : '#ffffff';
+        var ringTrack = isLight ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.12)';
+        var css = ':root{--theme-primary:' + p.accentPrimary + ';--theme-primary-rgb:' + accentRGB + ';--theme-primary-hover:' + p.accentHover + ';--theme-bg:' + p.bgMain + ';--theme-bg-rgb:' + bgMainRGB + ';--theme-bg-secondary:' + p.bgSecondary + ';--theme-bg-secondary-rgb:' + bgSecRGB + ';--theme-menu-bg:rgba(' + bgSecRGB + ', 0.4);--theme-text:' + p.textPrimary + ';--theme-text-muted:' + p.textMuted + ';--theme-error:' + p.error + ';--theme-error-rgb:' + errorRGB + ';--theme-on-primary:' + onPrimary + ';--theme-fg-strong:' + fgStrong + ';--theme-ring-track:' + ringTrack + ';--theme-is-light:' + (isLight ? '1' : '0') + ';--glow-intensity:0.5;}html,body{background-color:var(--theme-bg) !important;}#app-backdrop,#spa-content,#spa-boot-overlay{background-color:var(--theme-bg) !important;}.text-primary{color:var(--theme-primary) !important;}.bg-primary{background-color:var(--theme-primary) !important;}.bg-background,.bg-background-dark{background-color:var(--theme-bg) !important;}.bg-surface{background-color:var(--theme-bg-secondary) !important;}#caret::after,#spa-boot-caret::after{background-color:var(--theme-primary) !important;}#spa-boot-overlay{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;z-index:40!important;display:block!important;margin:0!important;padding:0!important;pointer-events:none!important;}#spa-boot-overlay[hidden]{display:none!important;}#spa-boot-typing,.spa-boot-typing-inner{position:fixed!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;z-index:41!important;pointer-events:none;user-select:none;text-align:center;}';
+        var style = document.createElement('style');
+        style.id = 'usertypo-boot-theme';
+        style.textContent = css;
+        document.documentElement.appendChild(style);
+        document.documentElement.style.backgroundColor = p.bgMain;
+        document.documentElement.setAttribute('data-theme-boot', name);
+        window.__usertypoBootPalette = { name: name, bgMain: p.bgMain, accentPrimary: p.accentPrimary, isLight: isLight };
+    })();
+    </script>
+    <!--
+      Crawlable favicons for Google / browsers without JS.
+      Google Search shows one favicon per host and does not switch on prefers-color-scheme,
+      so the default (no media) is Abyss. Browsers that honor media get Paper in light OS.
+      js/favicon-theme.js then replaces #usertypo-favicon to match the live app theme.
+    -->
+    <link rel="icon" type="image/png" sizes="96x96" href="/logo-assets/favicon-abyss.png?v=19" data-usertypo-static-favicon="1" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/logo-assets/favicon-abyss.png?v=19" media="(prefers-color-scheme: dark)" data-usertypo-static-favicon="1" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/logo-assets/favicon-paper.png?v=19" media="(prefers-color-scheme: light)" data-usertypo-static-favicon="1" />
+    <link id="usertypo-favicon" rel="icon" type="image/png" sizes="96x96" href="/logo-assets/favicon-abyss.png?v=19" />
+    <script src="js/favicon-theme.js?v=3" defer></script>
+    <link rel="apple-touch-icon" href="/logo-assets/apple-touch-abyss.png?v=19" />
+    <link rel="apple-touch-icon" href="/logo-assets/apple-touch-abyss.png?v=19" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/logo-assets/apple-touch-paper.png?v=19" media="(prefers-color-scheme: light)" />
+    <link rel="preload" href="/logo-assets/typ_.png" as="image" fetchpriority="high" />
+    <link rel="preload" href="/logo-assets/user.png" as="image" fetchpriority="high" />
+    <link rel="preload" href="/logo-assets/o.png" as="image" fetchpriority="high" />
+    <link rel="preload" href="/css/fonts/material-symbols.ttf?v=13" as="font" type="font/ttf" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <script type="application/ld+json" id="json-ld-website">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "usertypo_",
+        "alternateName": "usertypo",
+        "url": "https://usertypo.com/",
+        "description": "Free online typing test with WPM tracking, leaderboards, and real-time multiplayer races.",
+        "publisher": {
+            "@type": "Organization",
+            "name": "usertypo_",
+            "url": "https://usertypo.com/",
+            "logo": {
+                "@type": "ImageObject",
+                "url": "https://usertypo.com/logo-assets/favicon-abyss-512.png",
+                "width": 512,
+                "height": 512
+            }
+        }
+    }
+    </script>
+    <script type="application/ld+json" id="json-ld-app">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "usertypo_",
+        "url": "https://usertypo.com/",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "description": "Free online typing test. Measure WPM and accuracy, compete on leaderboards, and race friends in multiplayer."
+    }
+    </script>
+    <script>
+        (function installAssetRecovery() {
+            const retryKey = 'usertypo_asset_retry_count';
+            // At most MAX_RELOADS automatic reloads per RETRY_WINDOW_MS. The count is NOT reset by
+            // a successful route load: a resource that fails on every visit (e.g. only on one
+            // device) used to reset → reload → fail forever, which iOS ends by crashing the tab.
+            const MAX_RELOADS = 2;
+            const RETRY_WINDOW_MS = 2 * 60 * 1000;
+            let reloadScheduled = false;
+            function readRetry() {
+                try {
+                    const raw = sessionStorage.getItem(retryKey);
+                    const parsed = raw ? JSON.parse(raw) : null;
+                    if (parsed && typeof parsed.n === 'number' && typeof parsed.at === 'number') return parsed;
+                } catch (_) { /* ignore */ }
+                return { n: 0, at: 0 };
+            }
+            const logoUrls = ['/logo-assets/typ_.png', '/logo-assets/user.png', '/logo-assets/o.png'];
+            const logoReady = Promise.all(logoUrls.map((url) => new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = resolve;
+                image.onerror = reject;
+                image.src = url;
+            })));
+
+            window.usertypoRevealLogos = function (root) {
+                logoReady.then(() => {
+                    (root || document).querySelectorAll('.header-logo-container').forEach((logo) => {
+                        logo.classList.add('logo-assets-ready');
+                    });
+                }).catch(() => {
+                    // A same-origin asset failure is handled by the retry listener below.
+                });
+            };
+
+            window.usertypoMarkAssetBootSuccessful = function () {
+                // Only forget past reloads once the window has passed (see readRetry above).
+                const state = readRetry();
+                if (state.n && Date.now() - state.at > RETRY_WINDOW_MS) {
+                    try { sessionStorage.removeItem(retryKey); } catch (_) { /* ignore */ }
+                }
+            };
+
+            window.addEventListener('error', function (event) {
+                const target = event.target;
+                // Only recover from failed scripts/styles ? never from avatars or other images.
+                // Empty/broken <img src> (e.g. lobby host before profile loads) would otherwise
+                // trigger an endless reload loop with usertypoMarkAssetBootSuccessful.
+                if (!target || !['SCRIPT', 'LINK'].includes(target.tagName)) return;
+                const resource = target.src || target.href;
+                if (!resource) return;
+                let url;
+                try { url = new URL(resource, location.href); } catch (_) { return; }
+                // Optional chrome ? never reload the whole app for these
+                if (/favicon/i.test(url.pathname) || /\/logo-assets\/favicon/i.test(url.pathname)) return;
+                const isLocal = url.origin === location.origin;
+                if (!isLocal || reloadScheduled) return;
+
+                let state = readRetry();
+                if (Date.now() - state.at > RETRY_WINDOW_MS) state = { n: 0, at: 0 };
+                if (state.n >= MAX_RELOADS) {
+                    return;
+                }
+                reloadScheduled = true;
+                try {
+                    sessionStorage.setItem(retryKey, JSON.stringify({ n: state.n + 1, at: Date.now() }));
+                } catch (_) {
+                    // No sessionStorage (private mode / webview): never auto-reload, it could loop.
+                    reloadScheduled = false;
+                    return;
+                }
+                setTimeout(() => location.reload(), 500);
+            }, true);
+        })();
+    </script>
+
+    <!-- Critical text fonts only ? Material Symbols is a local ~29KB subset (was ~2.3MB CDN VF) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;700&family=Kode+Mono:wght@400;700&family=Roboto+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+        rel="stylesheet" />
+    <link href="css/tailwind.css?v=27" rel="stylesheet" />
+    <link href="css/global.css?v=93" rel="stylesheet" />
+    <link href="css/custom-text.css?v=2" rel="stylesheet" />
+    <link href="css/material-symbols.css?v=13" rel="stylesheet" />
+    <link href="css/test-activity.css?v=8" rel="stylesheet" media="print" onload="this.media='all'" />
+    <noscript><link href="css/test-activity.css?v=8" rel="stylesheet" /></noscript>
+    <style id="shell-surface-fix">
+        #spa-content { background-color: var(--theme-bg) !important; }
+        #spa-page-root, #spa-shell-footer { background-color: transparent !important; }
+        #app-bg-image {
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            background-color: var(--theme-bg, #000);
+        }
+        #app-bg-image.is-active { opacity: 1; }
+        #app-bg-image,
+        #app-bg-image img,
+        #theme-bg-edit-img {
+            filter: none !important;
+        }
+        #app-bg-image img {
+            position: absolute;
+            max-width: none;
+            display: block;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+        body.has-theme-bg-image #spa-content {
+            background-color: transparent !important;
+        }
+        body.has-theme-bg-image #spa-boot-overlay {
+            background-color: transparent !important;
+        }
+        body.theme-bg-editing > header {
+            position: relative;
+            z-index: 10050 !important;
+            pointer-events: auto !important;
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+        body.theme-bg-editing #spa-content,
+        body.theme-bg-editing #spa-shell-footer,
+        body.theme-bg-editing #spa-boot-overlay,
+        body.theme-bg-editing #notifications-modal,
+        body.theme-bg-editing #page-scroll-track,
+        body.theme-bg-editing #back-to-top-btn {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: opacity 0.3s ease !important;
+        }
+        #theme-bg-editor-root {
+            pointer-events: none;
+        }
+        #theme-bg-modal.pointer-events-auto,
+        #theme-bg-edit-layer.pointer-events-auto {
+            pointer-events: auto !important;
+        }
+        /* Closed edit layer must never intercept clicks (controls used to keep pointer-events:auto). */
+        #theme-bg-edit-layer[aria-hidden="true"],
+        #theme-bg-edit-layer[aria-hidden="true"] * {
+            pointer-events: none !important;
+            visibility: hidden !important;
+        }
+        #theme-bg-edit-layer.invisible,
+        #theme-bg-edit-layer.invisible * {
+            pointer-events: none !important;
+        }
+        #theme-bg-box,
+        #theme-bg-edit-controls {
+            border-radius: var(--theme-box-radius, 1.375rem) !important;
+        }
+        #theme-bg-box.is-wallpaper-picker {
+            width: min(94vw, 42rem);
+            max-height: 92vh;
+            max-height: 92dvh;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        #theme-bg-default-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+            max-height: min(58dvh, 27rem);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 4px;
+        }
+        .theme-bg-default-card {
+            position: relative;
+            aspect-ratio: 16 / 10;
+            overflow: hidden;
+            border-radius: 0.875rem;
+            background: #191b25;
+            color: #fff;
+            box-shadow: inset 0 0 0 1px rgb(255 255 255 / 16%);
+            text-align: left;
+        }
+        .theme-bg-default-card img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .theme-bg-default-name {
+            position: absolute;
+            inset: auto 0 0;
+            padding: 1.1rem 0.65rem 0.45rem;
+            background: linear-gradient(transparent, rgb(0 0 0 / 86%));
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .theme-bg-default-card:hover,
+        .theme-bg-default-card:focus-visible,
+        .theme-bg-default-card[aria-current="true"] {
+            outline: 2px solid var(--theme-primary, #fff);
+            outline-offset: 2px;
+        }
+        .theme-bg-default-card .theme-bg-default-check {
+            display: none;
+            position: absolute;
+            top: 0.45rem;
+            right: 0.45rem;
+            place-items: center;
+            width: 1.35rem;
+            height: 1.35rem;
+            border-radius: 50%;
+            background: rgb(0 0 0 / 78%);
+            font-size: 0.9rem;
+        }
+        .theme-bg-default-card[aria-current="true"] .theme-bg-default-check {
+            display: grid;
+        }
+        @media (max-width: 520px) {
+            #theme-bg-default-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        .theme-bg-trigger-btn.has-bg-image {
+            color: var(--theme-primary, #fff);
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.35);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12);
+        }
+        .theme-bg-trigger-btn .material-symbols-outlined,
+        #theme-bg-editor-root .material-symbols-outlined {
+            font-family: 'Material Symbols Outlined' !important;
+            font-weight: normal !important;
+            font-style: normal !important;
+            letter-spacing: normal !important;
+            text-transform: none !important;
+            font-feature-settings: 'liga' 1, 'rlig' 1 !important;
+            -webkit-font-feature-settings: 'liga' 1, 'rlig' 1 !important;
+            font-variant-ligatures: common-ligatures discretionary-ligatures !important;
+            line-height: 1 !important;
+        }
+        #theme-bg-modal {
+            z-index: 10040 !important;
+        }
+        #theme-bg-edit-layer {
+            z-index: 9990 !important;
+        }
+        #theme-bg-edit-controls {
+            position: absolute !important;
+            left: 50% !important;
+            right: auto !important;
+            top: auto !important;
+            bottom: 1.5rem !important;
+            transform: translateX(-50%) !important;
+            width: min(92vw, 28rem) !important;
+            z-index: 2 !important;
+        }
+        .theme-bg-default-card:hover {
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.55) !important;
+        }
+        .theme-bg-default-card img {
+            opacity: 1 !important;
+            visibility: visible !important;
+            pointer-events: none !important;
+        }
+    </style>
+    <style id="shell-home-scroll">
+        /* Home page: always freely scrollable when content is taller than the screen.
+           The page is at least one screen tall, so the footer sits at the bottom and
+           only scrolls into view when the content really needs it. */
+        #app-body.home-free-scroll {
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            height: auto !important;
+            max-height: none !important;
+            min-height: 100vh !important;
+            display: flex;
+            flex-direction: column;
+        }
+        #app-body.home-free-scroll > #spa-content,
+        #app-body.home-free-scroll #spa-page-root {
+            overflow: visible !important;
+            min-height: 0;
+        }
+    </style>
+    <style id="shell-keymap-scroll">
+        /* Keymap on: unlock page scroll without breaking flex footer pin */
+        #app-body.keymap-scrollable {
+            overflow-y: auto !important;
+            height: auto !important;
+            min-height: 100vh;
+            max-height: none !important;
+        }
+        #app-body.keymap-scrollable > #spa-content,
+        #app-body.keymap-scrollable #spa-page-root {
+            overflow: visible !important;
+        }
+    </style>
+    <style>
+
+        /* Custom Scrollbar for inner elements like the leaderboard */
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; display: block !important; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+
+        /* Graph Info Overlay */
+        .graph-info-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        .graph-info-overlay.is-visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        /* Hide native scrollbar on info content ? we use a custom JS scrollbar */
+        .graph-info-content::-webkit-scrollbar { display: none !important; width: 0 !important; }
+        .graph-info-content { -ms-overflow-style: none !important; scrollbar-width: none !important; }
+        .graph-info-section-title {
+            color: var(--theme-primary, #ffffff);
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 9px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .graph-info-section-title .material-symbols-outlined {
+            font-size: 23px;
+        }
+        .graph-info-label {
+            color: var(--theme-fg-strong, #e2e8f0);
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+        .graph-info-desc {
+            color: var(--theme-text-muted, #94a3b8);
+            font-size: 12.5px;
+            line-height: 1.65;
+            margin-bottom: 10px;
+        }
+        .graph-info-tip {
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.06);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.15);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-top: 6px;
+        }
+        .graph-info-tip .tip-label {
+            color: var(--theme-primary, #ffffff);
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 4px;
+        }
+        .graph-info-divider {
+            height: 1px;
+            background: rgba(255,255,255,0.06);
+            margin: 12px 0;
+        }
+        .graph-info-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            font-family: 'Roboto Mono', monospace;
+            margin-right: 4px;
+            margin-bottom: 4px;
+        }
+        /* Info / chill button forced-active state (mirrors hover).
+           Apply to the icon â€” not the button â€” so a tip portal isn't trapped
+           by a transformed ancestor (fixed/absolute clamp would fail). */
+        #graph-info-btn.info-active {
+            transform: scale(1.1) !important;
+            box-shadow: 0 0 20px rgba(var(--theme-primary-rgb, 255, 255, 255), calc(0.4 * var(--glow-intensity, 1))) !important;
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.5) !important;
+        }
+        #header-chill-btn.info-active {
+            box-shadow: 0 0 20px rgba(var(--theme-primary-rgb, 255, 255, 255), calc(0.4 * var(--glow-intensity, 1))) !important;
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.5) !important;
+        }
+        #header-chill-btn .header-chill-icon {
+            color: var(--theme-text, #cccccc) !important;
+        }
+        #header-chill-btn.info-active .header-chill-icon {
+            color: var(--theme-primary, #ffffff) !important;
+            transform: scale(1.1);
+        }
+
+        /* Chill tip: CSS hover show; JS only flips edge alignment to stay on-screen */
+        #header-chill-tip {
+            position: absolute;
+            top: calc(100% + 0.5rem);
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 400;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+            white-space: nowrap;
+        }
+        #header-chill-btn:hover #header-chill-tip,
+        #header-chill-btn:focus-visible #header-chill-tip,
+        #header-chill-btn:focus #header-chill-tip {
+            opacity: 1;
+            visibility: visible;
+        }
+        #header-chill-btn.tip-edge-end #header-chill-tip {
+            left: auto;
+            right: 0;
+            transform: none;
+        }
+        #header-chill-btn.tip-edge-start #header-chill-tip {
+            left: 0;
+            right: auto;
+            transform: none;
+        }
+
+        /* TEMPORARY (minigames-only launch): the menu and admin buttons are hidden.
+           Revert the commit that added this block to bring them back. */
+        #expanding-menu-wrapper,
+        #header-admin-btn { display: none !important; }
+
+        /* TEMPORARY (minigames-only launch): the footer's left-hand links (socials,
+           Contact, About, Terms, Security, Privacy) and the home page's
+           "esc - quick actions" hint are hidden. */
+        #spa-shell-footer .footer-nav-links,
+        [data-shortcut-tip="esc"] { display: none !important; }
+
+        /* TEMPORARY (minigames-only launch): the chill mode button is hidden.
+           Revert the commit that added this block to bring it back. */
+        #header-chill-btn { display: none !important; }
+
+        /* Header chill + profile: never show browser focus rings after click-then-type */
+        #header-chill-btn,
+        #header-account-btn {
+            outline: none !important;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #header-chill-btn:focus,
+        #header-chill-btn:focus-visible,
+        #header-chill-btn:active,
+        #header-account-btn:focus,
+        #header-account-btn:focus-visible,
+        #header-account-btn:active {
+            outline: none !important;
+            -webkit-tap-highlight-color: transparent;
+        }
+        #header-account-btn:focus .player-level-avatar,
+        #header-account-btn:focus-visible .player-level-avatar,
+        #header-account-btn .player-level-avatar:focus,
+        #header-account-btn .player-level-avatar:focus-visible {
+            outline: none !important;
+        }
+
+        .glass-panel {
+            /* Styles live in css/tailwind.css (@layer components) */
+        }
+        .glass-card {
+            /* Styles live in css/tailwind.css (@layer components) */
+        }
+        
+        .menu-btn { 
+            transition: all 0.2s ease; 
+            outline: none !important;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .menu-btn:focus, .menu-btn:active { outline: none !important; background: transparent; }
+        .menu-btn:hover { color: var(--theme-fg-strong, #fff) !important; text-shadow: 0 0 10px rgba(var(--theme-primary-rgb, 255, 255, 255), calc(0.35 * var(--glow-intensity, 1))); }
+        .menu-btn.is-active { color: var(--theme-primary, #ffffff) !important; text-shadow: 0 0 15px rgba(var(--theme-primary-rgb, 255, 255, 255), calc(0.8 * var(--glow-intensity, 1))); }
+
+        .slide-ease {
+            transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* --- POLISHED PAGE LOAD ANIMATION --- */
+        body {
+        }
+        @keyframes appLoad {
+            0% { opacity: 0; transform: translateY(15px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .zen-hidden {
+            opacity: 0 !important;
+            pointer-events: none !important;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .zen-element {
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        /* Hide OS mouse pointer while actively typing (restored on real mousemove) */
+        html.hide-mouse-cursor,
+        html.hide-mouse-cursor *,
+        body.hide-mouse-cursor,
+        body.hide-mouse-cursor * {
+            cursor: none !important;
+        }
+
+        /* --- CARET WITH SLOW OPACITY FADE INCLUDED --- */
+        #caret {
+            position: absolute;
+            transition: transform 0.2s cubic-bezier(0.2, 0, 0.2, 1), width 0.2s cubic-bezier(0.2, 0, 0.2, 1), opacity 0.5s ease-in-out;
+            will-change: transform, width, opacity;
+            pointer-events: none;
+            left: 0;
+            top: 0;
+            z-index: 10;
+            height: 1.2em; 
+        }
+
+        #caret::after {
+            content: '';
+            position: absolute;
+            bottom: -2.5px;
+            left: 0;
+            right: 0;
+            height: 2.5px;
+            background-color: var(--theme-primary, #ffffff);
+            border-radius: 9999px;
+        }
+
+        /* --- PACE CARET (ghost caret ? styled via settings.js) --- */
+        #pace-caret {
+            position: absolute;
+            pointer-events: none;
+            left: 0;
+            top: 0;
+            z-index: 9;
+            height: 1.2em;
+            opacity: 0;
+            will-change: transform, width, opacity;
+        }
+
+        #pace-caret.hidden {
+            opacity: 0 !important;
+            visibility: hidden;
+        }
+
+        /* --- TEXT CONTAINER WITH SLOW OPACITY FADE AND NEW SCROLL TRANSITION --- */
+        #text-container {
+            display: flex;
+            flex-wrap: wrap;
+            row-gap: 0.25em;
+            column-gap: 0.6em;
+            align-content: flex-start;
+            transition: filter 0.3s ease-in-out, opacity 0.5s ease-in-out, transform 0.25s cubic-bezier(0.2, 0, 0.2, 1);
+            padding: 10px;
+            margin: -10px;
+        }
+        .word {
+            white-space: nowrap; 
+        }
+
+        /* RTL typing languages (Arabic, etc.) ? words + caret flow right ? left */
+        body.typing-rtl #text-container,
+        body.typing-rtl #typing-area,
+        body.typing-rtl #room-text-container,
+        body.typing-rtl #room-typing-area {
+            direction: rtl;
+        }
+        body.typing-rtl #text-container .word,
+        body.typing-rtl #room-text-container .word {
+            direction: rtl;
+            unicode-bidi: bidi-override;
+        }
+
+        /* --- FIXED DYNAMIC CONFIG BAR --- */
+        #config-bar.is-open > div {
+            width: 12rem !important;
+            align-items: stretch !important;
+            padding: 1rem !important;
+        }
+        #config-bar.is-open .inner-content {
+            opacity: 1 !important;
+            pointer-events: auto !important;
+        }
+        #config-bar.is-open .opacity-0 {
+            opacity: 1 !important;
+        }
+        #config-bar.is-open .max-h-0 {
+            max-height: 10.657rem;
+        }
+        #config-bar.is-open .mt-4 {
+            margin-top: 0;
+        }
+
+        /* --- Custom Error Underline --- */
+        .char.error-underline {
+            text-decoration: underline;
+            text-decoration-color: #ff3333;
+            text-decoration-thickness: 2px;
+            text-underline-offset: 3px;
+            text-decoration-skip-ink: none;
+        }
+
+        /* --- MODIFIER COLLAPSE LOGIC --- */
+        .modifier-btn, .mode-btn, .amt-btn, .adapt-btn {
+            transition: all 0.3s ease-in-out;
+            overflow: hidden;
+            border: none !important;
+            outline: none !important;
+        }
+
+        #modifiers-divider, #adapt-divider, #mode-amt-divider {
+            border: none !important;
+            outline: none !important;
+        }
+
+        /* Config bar glow */
+        @keyframes configBarGlow {
+            0%, 100% { box-shadow: 0 0 8px rgba(0, 208, 255, var(--gi-100, 1.0)), 0 0 18px rgba(0, 208, 255, var(--gi-60, 0.6)), 0 8px 32px rgba(0,0,0,0.3); }
+            50%      { box-shadow: 0 0 12px rgba(0, 208, 255, var(--gi-100, 1.0)), 0 0 25px rgba(0, 208, 255, var(--gi-80, 0.8)), 0 0 40px rgba(0, 208, 255, var(--gi-40, 0.4)), 0 8px 32px rgba(0,0,0,0.3); }
+        }
+        #config-bar > div {
+            box-shadow: 0 0 8px rgba(0, 208, 255, var(--gi-100, 1.0)), 0 0 18px rgba(0, 208, 255, var(--gi-60, 0.6)), 0 8px 32px rgba(0,0,0,0.3);
+            border-color: rgba(0, 208, 255, 0.5) !important;
+            animation: configBarGlow 3s ease-in-out infinite;
+        }
+        
+        /* When Config Bar is Collapsed ? hide ALL buttons so bar stays a fixed thin strip */
+        aside:not(:hover):not(.is-open) .modifier-btn,
+        aside:not(:hover):not(.is-open) .mode-btn,
+        aside:not(:hover):not(.is-open) .amt-btn,
+        aside:not(:hover):not(.is-open) .adapt-btn {
+            max-height: 0 !important;
+            opacity: 0 !important;
+            margin-bottom: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            border: none !important;
+        }
+
+        /* Hide dividers when collapsed */
+        aside:not(:hover):not(.is-open) #modifiers-divider,
+        aside:not(:hover):not(.is-open) #adapt-divider,
+        aside:not(:hover):not(.is-open) #mode-amt-divider {
+            margin: 0 !important;
+            height: 0 !important;
+            opacity: 0 !important;
+            border: none !important;
+        }
+
+        /* When Config Bar is Hovered / Expanded */
+        aside:hover .modifier-btn,
+        aside.is-open .modifier-btn,
+        aside:hover .mode-btn,
+        aside.is-open .mode-btn,
+        aside:hover .amt-btn,
+        aside.is-open .amt-btn,
+        aside:hover .adapt-btn,
+        aside.is-open .adapt-btn {
+            max-height: 1.705rem !important;
+            opacity: 1 !important;
+        }
+        aside:hover .modifier-btn:not(:last-child),
+        aside.is-open .modifier-btn:not(:last-child),
+        aside:hover .mode-btn:not(:last-child),
+        aside.is-open .mode-btn:not(:last-child),
+        aside:hover .amt-btn:not(:last-child),
+        aside.is-open .amt-btn:not(:last-child),
+        aside:hover .adapt-btn:not(:last-child),
+        aside.is-open .adapt-btn:not(:last-child) {
+            margin-bottom: 0.75rem !important; /* Tailwind mb-3 */
+        }
+
+        /* --- PROPORTIONAL DESKTOP SCALING ---
+           Scales the two main visual elements (box width + type size)
+           proportionally with viewport width, without touching any JS.
+           Reference point: looks correct at ~1440px viewport width. */
+        .test-box-outer {
+            width: 88vw;
+            max-width: none !important;
+        }
+        #typing-area {
+            font-size: clamp(25.5px, 1.9vw, 34.2px) !important;
+            line-height: 1.5 !important;
+        }
+        /* Hide number input spinners for custom prompt */
+        #custom-prompt-input::-webkit-outer-spin-button,
+        #custom-prompt-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        #custom-prompt-input { -moz-appearance: textfield; }
+        /* Expanding Bubble Menu ? width/height animated via JS (same path open & close) */
+        .expanding-bubble {
+            position: absolute;
+            top: 0;
+            left: 0;
+            box-sizing: border-box;
+            width: 2.131rem;
+            height: 2.131rem;
+            border-radius: 1.066rem;
+            overflow: hidden;
+            cursor: default;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1;
+        }
+
+        #expanding-menu-wrapper {
+            position: relative;
+            overflow: visible !important;
+            z-index: 40;
+        }
+
+        /* Unread dot sits on the top-right of the hamburger/close icon */
+        #menu-unread-dot {
+            position: absolute;
+            top: 3px;
+            right: 1px;
+            width: 0.426rem;
+            height: 0.426rem;
+            border-radius: 9999px;
+            background: #ef4444;
+            box-shadow: 0 0 6px rgba(239, 68, 68, 0.9);
+            border: 1.5px solid rgba(2, 0, 22, 0.95);
+            z-index: 5;
+            pointer-events: none;
+            display: block;
+        }
+        #menu-unread-dot.hidden {
+            display: none !important;
+        }
+        .expanding-bubble.is-open #menu-unread-dot {
+            display: none !important;
+        }
+
+        /* --- Chat (header button + chat box) --- */
+        #header-chat-btn {
+            position: relative;
+            width: 2.131rem;
+            height: 2.131rem;
+            border-radius: 1.066rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            flex-shrink: 0;
+        }
+        /* Same look and hover as the menu button beside it (.expanding-bubble / .bubble-toggle-icon). */
+        #header-chat-btn {
+            transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #header-chat-btn,
+        #header-chat-btn.is-active,
+        #header-chat-btn:focus,
+        #header-chat-btn:active { color: var(--theme-primary, #ffffff) !important; text-shadow: none; }
+        #header-chat-btn .header-chat-icon {
+            width: 1.12rem;
+            height: 1.12rem;
+            filter: drop-shadow(0 0 10px rgba(var(--theme-primary-rgb), calc(0.6 * var(--glow-intensity, 1))));
+            transition: color 0.2s ease, filter 0.2s ease;
+        }
+        #header-chat-btn:hover {
+            border-color: rgba(255, 255, 255, 0.2) !important;
+            box-shadow: 0 0 15px rgba(var(--theme-primary-rgb), calc(0.25 * var(--glow-intensity, 1))), 0 4px 15px rgba(0, 0, 0, 0.2) !important;
+            color: var(--theme-fg-strong, #ffffff) !important;
+        }
+        #header-chat-btn:hover .header-chat-icon {
+            filter: drop-shadow(0 0 10px rgba(var(--theme-primary-rgb), calc(0.35 * var(--glow-intensity, 1))));
+        }
+        /* Menu open: the bubble grows over the chat button, so drop the button's own glass
+           and keep just the icon on top, sitting in the menu's top row next to the X. */
+        #header-left:has(#expanding-bubble.is-open) #header-chat-btn {
+            z-index: 41;
+            background: transparent !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+            -webkit-backdrop-filter: none !important;
+            backdrop-filter: none !important;
+        }
+        #chat-unread-dot {
+            position: absolute;
+            top: 2px;
+            right: 1px;
+            width: 0.426rem;
+            height: 0.426rem;
+            border-radius: 9999px;
+            background: #ef4444;
+            box-shadow: 0 0 6px rgba(239, 68, 68, 0.9);
+            border: 1.5px solid rgba(2, 0, 22, 0.95);
+            pointer-events: none;
+        }
+        #chat-unread-dot.hidden { display: none !important; }
+        /* Chat box — layout is plain CSS (not Tailwind) so a cached tailwind.css can't break it. */
+        /* No page dim; the box sits below the header (--chat-top is set from the header's height in chat-box.js). */
+        #chat-modal {
+            position: fixed; inset: 0; z-index: 250;
+            display: flex; align-items: flex-start; justify-content: center;
+            padding: var(--chat-top, 5.5rem) 1rem var(--chat-bottom, 3.5rem);
+            pointer-events: none; background: transparent;
+        }
+        #chat-modal.is-open { pointer-events: none; }
+        #chat-modal.is-open #chat-box { pointer-events: auto; }
+        /* Profile box opened from a chat avatar sits above the chat box. */
+        #player-profile-overlay { z-index: 260; }
+        /* Same flat menu-bubble glass as the notifications and profile boxes. */
+        #chat-modal #chat-box {
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4)) !important;
+            background-image: none !important;
+            backdrop-filter: blur(4px) !important;
+            -webkit-backdrop-filter: blur(4px) !important;
+        }
+        #chat-box {
+            width: min(1080px, 100%);
+            height: min(820px, 100%);
+            display: flex;
+            flex-direction: column;
+            border-radius: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            opacity: 0;
+            transform: scale(0.97);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        #chat-modal.is-open #chat-box { opacity: 1; transform: scale(1); }
+        .chat-topbar {
+            display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+            height: 3.5rem; padding: 0 0.85rem 0 1.4rem; flex-shrink: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .chat-topbar-title { display: flex; align-items: center; gap: 0.6rem; color: var(--theme-primary, #fff); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 1.25rem; font-weight: 700; }
+        .chat-icon { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+        .chat-icon-btn {
+            width: 2.25rem; height: 2.25rem; border-radius: 9999px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            color: var(--theme-text-muted, #94a3b8); transition: color 0.15s ease, background-color 0.15s ease;
+        }
+        .chat-icon-btn:hover { color: var(--theme-fg-strong, #fff); background: rgba(255, 255, 255, 0.06); }
+        #chat-body { flex: 1; min-height: 0; display: flex; }
+        .chat-list-pane {
+            width: 320px; flex-shrink: 0; min-height: 0;
+            display: flex; flex-direction: column; gap: 0.75rem;
+            padding: 0.9rem 0.75rem;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .chat-search { position: relative; flex-shrink: 0; display: block; }
+        .chat-search .material-symbols-outlined { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); font-size: 1.05rem; color: var(--theme-text-muted, #94a3b8); pointer-events: none; }
+        /* Inputs: glass fill, theme-coloured focus (beats the forms plugin's blue ring). */
+        .chat-search input,
+        #chat-input {
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--theme-fg-strong, #fff);
+            outline: none !important;
+            box-shadow: none !important;
+            --tw-ring-color: transparent;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .chat-search input:focus,
+        #chat-input:focus {
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.5) !important;
+            box-shadow: 0 0 0 3px rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12) !important;
+        }
+        .chat-search input {
+            width: 100%; height: 2.5rem; padding: 0 1rem 0 2.6rem;
+            border-radius: 9999px; font-size: 0.875rem;
+        }
+        #chat-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.25rem; padding-right: 0.15rem; }
+        .chat-list-label { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--theme-primary, #fff); margin: 0.75rem 0 0.25rem 1rem; }
+        .chat-list-note { font-size: 0.75rem; color: var(--theme-text-muted, #94a3b8); text-align: center; padding: 1.5rem 1rem; }
+        .chat-thread-pane { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+        .chat-thread-head {
+            display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0;
+            height: 4rem; padding: 0 1.25rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .chat-thread-title { min-width: 0; }
+        #chat-thread-name { font-weight: 700; color: var(--theme-fg-strong, #f1f5f9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #chat-thread-sub { font-size: 0.75rem; color: var(--theme-text-muted, #94a3b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #chat-back-btn { display: none; }
+        #chat-messages { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 1.5rem; display: flex; flex-direction: column; gap: 0.15rem; }
+        #chat-composer {
+            display: flex; align-items: flex-end; gap: 0.6rem; flex-shrink: 0;
+            padding: 0.75rem 1.25rem; border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        #chat-composer.hidden, #chat-composer-note.hidden { display: none; }
+        #chat-input {
+            flex: 1; min-width: 0; resize: none;
+            min-height: 2.75rem; max-height: 8rem; overflow-y: hidden;
+            padding: 0.7rem 1.15rem; line-height: 1.35;
+            border-radius: 1.375rem;
+            font-size: 0.9rem; font-family: inherit; scrollbar-width: thin;
+        }
+        #chat-input::-webkit-scrollbar { width: 4px; }
+        #chat-input::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 9999px; }
+        #chat-counter { font-family: ui-monospace, monospace; font-size: 0.7rem; color: var(--theme-text-muted, #64748b); padding-bottom: 0.85rem; min-width: 3.2rem; text-align: right; }
+        #chat-counter.is-over { color: #f87171; }
+        #chat-send-btn {
+            width: 2.75rem; height: 2.75rem; border-radius: 9999px; flex-shrink: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            color: var(--theme-primary, #fff);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.22);
+            transition: background-color 0.15s ease, opacity 0.15s ease;
+        }
+        #chat-send-btn:hover:not(:disabled) { background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.22); }
+        #chat-send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        #chat-composer-note { flex-shrink: 0; padding: 1rem; text-align: center; font-size: 0.875rem; color: var(--theme-text-muted, #94a3b8); border-top: 1px solid rgba(255, 255, 255, 0.08); }
+        #chat-composer-note a { color: var(--theme-primary, #fff); font-weight: 700; }
+        /* ---- Emoji button (corner of the message field), emoji picker, typing indicator ----
+           Shared by the header chat box and room chat (js/ui/emoji-picker.js). */
+        #chat-composer, #room-chat-form { position: relative; }
+        .chat-input-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+        .chat-input-wrap > textarea { flex: 1; min-width: 0; padding-right: 2.75rem !important; }
+        .chat-emoji-btn {
+            position: absolute; right: 0.35rem; bottom: 0.35rem;
+            width: 2rem; height: 2rem; border-radius: 9999px; border: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            color: var(--theme-text-muted, #94a3b8); background: transparent; cursor: pointer;
+            transition: color 0.15s ease, background-color 0.15s ease;
+        }
+        .chat-emoji-btn:hover, .chat-emoji-btn.is-active {
+            color: var(--theme-primary, #fff);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12);
+        }
+        .chat-emoji-btn .chat-emoji-icon { width: 1.25rem; height: 1.25rem; }
+        .emoji-picker {
+            position: absolute; right: 0.75rem; bottom: calc(100% + 0.5rem); z-index: 30;
+            width: min(20rem, calc(100% - 1.5rem)); height: min(17rem, 60vh);
+            display: flex; flex-direction: column; overflow: hidden;
+            border-radius: 1.25rem; border: 1px solid rgba(255, 255, 255, 0.1);
+            background: var(--theme-menu-bg, rgba(15, 15, 25, 0.92));
+            -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+        .emoji-picker[hidden] { display: none; }
+        .emoji-picker, .emoji-tab, .emoji-cell { font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+        .emoji-tabs {
+            display: flex; gap: 0.15rem; padding: 0.4rem 0.5rem; flex-shrink: 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08); overflow-x: auto; scrollbar-width: none;
+        }
+        .emoji-tabs::-webkit-scrollbar { display: none; }
+        .emoji-tab {
+            width: 2rem; height: 2rem; flex-shrink: 0; border: 0; border-radius: 9999px; background: transparent;
+            font-size: 1.05rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+            opacity: 0.55; cursor: pointer; transition: opacity 0.15s ease, background-color 0.15s ease;
+        }
+        .emoji-tab:hover { opacity: 1; background: rgba(255, 255, 255, 0.06); }
+        .emoji-tab.is-active { opacity: 1; background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.16); }
+        .emoji-grid {
+            flex: 1; min-height: 0; overflow-y: auto; padding: 0.4rem 0.5rem 0.6rem;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(2.15rem, 1fr)); align-content: start; gap: 0.1rem;
+            scrollbar-width: thin; scrollbar-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.35) transparent;
+        }
+        .emoji-cell {
+            height: 2.15rem; border: 0; border-radius: 9999px; background: transparent; cursor: pointer;
+            font-size: 1.3rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+            transition: background-color 0.1s ease, transform 0.1s ease;
+        }
+        .emoji-cell:hover, .emoji-cell:focus-visible { background: rgba(255, 255, 255, 0.08); transform: scale(1.12); outline: none; }
+        .chat-typing {
+            position: absolute; left: 1.25rem; bottom: calc(100% + 0.4rem); z-index: 5;
+            display: inline-flex; align-items: center; gap: 0.45rem; max-width: calc(100% - 2.5rem);
+            padding: 0.25rem 0.75rem; border-radius: 9999px; pointer-events: none;
+            font-size: 0.72rem; color: var(--theme-text-muted, #94a3b8);
+            background: var(--theme-menu-bg, rgba(15, 15, 25, 0.9));
+            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .chat-typing[hidden] { display: none; }
+        .chat-typing-dots { display: inline-flex; gap: 3px; flex-shrink: 0; }
+        .chat-typing-dots i {
+            width: 5px; height: 5px; border-radius: 9999px; background: var(--theme-primary, #fff);
+            animation: chat-typing-bounce 1.2s infinite ease-in-out;
+        }
+        .chat-typing-dots i:nth-child(2) { animation-delay: 0.15s; }
+        .chat-typing-dots i:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes chat-typing-bounce {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+            30% { transform: translateY(-3px); opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) { .chat-typing-dots i { animation: none; opacity: 0.7; } }
+        .chat-admin-chips { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
+        .chat-admin-chip.is-where { color: var(--theme-text, #e2e8f0); background: rgba(255, 255, 255, 0.08); }
+        .chat-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+        .chat-scroll:hover { scrollbar-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.35) transparent; }
+        .chat-scroll::-webkit-scrollbar { width: 6px; }
+        .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+        .chat-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 9999px; }
+        .chat-scroll:hover::-webkit-scrollbar-thumb { background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.35); }
+        /* List rows are pills. */
+        .chat-row {
+            display: flex; align-items: center; gap: 0.75rem;
+            width: 100%; text-align: left;
+            padding: 0.4rem 0.9rem 0.4rem 0.4rem; border-radius: 9999px;
+            border: 1px solid transparent;
+            outline: none;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .chat-row:hover { background: rgba(255, 255, 255, 0.05); }
+        .chat-row:focus-visible { border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.4); }
+        .chat-row.is-active {
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.1);
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.22);
+        }
+        .chat-row-main { flex: 1; min-width: 0; }
+        .chat-row-name { display: block; font-weight: 700; color: var(--theme-fg-strong, #f1f5f9); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chat-row-sub { display: block; font-size: 0.75rem; color: var(--theme-text-muted, #94a3b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chat-row-avatar { position: relative; flex-shrink: 0; display: inline-flex; }
+        .chat-online-dot { position: absolute; right: 1px; bottom: 1px; z-index: 2; width: 0.65rem; height: 0.65rem; border-radius: 9999px; background: #22c55e; border: 2px solid var(--theme-bg, #000); }
+        /* Away (friend's tabs are all in the background): amber dot with a pause sign. */
+        .chat-online-dot.is-away, .presence-away-dot { background: #f59e0b; }
+        .chat-online-dot.is-away { width: 0.8rem; height: 0.8rem; right: 0; bottom: 0; }
+        .chat-online-dot.is-away::before, .presence-away-dot::before {
+            content: ''; position: absolute; inset: 0; margin: auto; width: 46%; height: 50%;
+            background: linear-gradient(90deg, var(--theme-bg, #000) 0 34%, transparent 34% 66%, var(--theme-bg, #000) 66% 100%);
+        }
+        .presence-away-text { color: #fbbf24; }
+        .presence-away-badge { color: #fbbf24; background: rgba(251, 191, 36, 0.1); border-color: rgba(251, 191, 36, 0.2); }
+        .chat-row-icon {
+            width: 2.6rem; height: 2.6rem; border-radius: 9999px;
+            display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12);
+            color: var(--theme-primary, #fff); flex-shrink: 0;
+        }
+        .chat-unread-badge {
+            min-width: 1.25rem; height: 1.25rem; padding: 0 0.35rem;
+            border-radius: 9999px; background: #ef4444; color: #fff;
+            font-size: 0.7rem; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .chat-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 0.875rem; color: var(--theme-text-muted, #94a3b8); padding: 2.5rem 0; }
+        .chat-start { text-align: center; font-size: 0.65rem; color: var(--theme-text-muted, #64748b); padding: 0.5rem 0; }
+        /* Messages: others on the left, mine on the right (Community and DMs). */
+        .chat-line { position: relative; display: flex; align-items: flex-end; gap: 0.55rem; margin: 0.15rem 0; }
+        .chat-line.is-mine { flex-direction: row-reverse; }
+        .chat-line.is-grouped { margin-top: 0; }
+        .chat-line-avatar { flex-shrink: 0; width: 2rem; display: inline-flex; align-self: flex-start; }
+        .chat-line-stack { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: min(72%, 34rem); }
+        .chat-line.is-mine .chat-line-stack { align-items: flex-end; }
+        .chat-line-name {
+            font-size: 0.75rem; font-weight: 700; color: var(--theme-fg-strong, #f1f5f9);
+            padding: 0 0.6rem 0.2rem; max-width: 100%;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            background: none; border: 0; cursor: pointer; text-align: left;
+        }
+        .chat-line-name:hover { color: var(--theme-primary, #fff); text-decoration: underline; }
+        .chat-bubble {
+            padding: 0.5rem 0.9rem; border-radius: 1.1rem;
+            background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 0.875rem; color: var(--theme-text, #e2e8f0);
+            white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+        }
+        .chat-line.is-mine .chat-bubble {
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.14);
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.25);
+        }
+        .chat-line.is-pending .chat-bubble { opacity: 0.6; }
+        .chat-line-time { font-size: 0.6rem; color: var(--theme-text-muted, #64748b); padding: 0.15rem 0.6rem 0; white-space: nowrap; }
+        .chat-line-actions { align-self: center; display: flex; gap: 0.25rem; opacity: 0; transition: opacity 0.15s ease; }
+        .chat-line:hover .chat-line-actions, .chat-line:focus-within .chat-line-actions { opacity: 1; }
+        .chat-msg-action {
+            width: 1.75rem; height: 1.75rem; border-radius: 9999px;
+            display: inline-flex; align-items: center; justify-content: center;
+            color: var(--theme-text-muted, #94a3b8); background: rgba(255, 255, 255, 0.06);
+        }
+        .chat-msg-action:hover { color: var(--theme-fg-strong, #fff); background: rgba(255, 255, 255, 0.12); }
+        .chat-msg-action .material-symbols-outlined { font-size: 1rem; }
+        .chat-toast-icon { width: 18px; height: 18px; }
+        /* In-box popup (flag reason, delete confirm). */
+        #chat-dialog {
+            position: absolute; inset: 0; z-index: 40; isolation: isolate;
+            display: flex; align-items: center; justify-content: center; padding: 1.5rem;
+            background: rgba(0, 0, 0, 0.25); border-radius: inherit;
+        }
+        .chat-dialog-card {
+            width: min(420px, 100%); padding: 1.4rem;
+            border-radius: 1.5rem; border: 1px solid rgba(255, 255, 255, 0.1);
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            display: flex; flex-direction: column; gap: 0.85rem;
+        }
+        .chat-dialog-title { font-size: 1.05rem; font-weight: 700; color: var(--theme-fg-strong, #fff); }
+        .chat-dialog-text { font-size: 0.85rem; color: var(--theme-text, #e2e8f0); margin: 0; }
+        .chat-dialog-quote {
+            margin: 0; padding: 0.55rem 0.9rem; border-radius: 1rem;
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 0.8rem; color: var(--theme-text-muted, #94a3b8); white-space: pre-wrap; overflow-wrap: anywhere;
+        }
+        .chat-reasons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+        .chat-reason { cursor: pointer; }
+        .chat-reason input { position: absolute; opacity: 0; pointer-events: none; }
+        .chat-reason span {
+            display: inline-flex; align-items: center; height: 2rem; padding: 0 0.85rem;
+            border-radius: 9999px; font-size: 0.8rem; font-weight: 600;
+            color: var(--theme-text, #e2e8f0); background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08); transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .chat-reason:hover span { background: rgba(255, 255, 255, 0.09); }
+        .chat-reason input:checked + span {
+            color: var(--theme-primary, #fff);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.14);
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.4);
+        }
+        .chat-reason input:focus-visible + span { box-shadow: 0 0 0 3px rgba(var(--theme-primary-rgb, 255, 255, 255), 0.2); }
+        .chat-dialog-input {
+            width: 100%; resize: none; padding: 0.65rem 1rem; border-radius: 1.1rem;
+            border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.04);
+            color: var(--theme-fg-strong, #fff); font: inherit; font-size: 0.85rem;
+            outline: none !important; box-shadow: none !important;
+        }
+        .chat-dialog-input:focus {
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.5) !important;
+            box-shadow: 0 0 0 3px rgba(var(--theme-primary-rgb, 255, 255, 255), 0.12) !important;
+        }
+        .chat-dialog-error { margin: 0; font-size: 0.8rem; color: #f87171; }
+        .chat-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+        .chat-dialog-btn {
+            height: 2.4rem; padding: 0 1.2rem; border-radius: 9999px; font-size: 0.85rem; font-weight: 700;
+            color: var(--theme-text, #e2e8f0); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: background-color 0.15s ease, opacity 0.15s ease;
+        }
+        .chat-dialog-btn:hover { background: rgba(255, 255, 255, 0.12); }
+        .chat-dialog-btn.is-primary {
+            color: var(--theme-primary, #fff);
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.14);
+            border-color: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.3);
+        }
+        .chat-dialog-btn.is-danger { color: #fca5a5; background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); }
+        .chat-dialog-btn.is-danger:hover { background: rgba(239, 68, 68, 0.24); }
+        .chat-dialog-btn:disabled { opacity: 0.5; cursor: wait; }
+        /* Admin channel cards. */
+        .chat-admin-card {
+            margin: 0.35rem 0; padding: 0.85rem 1rem; border-radius: 1.25rem;
+            background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07);
+            display: flex; flex-direction: column; gap: 0.55rem; max-width: 40rem;
+        }
+        .chat-admin-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+        .chat-admin-chip {
+            display: inline-flex; align-items: center; gap: 0.3rem; height: 1.6rem; padding: 0 0.7rem;
+            border-radius: 9999px; font-size: 0.72rem; font-weight: 700;
+        }
+        .chat-admin-chip .material-symbols-outlined { font-size: 0.95rem; }
+        .chat-admin-chip.is-report { color: #fca5a5; background: rgba(239, 68, 68, 0.14); }
+        .chat-admin-chip.is-contact { color: var(--theme-primary, #fff); background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.14); }
+        .chat-admin-body {
+            padding: 0.55rem 0.9rem; border-radius: 1rem; background: rgba(0, 0, 0, 0.15);
+            font-size: 0.875rem; color: var(--theme-text, #e2e8f0); white-space: pre-wrap; overflow-wrap: anywhere;
+        }
+        .chat-admin-rows { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.78rem; }
+        .chat-admin-row { display: flex; gap: 0.6rem; align-items: baseline; min-width: 0; }
+        .chat-admin-row > span:first-child { width: 5.5rem; flex-shrink: 0; color: var(--theme-text-muted, #94a3b8); }
+        .chat-admin-row em { color: var(--theme-text, #e2e8f0); overflow-wrap: anywhere; }
+        .chat-admin-person { color: var(--theme-fg-strong, #f1f5f9); font-weight: 600; background: none; border: 0; padding: 0; text-align: left; overflow-wrap: anywhere; }
+        button.chat-admin-person:hover, a.chat-admin-person:hover { color: var(--theme-primary, #fff); text-decoration: underline; }
+        .chat-admin-pid { color: var(--theme-text-muted, #94a3b8); font-weight: 400; }
+        .chat-admin-actions { display: flex; gap: 0.5rem; }
+        .chat-admin-btn {
+            display: inline-flex; align-items: center; gap: 0.35rem; height: 2rem; padding: 0 0.9rem;
+            border-radius: 9999px; font-size: 0.78rem; font-weight: 700;
+            color: #fca5a5; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        .chat-admin-btn:hover { background: rgba(239, 68, 68, 0.22); }
+        .chat-admin-btn .material-symbols-outlined { font-size: 1rem; }
+        .chat-admin-done { font-size: 0.75rem; color: var(--theme-text-muted, #94a3b8); }
+        @media (max-width: 760px) {
+            #chat-modal { padding: 0; }
+            #chat-box { width: 100vw; height: 100dvh; border-radius: 0; border: 0; }
+            .chat-list-pane { width: 100%; border-right: 0; }
+            #chat-back-btn { display: inline-flex; }
+            #chat-body[data-pane="list"] .chat-thread-pane { display: none; }
+            #chat-body[data-pane="thread"] .chat-list-pane { display: none; }
+            #chat-messages { padding: 0.75rem 1rem; }
+            #chat-composer { padding: 0.6rem 0.75rem; }
+            .chat-line-stack { max-width: 82%; }
+        }
+
+        #save-toast {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.6rem;
+            width: min(92vw, 32rem);
+            transition: bottom 280ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .notification-toast {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            width: fit-content;
+            max-width: 100%;
+            padding: 0.75rem 1.25rem;
+            border-radius: var(--theme-box-radius, 1.375rem) !important;
+            opacity: 0;
+            pointer-events: auto;
+            transition: opacity 350ms ease;
+        }
+
+        .notification-toast.is-visible { opacity: 1; }
+        .notification-toast-message {
+            min-width: 0;
+            overflow-wrap: anywhere;
+            white-space: normal;
+            line-height: 1.35;
+        }
+        .notification-toast-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+
+        #notifications-scroll {
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 1.25rem, black calc(100% - 1.25rem), transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0, black 1.25rem, black calc(100% - 1.25rem), transparent 100%);
+            padding-top: 1.25rem;
+            padding-bottom: 1.25rem;
+        }
+        .notification-row {
+            transition: opacity 250ms ease, margin 250ms ease, padding 250ms ease, max-height 250ms ease;
+            max-height: 12rem;
+        }
+        .notification-row.is-removing {
+            opacity: 0;
+            max-height: 0;
+            margin: 0;
+            padding-top: 0;
+            padding-bottom: 0;
+            overflow: hidden;
+        }
+        .notification-delete {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 180ms ease, color 180ms ease;
+        }
+        .notification-row:hover .notification-delete,
+        .notification-delete:focus-visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @keyframes dualPendingSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        #dual-pending-indicator {
+            position: fixed;
+            right: 2rem;
+            bottom: 2rem;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 180ms ease;
+        }
+
+        #dual-pending-indicator.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body:has(#dual-pending-indicator.visible) #save-toast {
+            bottom: 6rem !important;
+        }
+
+        #dual-pending-inner {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            min-height: 2.451rem;
+            width: min(92vw, 29rem);
+            padding: 0.65rem 0.8rem 0.65rem 1rem;
+            border-radius: 9999px;
+            overflow: hidden;
+            transition: width 280ms cubic-bezier(0.16, 1, 0.3, 1), padding 280ms ease, border-radius 280ms ease;
+        }
+
+        #dual-pending-icon {
+            animation: dualPendingSpin 900ms linear infinite;
+        }
+
+        #dual-pending-content,
+        #dual-pending-cancel {
+            opacity: 1;
+            transition: opacity 140ms ease;
+        }
+
+        #dual-pending-indicator.is-collapsed #dual-pending-inner {
+            width: 2.451rem;
+            padding: 0;
+            justify-content: center;
+        }
+
+        #dual-pending-indicator.is-collapsed #dual-pending-content,
+        #dual-pending-indicator.is-collapsed #dual-pending-cancel {
+            display: none;
+            opacity: 0;
+        }
+
+        #dual-pending-indicator.is-collapsed:hover #dual-pending-inner,
+        #dual-pending-indicator.is-collapsed:focus-within #dual-pending-inner {
+            width: min(92vw, 29rem);
+            padding: 0.65rem 0.8rem 0.65rem 1rem;
+            justify-content: flex-start;
+        }
+
+        #dual-pending-indicator.is-collapsed:hover #dual-pending-content,
+        #dual-pending-indicator.is-collapsed:hover #dual-pending-cancel,
+        #dual-pending-indicator.is-collapsed:focus-within #dual-pending-content,
+        #dual-pending-indicator.is-collapsed:focus-within #dual-pending-cancel {
+            display: block;
+            opacity: 1;
+        }
+
+        .expanding-bubble:not(.is-open):hover {
+            border-color: rgba(255, 255, 255, 0.2) !important;
+            box-shadow: 0 0 15px rgba(var(--theme-primary-rgb), calc(0.25 * var(--glow-intensity, 1))), 0 4px 15px rgba(0, 0, 0, 0.2) !important;
+            background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+
+        .expanding-bubble:not(.is-open):hover .bubble-toggle-icon {
+            color: var(--theme-fg-strong, #ffffff);
+            filter: drop-shadow(0 0 10px rgba(var(--theme-primary-rgb), calc(0.35 * var(--glow-intensity, 1))));
+        }
+
+        .expanding-bubble.is-open {
+            border-color: rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        #bubble-toggle {
+            appearance: none;
+            -webkit-appearance: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+            width: 2.131rem;
+            height: 2.131rem;
+            padding: 0;
+            margin: 0;
+            border: none;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 0;
+            font-size: 0;
+            cursor: pointer;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Closed bubble: fill the pad box so the icon stays optically centered at any rem scale */
+        .expanding-bubble:not(.is-open) #bubble-toggle {
+            inset: 0;
+            width: auto;
+            height: auto;
+        }
+
+        #bubble-toggle:focus,
+        #bubble-toggle:active {
+            outline: none;
+            background: transparent;
+        }
+
+        .bubble-icon-stack {
+            position: relative;
+            width: 1.279rem;
+            height: 1.279rem;
+            flex-shrink: 0;
+        }
+
+        .bubble-toggle-icon {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            display: block;
+            width: 1.279rem;
+            height: 1.279rem;
+            color: var(--theme-primary);
+            filter: drop-shadow(0 0 10px rgba(var(--theme-primary-rgb), calc(0.6 * var(--glow-intensity, 1))));
+            transform-origin: center center;
+            transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                        z-index 0s step-end 0.4s,
+                        color 0.2s ease,
+                        filter 0.2s ease;
+        }
+
+        .bubble-toggle-icon-menu {
+            opacity: 1;
+            transform: rotate(0deg) scale(1);
+            z-index: 2;
+        }
+
+        .bubble-toggle-icon-close {
+            opacity: 0;
+            transform: rotate(90deg) scale(0.75);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .expanding-bubble.is-icon-open .bubble-toggle-icon-menu {
+            opacity: 0;
+            transform: rotate(-90deg) scale(0.75);
+            z-index: 1;
+            pointer-events: none;
+            transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                        z-index 0s step-start 0s,
+                        color 0.2s ease,
+                        filter 0.2s ease;
+        }
+
+        .expanding-bubble.is-icon-open .bubble-toggle-icon-close {
+            opacity: 1;
+            transform: rotate(0deg) scale(1);
+            z-index: 2;
+            pointer-events: auto;
+            transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                        z-index 0s step-start 0s,
+                        color 0.2s ease,
+                        filter 0.2s ease;
+        }
+
+        #bubble-toggle:hover .bubble-toggle-icon {
+            color: var(--theme-fg-strong, #ffffff);
+            filter: drop-shadow(0 0 10px rgba(var(--theme-primary-rgb), calc(0.35 * var(--glow-intensity, 1))));
+        }
+
+        .bubble-content {
+            width: 13.854rem;
+            margin-top: 2.131rem;
+            pointer-events: none;
+        }
+
+        .expanding-bubble.is-open .bubble-content {
+            pointer-events: auto;
+        }
+
+        .bubble-nav-link {
+            cursor: pointer;
+            color: var(--theme-text, #cbd5e1);
+            transition: color 0.2s ease, background-color 0.2s ease;
+            background: transparent;
+            border: none;
+            font: inherit;
+            text-align: inherit;
+        }
+        .bubble-nav-link:hover {
+            color: var(--theme-fg-strong, #ffffff);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        .bubble-nav-link.is-active {
+            color: var(--theme-primary);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        .bubble-nav-link .nav-icon {
+            transition: color 0.2s ease, text-shadow 0.2s ease;
+        }
+        .bubble-nav-link:hover .nav-icon,
+        .bubble-nav-link.is-active .nav-icon {
+            color: var(--theme-primary);
+            text-shadow: 0 0 10px rgba(var(--theme-primary-rgb), calc(0.8 * var(--glow-intensity, 1)));
+        }
+        .bubble-user-avatar {
+            background-color: var(--theme-primary);
+            box-shadow: 0 0 15px rgba(var(--theme-primary-rgb), calc(0.4 * var(--glow-intensity, 1)));
+        }
+        .bubble-user-tier {
+            color: var(--theme-primary);
+        }
+
+        /* Header Logo */
+        .header-logo-link { display: flex; align-items: center; justify-content: center; height: 2.557rem; width: 9.592rem; }
+        .header-logo-container { position: relative; width: 26.644rem; height: 26.644rem; transform: scale(0.56); margin: -13.322rem; flex-shrink: 0; pointer-events: none; opacity: 0; transition: opacity 120ms ease; }
+        .header-logo-container.logo-assets-ready { opacity: 1; }
+        /* Boot / welcome typing overlay ? solid cover; text is fixed-centered via #spa-boot-typing */
+        #spa-boot-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: block;
+            background-color: var(--theme-bg, #000000);
+            pointer-events: none;
+        }
+        #spa-boot-overlay[hidden] {
+            display: none !important;
+        }
+        #spa-boot-typing,
+        .spa-boot-typing-inner {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 41;
+            pointer-events: none;
+            user-select: none;
+            text-align: center;
+        }
+        .spa-boot-line {
+            font-size: clamp(18px, 1.8vw, 22.5px);
+            line-height: 1.5;
+            position: relative;
+        }
+        .spa-boot-text {
+            position: relative;
+            display: inline-block;
+            white-space: pre;
+        }
+        .spa-boot-text .word {
+            display: inline-block;
+            white-space: pre;
+            position: relative;
+        }
+        .spa-boot-text .char {
+            transition: color 120ms ease, text-shadow 120ms ease;
+        }
+        .spa-boot-text .char.is-typed {
+            text-shadow: 0 0 5px rgba(var(--theme-primary-rgb, 255, 255, 255), calc(0.4 * var(--glow-intensity, 1)));
+        }
+        #spa-boot-caret {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 1.2em;
+            z-index: 10;
+            pointer-events: none;
+            will-change: transform;
+            /* transform only ? width changes are instant (no stretchy slide) */
+            transition: transform 0.12s cubic-bezier(0.2, 0, 0.2, 1);
+        }
+        #spa-boot-caret::after {
+            content: '';
+            position: absolute;
+            bottom: -2.5px;
+            left: 0;
+            right: 0;
+            height: 2.5px;
+            background-color: var(--theme-primary, #ffffff);
+            border-radius: 9999px;
+        }
+        body[data-boot-typing="1"] #header-left,
+        body[data-boot-typing="1"] #header-right {
+            visibility: hidden;
+            pointer-events: none;
+        }
+        body[data-boot-typing="1"] #spa-content {
+            visibility: hidden !important;
+        }
+        body[data-boot-typing="1"] .header-logo-container {
+            opacity: 1;
+        }
+        .boot-char-space {
+            display: inline-block;
+            min-width: 0.35em;
+        }
+        .header-logo-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        .header-dynamic-layer { -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; -webkit-mask-position: center; opacity: 1; }
+        .header-typ-layer { background-color: var(--theme-primary, #ffffff); -webkit-mask-image: url('logo-assets/typ_.png'); mask-image: url('logo-assets/typ_.png'); }
+        .header-user-layer { background-color: var(--theme-text, #cccccc); -webkit-mask-image: url('logo-assets/user.png'); mask-image: url('logo-assets/user.png'); }
+        .header-dev-wrapper { display: none; z-index: 2; animation: header-fade-dev 1s ease-out 0s forwards; }
+        html[data-staging="1"] .header-dev-wrapper { display: block; }
+        .header-dev-layer { background-color: var(--theme-text, #cccccc); -webkit-mask-image: url('logo-assets/dev.png?v=2'); mask-image: url('logo-assets/dev.png?v=2'); }
+        .header-static-layer { z-index: 3; object-fit: contain; pointer-events: none; animation: header-fade-o 1s ease-out 0s forwards; }
+        .header-typ-wrapper { z-index: 1; animation: header-fade-typ 1s ease-out 0s forwards; }
+        .header-user-wrapper { z-index: 2; animation: header-fade-user 1s ease-out 0s forwards; }
+        @keyframes header-fade-dev { 0% { filter: drop-shadow(0 0 0px rgba(255, 255, 255, 0)); } 100% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--theme-text, #ffffff) calc(var(--glow-intensity, 1) * 100%), transparent)) drop-shadow(0 0 15px rgba(255, 255, 255, calc(0.55 * var(--glow-intensity, 1)))); } }
+        @keyframes header-fade-typ { 0% { filter: drop-shadow(0 0 0px rgba(var(--theme-primary-rgb, 255, 255, 255), 0)); } 100% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--theme-primary, #ffffff) calc(var(--glow-intensity, 1) * 100%), transparent)) drop-shadow(0 0 15px rgba(var(--theme-primary-rgb, 255, 255, 255), calc(0.55 * var(--glow-intensity, 1)))); } }
+        @keyframes header-fade-user { 0% { filter: drop-shadow(0 0 0px rgba(255, 255, 255, 0)); } 100% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--theme-text, #ffffff) calc(var(--glow-intensity, 1) * 100%), transparent)) drop-shadow(0 0 15px rgba(255, 255, 255, calc(0.55 * var(--glow-intensity, 1)))); } }
+        @keyframes header-fade-o { 0% { filter: drop-shadow(0 0 0px rgba(255, 51, 68, 0)); } 100% { filter: drop-shadow(0 0 6px rgba(255, 51, 68, calc(1 * var(--glow-intensity, 1)))) drop-shadow(0 0 15px rgba(255, 51, 68, calc(0.55 * var(--glow-intensity, 1)))); } }
+
+        #back-to-top-btn {
+            position: fixed;
+            right: 1.25rem;
+            bottom: 1.25rem;
+            z-index: 40;
+            width: 2.5rem;
+            height: 2.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            color: var(--theme-text, #cbd5e1);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(0.4rem);
+            transition: opacity 0.2s ease, transform 0.2s ease, color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+        }
+        #back-to-top-btn.is-visible {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+        #back-to-top-btn:hover {
+            color: var(--theme-primary, #00d0ff);
+            border-color: rgba(var(--theme-primary-rgb, 0, 208, 255), 0.45);
+            background: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+        }
+        #back-to-top-btn:focus-visible {
+            outline: 2px solid rgba(var(--theme-primary-rgb, 0, 208, 255), 0.7);
+            outline-offset: 2px;
+        }
+        #back-to-top-btn .material-symbols-outlined {
+            font-size: 1.25rem;
+            line-height: 1;
+        }
+        @media (max-width: 640px) {
+            #back-to-top-btn {
+                right: 1rem;
+                bottom: 1rem;
+                width: 2.25rem;
+                height: 2.25rem;
+            }
+        }
+    
+    </style>
+</head>
+
+<body
+    class="bg-transparent text-slate-300 font-sans min-h-screen flex flex-col relative overflow-y-auto overflow-x-hidden"
+    id="app-body"
+    data-boot-typing="1">
+
+    <div id="app-backdrop" class="fixed inset-0 z-0"></div>
+    <div id="app-bg-image" class="fixed inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true"></div>
+
+    <!-- Boot overlay: solid cover only ? typing text injected centered by boot-typing.js (avoids off-center FOUC) -->
+    <div id="spa-boot-overlay" aria-hidden="false"
+        style="position:fixed;top:0;right:0;bottom:0;left:0;width:100vw;height:100vh;margin:0;padding:0;z-index:40;display:block;pointer-events:none;background-color:var(--theme-bg,#000000)"></div>
+
+    <!-- Page-level custom scrollbar (fixed, right edge) -->
+    <div id="page-scroll-track"
+        class="fixed top-2 bottom-2 right-1 w-1.5 z-[999] opacity-0 translate-x-4 transition-all duration-300 pointer-events-none">
+        <div id="page-scroll-thumb"
+            class="absolute top-0 right-0 w-full bg-primary/40 hover:bg-primary shadow-[0_0_10px_rgba(0,208,255,0.3)] backdrop-blur-md rounded-full cursor-pointer pointer-events-auto transition-colors duration-200">
+        </div>
+    </div>
+
+    <button type="button" id="back-to-top-btn" hidden aria-label="Back to top" title="Back to top">
+        <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_up</span>
+    </button>
+
+    <header class="flex items-center justify-between p-4 bg-transparent shrink-0 relative z-20">
+        <div id="header-left" class="flex items-center gap-3 w-1/3 zen-element relative">
+            <!-- Expanding Bubble Menu -->
+            <div class="relative overflow-visible" id="expanding-menu-wrapper" style="width: 2.131rem; height: 2.131rem;">
+                <div id="expanding-bubble" class="expanding-bubble glass-panel bg-surface/85 !backdrop-blur-sm transition-all">
+                    <button type="button" id="bubble-toggle" aria-label="Open menu" aria-expanded="false">
+                        <span class="bubble-icon-stack" aria-hidden="true">
+                            <svg class="bubble-toggle-icon bubble-toggle-icon-menu" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                <rect x="4" y="6" width="16" height="2" rx="1"></rect>
+                                <rect x="4" y="11" width="16" height="2" rx="1"></rect>
+                                <rect x="4" y="16" width="16" height="2" rx="1"></rect>
+                            </svg>
+                            <svg class="bubble-toggle-icon bubble-toggle-icon-close" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M7 7L17 17M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+                            </svg>
+                            <span id="menu-unread-dot" class="hidden" aria-hidden="true"></span>
+                        </span>
+                    </button>
+
+                    <!-- Floating Dropdown Content -->
+                    <div id="bubble-content" class="bubble-content flex flex-col">
+                        <nav class="flex flex-col gap-2 py-1 px-3">
+                            <a href="/" data-spa-link id="nav-typing"
+                                class="bubble-nav-link flex items-center gap-3 px-4 py-3 rounded-xl">
+                                <span class="material-symbols-outlined nav-icon text-[1.066rem]">keyboard</span>
+                                <span class="font-bold text-sm tracking-wide">Typing Test</span>
+                            </a>
+                            <a href="/friends" data-spa-link id="nav-friends"
+                                class="bubble-nav-link flex items-center gap-3 px-4 py-3 rounded-xl">
+                                <span class="material-symbols-outlined nav-icon text-[1.066rem]">group</span>
+                                <span class="font-bold text-sm tracking-wide">Friends</span>
+                            </a>
+                            <a href="/multiplayer" data-spa-link id="nav-multiplayer"
+                                class="bubble-nav-link flex items-center gap-3 px-4 py-3 rounded-xl">
+                                <span class="material-symbols-outlined nav-icon text-[1.066rem]">swords</span>
+                                <span class="font-bold text-sm tracking-wide">Multiplayer</span>
+                            </a>
+                            <a href="/leaderboards" data-spa-link id="nav-leaderboards"
+                                class="bubble-nav-link flex items-center gap-3 px-4 py-3 rounded-xl">
+                                <span class="material-symbols-outlined nav-icon text-[1.066rem]">emoji_events</span>
+                                <span class="font-bold text-sm tracking-wide">Leaderboards</span>
+                            </a>
+                            <a href="/community" data-spa-link id="nav-community"
+                                class="bubble-nav-link flex items-center gap-3 px-4 py-3 rounded-xl">
+                                <span class="material-symbols-outlined nav-icon text-[1.066rem]">groups</span>
+                                <span class="font-bold text-sm tracking-wide">Community</span>
+                            </a>
+                            <a href="/minigames" data-spa-link id="nav-minigames"
+                                class="bubble-nav-link flex items-center gap-3 px-4 py-3 rounded-xl">
+                                <span class="material-symbols-outlined nav-icon text-[1.066rem]">sports_esports</span>
+                                <span class="font-bold text-sm tracking-wide">Minigames</span>
+                            </a>
+                            <button type="button" onclick="openNotifications()"
+                                class="bubble-nav-link flex items-center gap-3 px-4 py-3 rounded-xl w-full text-left">
+                                <div class="relative flex items-center justify-center">
+                                    <span class="material-symbols-outlined nav-icon text-[1.066rem]" aria-hidden="true">notifications</span>
+                                    <span id="notifications-bell-dot" class="hidden absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full shadow-[0_0_5px_rgba(239,68,68,0.8)] border border-surface"></span>
+                                </div>
+                                <span class="font-bold text-sm tracking-wide">Notifications</span>
+                            </button>
+
+                            <a href="/settings" data-spa-link id="nav-settings"
+                                class="bubble-nav-link flex items-center gap-3 px-4 py-3 rounded-xl">
+                                <span class="material-symbols-outlined nav-icon text-[1.066rem]">settings</span>
+                                <span class="font-bold text-sm tracking-wide">Settings</span>
+                            </a>
+
+                            <div class="h-px bg-white/10 w-full my-1 mx-auto" style="width: calc(100% - 2rem);"></div>
+
+                        </nav>
+
+                        <!-- User Card -->
+                        <div class="px-2 pb-2 pt-1">
+                            <div id="shell-user-card"
+                                class="border border-white/5 rounded-xl p-2.5 flex items-center justify-between"
+                                style="background:var(--theme-menu-bg, rgba(68, 68, 68, 0.4));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);">
+                                <a href="/userstats" data-spa-link id="nav-userstats"
+                                    class="flex items-center gap-2.5 min-w-0 flex-1 hover:opacity-90 transition-opacity">
+                                    <div id="shell-user-avatar"
+                                        class="bubble-user-avatar w-8 h-8 rounded-lg flex items-center justify-center text-background-dark font-black text-sm shrink-0">
+                                        ?
+                                    </div>
+                                    <div class="flex flex-col justify-center min-w-0">
+                                        <span id="shell-user-name" class="text-white font-bold text-xs leading-tight truncate">Guest</span>
+                                        <span id="shell-user-tier" class="bubble-user-tier text-[0.533rem] font-bold tracking-wide">Not signed in</span>
+                                    </div>
+                                </a>
+                                <a href="/signin" data-spa-link id="shell-auth-action"
+                                    class="text-slate-500 hover:text-white transition-colors mr-1 shrink-0"
+                                    title="Sign in" aria-label="Sign in">
+                                    <span class="material-symbols-outlined text-[0.959rem]" id="shell-auth-action-icon">login</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button type="button" id="header-chat-btn" class="menu-btn glass-panel bg-surface/85 !backdrop-blur-sm"
+                aria-label="Open chat" title="Chat">
+                <svg class="chat-icon header-chat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M7 4.5h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6.2L7 19.5v-3a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z"></path>
+                </svg>
+                <span id="chat-unread-dot" class="hidden" aria-hidden="true"></span>
+            </button>
+        </div>
+
+        <div class="flex items-center justify-center w-1/3">
+            <a href="/" data-spa-link class="header-logo-link" id="header-logo-link" aria-label="usertypo_ home">
+                <div class="header-logo-container logo-assets-ready">
+                    <div class="header-logo-layer header-typ-wrapper">
+                        <div class="header-logo-layer header-dynamic-layer header-typ-layer"></div>
+                    </div>
+                    <div class="header-logo-layer header-user-wrapper">
+                        <div class="header-logo-layer header-dynamic-layer header-user-layer"></div>
+                    </div>
+                    <div class="header-logo-layer header-dev-wrapper">
+                        <div class="header-logo-layer header-dynamic-layer header-dev-layer"></div>
+                    </div>
+                    <img src="logo-assets/o.png" class="header-logo-layer header-static-layer" alt="usertypo_" width="512" height="512" decoding="async" fetchpriority="high">
+                </div>
+            </a>
+        </div>
+
+        <div id="header-right" class="flex items-center justify-end w-1/3 gap-3 sm:gap-4 zen-element">
+            <span id="header-xp-toast"
+                class="hidden opacity-0 translate-y-1 pointer-events-none select-none text-sm font-black text-primary transition-all duration-300"
+                style="text-shadow: 0 0 12px rgba(var(--theme-primary-rgb), calc(0.55 * var(--glow-intensity, 1)));"
+                aria-live="polite">+0</span>
+            <a href="/admin" data-spa-link id="header-admin-btn"
+                class="hidden relative inline-flex items-center justify-center w-10 h-10 rounded-full text-slate-300 hover:text-white transition-all"
+                title="Admin" aria-label="Admin" aria-hidden="true">
+                <span class="material-symbols-outlined text-[1.25rem]">admin_panel_settings</span>
+            </a>
+            <button type="button" id="header-chill-btn"
+                class="hidden relative w-7 h-7 flex items-center justify-center rounded-full glass-panel transition-all duration-300 hover:scale-110 hover:shadow-[0_0_20px_rgba(0,208,255,0.4)] hover:border-primary/50"
+                aria-label="Chill mode" aria-pressed="false" aria-hidden="true">
+                <span class="header-chill-icon material-symbols-outlined text-[0.85rem] transition-all duration-300" aria-hidden="true">spa</span>
+                <span id="header-chill-tip"
+                    class="px-2.5 py-1.5 bg-black/40 border border-white/10 shadow-2xl backdrop-blur-md rounded-lg text-[0.586rem] font-mono font-bold text-white"
+                    aria-hidden="true">Chill â€” pause saving tests</span>
+            </button>
+            <div id="header-account-pill">
+                <a href="/signin" data-spa-link id="header-account-btn"
+                    class="relative inline-flex items-center justify-center w-11 h-11 rounded-full text-slate-300 hover:text-white transition-all group outline-none"
+                    title="Sign in" aria-label="Sign in"></a>
+                <span id="header-coins" role="status" aria-label="Coins">
+                    <span id="header-coins-icon"></span>
+                    <span id="header-coins-amount"><span id="header-coins-plus" aria-hidden="true">+</span><span id="header-coins-value">0</span></span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <div id="admin-impersonation-banner"
+        class="hidden shrink-0 z-[60] flex items-center justify-center gap-3 px-4 py-2 text-sm font-semibold"
+        style="background: rgba(180, 83, 9, 0.92); color: #fff;"
+        aria-hidden="true" role="status">
+        <span class="material-symbols-outlined text-[1.1rem]">switch_account</span>
+        <span id="admin-impersonation-label">Viewing as user</span>
+        <button type="button" id="admin-impersonation-return"
+            class="ml-2 px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold uppercase tracking-wide">
+            Return to admin
+        </button>
+    </div>
+
+    <div id="site-announcement" class="site-announcement hidden" role="status" aria-live="polite" aria-hidden="true">
+        <div class="site-announcement__card glass-panel bg-surface/85 !backdrop-blur-sm border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
+            <span class="material-symbols-outlined site-announcement__icon" aria-hidden="true">campaign</span>
+            <p id="site-announcement-text" class="site-announcement__text"></p>
+            <button type="button" id="site-announcement-close" class="site-announcement__close" title="Dismiss" aria-label="Dismiss announcement">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="spa-content" class="flex-1 flex flex-col relative w-full min-h-0">
+        <div id="spa-page-root" class="flex-1 flex flex-col relative w-full min-h-0"></div>
+        <footer id="spa-shell-footer" class="px-8 py-4 flex justify-between items-center relative z-20 zen-element shrink-0 hidden gap-4">
+            <div class="footer-nav-links text-[0.48rem] text-slate-500 font-mono footer-nav-weight" aria-label="Footer links">
+                <span class="footer-socials" aria-label="Social links">
+                    <a href="https://x.com/usertypo_" class="footer-social-btn" aria-label="X" title="X" target="_blank" rel="noopener noreferrer">
+                        <svg class="footer-social-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    </a>
+                    <a href="https://discord.gg/w5R5n9W3C" class="footer-social-btn" aria-label="Discord" title="Discord" target="_blank" rel="noopener noreferrer">
+                        <svg class="footer-social-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+                    </a>
+                    <a href="https://www.reddit.com/r/usertypo_/" class="footer-social-btn" aria-label="Reddit" title="Reddit" target="_blank" rel="noopener noreferrer">
+                        <svg class="footer-social-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .566-.27 1.068-.695 1.4.07.29.109.594.109.91 0 2.96-3.55 5.361-7.93 5.361s-7.927-2.401-7.927-5.36c0-.307.036-.602.1-.891a1.754 1.754 0 0 1-.695-1.4c0-.968.786-1.754 1.754-1.754.463 0 .898.175 1.206.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.914.597a1.214 1.214 0 0 1 1.183-.89zM9.25 12.437a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm5.5 0a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm-6.236 3.183a.25.25 0 0 0-.265.3c.299 1.02 1.54 1.752 3.251 1.752s2.952-.732 3.251-1.752a.25.25 0 0 0-.265-.3c-1.004.145-2.072.218-2.986.218-.928 0-1.982-.074-2.986-.218z"/></svg>
+                    </a>
+                    <a href="https://github.com/usertypo/usertypo_" class="footer-social-btn" aria-label="GitHub" title="GitHub" target="_blank" rel="noopener noreferrer">
+                        <svg class="footer-social-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+                    </a>
+                </span>
+                <button type="button" id="footer-contact-btn" data-open-contact
+                    class="footer-contact-btn hover:text-primary transition-colors bg-transparent border-0 p-0 m-0 font-inherit text-inherit cursor-pointer"
+                    aria-haspopup="dialog" aria-controls="contact-modal">Contact</button>
+                <a href="/about" data-spa-link class="hover:text-primary transition-colors">About</a>
+                <a href="/terms" data-spa-link class="hover:text-primary transition-colors">Terms</a>
+                <a href="/security" data-spa-link class="hover:text-primary transition-colors">Security</a>
+                <a href="/privacy" data-spa-link class="hover:text-primary transition-colors">Privacy</a>
+            </div>
+            <div class="flex items-center ml-auto">
+                <button type="button" class="footer-mute-btn flex items-center justify-center text-slate-600 hover:text-primary transition-colors mr-2"
+                    title="Mute sounds" aria-label="Mute sounds">
+                    <span class="material-symbols-outlined text-[0.799rem]" data-footer-mute-icon>volume_off</span>
+                </button>
+                <div class="flex items-center gap-1.5 text-[0.48rem] text-slate-600 font-mono footer-nav-weight">
+                    <span class="material-symbols-outlined text-[0.639rem]">palette</span>
+                    <span>Themes</span><!-- TEMPORARY (minigames-only launch): was "Themes and Languages" -->
+                    <button type="button" data-footer-picker
+                        class="footer-pill glass-panel bg-surface/85 !backdrop-blur-sm border border-white/10 px-1.5 py-0 rounded-full text-[0.426rem] leading-4 text-slate-400 hover:text-white transition-colors cursor-pointer">usertypo_, English 10k</button>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="js/boot-typing.js?v=11" defer></script>
+
+    <!-- Global modals (shared across all routes) -->
+    <div id="notifications-modal" class="fixed inset-0 z-[250] flex items-center justify-center pointer-events-none">
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm shadow-[20px_0_50px_rgba(0,0,0,0.5)] w-[90vw] max-w-5xl h-[85vh] rounded-3xl p-8 transform scale-95 opacity-0 transition-all duration-300 flex flex-col gap-6 border border-white/10 relative"
+            id="notifications-box">
+            <div class="flex items-center gap-4 border-b border-white/10 pb-4 shrink-0">
+                <button onclick="closeNotifications()"
+                    class="text-slate-400 hover:text-white transition-colors flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[1.492rem]">close</span>
+                </button>
+                <div class="text-primary font-mono text-2xl font-bold flex items-center gap-3">
+                    <span class="material-symbols-outlined text-[1.492rem]">notifications</span>
+                    <span id="notifications-title">Notifications</span>
+                </div>
+            </div>
+            <div id="notifications-scroll"
+                class="flex-1 flex flex-col font-sans text-base text-slate-300 overflow-y-auto pr-4 pb-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-transparent hover:[&::-webkit-scrollbar-thumb]:bg-primary/50 [&::-webkit-scrollbar-thumb]:rounded-full">
+                <div class="mb-6">
+                    <h3 class="text-xs font-bold text-primary tracking-widest uppercase mb-3 ml-2 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[0.746rem]">group</span>
+                        Friends and multiplayer
+                    </h3>
+                    <div id="notifications-friends-list" class="flex flex-col gap-2"></div>
+                    <p id="notifications-friends-empty" class="text-sm font-bold text-slate-300 text-center py-10 opacity-70">Nothing to show</p>
+                </div>
+                <hr class="border-t-[3px] border-white/10 mb-6 mt-2 rounded-full">
+                <div class="mb-6">
+                    <h3 class="text-xs font-bold text-primary tracking-widest uppercase mb-3 ml-2 flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[0.746rem]">notifications</span>
+                        General
+                    </h3>
+                    <div id="notifications-general-list" class="flex flex-col gap-2"></div>
+                    <p id="notifications-general-empty" class="text-sm font-bold text-slate-300 text-center py-10 opacity-70">Nothing to show</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat (community + friend DMs) — js/ui/chat-box.js. Styles: "Chat box" block above. -->
+    <div id="chat-modal" aria-hidden="true">
+        <div id="chat-box" class="glass-panel" role="dialog" aria-modal="true" aria-labelledby="chat-title">
+            <div class="chat-topbar">
+                <div class="chat-topbar-title"><svg class="chat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4.5h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6.2L7 19.5v-3a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3z"></path></svg><span id="chat-title">Chat</span></div>
+                <button type="button" id="chat-close-btn" class="chat-icon-btn" aria-label="Close chat">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div id="chat-body" data-pane="thread">
+                <aside id="chat-list-pane" class="chat-list-pane">
+                    <label class="chat-search">
+                        <span class="material-symbols-outlined">search</span>
+                        <input id="chat-search" type="search" autocomplete="off" placeholder="Search chats" aria-label="Search chats" />
+                    </label>
+                    <div id="chat-list" class="chat-scroll"></div>
+                </aside>
+                <section id="chat-thread-pane" class="chat-thread-pane">
+                    <div class="chat-thread-head">
+                        <button type="button" id="chat-back-btn" class="chat-icon-btn" aria-label="Back to chats">
+                            <span class="material-symbols-outlined">arrow_back</span>
+                        </button>
+                        <div id="chat-thread-avatar"></div>
+                        <div class="chat-thread-title">
+                            <div id="chat-thread-name">Community</div>
+                            <div id="chat-thread-sub"></div>
+                        </div>
+                    </div>
+                    <div id="chat-messages" class="chat-scroll" aria-live="polite"></div>
+                    <form id="chat-composer" autocomplete="off">
+                        <div id="chat-typing" class="chat-typing" aria-live="polite" hidden></div>
+                        <div class="chat-input-wrap">
+                            <textarea id="chat-input" rows="1" maxlength="500" placeholder="Type a message" aria-label="Message"></textarea>
+                            <button type="button" id="chat-emoji-btn" class="chat-emoji-btn" aria-label="Emoji" title="Emoji">
+                                <svg class="chat-emoji-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"></path><path d="M9 9.5h.01M15 9.5h.01" stroke-width="2.6"></path></svg>
+                            </button>
+                        </div>
+                        <span id="chat-counter">0/500</span>
+                        <button type="submit" id="chat-send-btn" aria-label="Send">
+                            <span class="material-symbols-outlined">send</span>
+                        </button>
+                    </form>
+                    <div id="chat-composer-note" class="hidden"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom amount prompt (no page dim/blur) -->
+    <div id="custom-prompt-modal"
+        class="opacity-0 pointer-events-none"
+        aria-hidden="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="custom-prompt-title">
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-sm rounded-2xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.5)] scale-95 opacity-0 relative flex flex-col gap-4 border border-white/10"
+            id="custom-prompt-box">
+            <div class="text-primary font-mono text-sm font-bold flex items-center gap-2">
+                <span class="material-symbols-outlined text-[0.959rem]">build</span>
+                <span id="custom-prompt-title">Custom Amount</span>
+            </div>
+            <input type="number" id="custom-prompt-input"
+                class="w-full border border-white/10 rounded-lg p-3 text-white font-mono outline-none focus:border-primary transition-colors text-sm"
+                style="background:var(--theme-menu-bg, rgba(68, 68, 68, 0.4));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);"
+                placeholder="Enter number..." onkeydown="if(event.key === 'Enter') applyCustomPrompt()" />
+            <div class="flex justify-end gap-3 mt-2 font-mono text-xs">
+                <button type="button"
+                    class="px-4 py-2 rounded-lg text-slate-400 hover:text-white transition-colors uppercase font-bold tracking-widest"
+                    onclick="closeCustomPrompt()">Cancel</button>
+                <button type="button"
+                    class="px-4 py-2 rounded-lg bg-primary text-background-dark font-black uppercase tracking-widest hover:brightness-110 transition-all shadow-[0_0_10px_rgba(0,208,255,0.3)]"
+                    onclick="applyCustomPrompt()">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Data / System danger confirm (menu-bubble glass, no page dim) -->
+    <div id="system-confirm-modal"
+        class="opacity-0 pointer-events-none"
+        aria-hidden="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="system-confirm-title">
+        <div id="system-confirm-box"
+            class="glass-panel bg-surface/85 !backdrop-blur-sm border border-white/10 rounded-3xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.5)] scale-95 opacity-0 relative flex flex-col gap-4 w-full max-w-sm">
+            <div class="text-primary font-bold text-sm flex items-center gap-2 tracking-wide">
+                <span class="material-symbols-outlined text-[1.066rem]" id="system-confirm-icon">download</span>
+                <span id="system-confirm-title">Export Data</span>
+            </div>
+            <p id="system-confirm-message" class="text-sm text-slate-300 leading-relaxed">
+                Would you like to download your usertypo_ data?
+            </p>
+            <p id="system-confirm-status" class="text-xs text-slate-500 hidden"></p>
+            <div class="flex justify-end gap-3 mt-1">
+                <button type="button" id="system-confirm-cancel"
+                    class="px-4 py-2 rounded-xl text-slate-400 hover:text-white transition-colors text-xs font-bold tracking-wide">
+                    Cancel
+                </button>
+                <button type="button" id="system-confirm-ok"
+                    class="px-4 py-2 rounded-xl bg-primary/15 hover:bg-primary/25 text-primary border border-primary/25 text-xs font-bold tracking-wide transition-colors">
+                    Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact us (menu-bubble glass, no page dim) -->
+    <div id="contact-modal"
+        class="opacity-0 pointer-events-none"
+        aria-hidden="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="contact-modal-title">
+        <div id="contact-backdrop" class="absolute inset-0 cursor-pointer" aria-hidden="true"></div>
+        <div id="contact-box"
+            class="glass-panel bg-surface/85 !backdrop-blur-sm border border-white/10 rounded-3xl p-6 shadow-[0_20px_50px_rgba(0,0,0,0.5)] scale-95 opacity-0 relative z-10 flex flex-col gap-4 w-full max-w-md">
+            <div class="flex items-center justify-between gap-3">
+                <div class="text-primary font-bold text-sm flex items-center gap-2 tracking-wide">
+                    <span class="material-symbols-outlined text-[1.066rem]">mail</span>
+                    <span id="contact-modal-title">Contact</span>
+                </div>
+                <button type="button" id="contact-close-btn"
+                    class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5"
+                    aria-label="Close contact form">
+                    <span class="material-symbols-outlined text-[1.066rem]">close</span>
+                </button>
+            </div>
+
+            <form id="contact-form" class="flex flex-col gap-3.5" novalidate>
+                <div>
+                    <label for="contact-name"
+                        class="block text-slate-400 text-[0.533rem] font-bold mb-1.5 uppercase tracking-widest">Name</label>
+                    <input id="contact-name" name="name" type="text" autocomplete="name" required maxlength="80"
+                        placeholder="Your name"
+                        class="contact-pill-input w-full border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-primary/60 transition-colors" />
+                </div>
+
+                <div>
+                    <label for="contact-email"
+                        class="block text-slate-400 text-[0.533rem] font-bold mb-1.5 uppercase tracking-widest">Email</label>
+                    <input id="contact-email" name="email" type="email" autocomplete="email" required maxlength="120"
+                        placeholder="you@example.com"
+                        class="contact-pill-input w-full border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-primary/60 transition-colors" />
+                </div>
+
+                <div class="relative" id="contact-problem-picker">
+                    <span class="block text-slate-400 text-[0.533rem] font-bold mb-1.5 uppercase tracking-widest">Problem</span>
+                    <button type="button" id="contact-problem-btn"
+                        class="contact-pill-input w-full border border-white/10 rounded-full px-4 py-2.5 text-sm text-left text-white outline-none focus:border-primary/60 transition-colors flex items-center justify-between gap-2"
+                        aria-haspopup="listbox" aria-expanded="false" aria-controls="contact-problem-menu">
+                        <span id="contact-problem-label" class="truncate text-slate-400">Select a topic?</span>
+                        <span class="material-symbols-outlined text-[0.959rem] text-slate-400 shrink-0 contact-problem-chevron"
+                            aria-hidden="true">expand_more</span>
+                    </button>
+                    <input type="hidden" id="contact-problem" name="problem" value="" required />
+                    <div id="contact-problem-menu" class="contact-problem-menu hidden" role="listbox"
+                        aria-label="Problem type">
+                        <button type="button" class="contact-problem-option" role="option" data-value="Report a User" aria-selected="false">Report a User</button>
+                        <button type="button" class="contact-problem-option" role="option" data-value="Report a Bug" aria-selected="false">Report a Bug</button>
+                        <button type="button" class="contact-problem-option" role="option" data-value="Give Feedback" aria-selected="false">Give Feedback</button>
+                        <button type="button" class="contact-problem-option" role="option" data-value="Feature Request" aria-selected="false">Feature Request</button>
+                        <button type="button" class="contact-problem-option" role="option" data-value="Account Issue" aria-selected="false">Account Issue</button>
+                        <button type="button" class="contact-problem-option" role="option" data-value="Other" aria-selected="false">Other</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="contact-description"
+                        class="block text-slate-400 text-[0.533rem] font-bold mb-1.5 uppercase tracking-widest">Description</label>
+                    <textarea id="contact-description" name="description" required maxlength="4000"
+                        rows="2" placeholder="Tell us what's going on? (Shift+Enter for a new line)"
+                        class="contact-pill-textarea w-full border border-white/10 rounded-[1.25rem] px-4 py-2.5 text-sm text-white placeholder:text-slate-500 outline-none focus:border-primary/60 transition-colors resize-none"></textarea>
+                </div>
+
+                <p id="contact-status" class="text-xs text-slate-500 hidden leading-relaxed" role="status" aria-live="polite"></p>
+
+                <button type="submit" id="contact-send-btn"
+                    class="w-full bg-primary text-background-dark font-bold py-3 mt-1 rounded-full hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(0,208,255,0.4)] transition-all flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:shadow-none">
+                    <span id="contact-send-label">Send</span>
+                    <span class="text-xs ml-3 opacity-70 border border-current rounded px-1 hidden sm:inline">Enter</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bottom-right notification stack -->
+    <div id="save-toast"
+        aria-live="polite" aria-relevant="additions"
+        style="position:fixed;bottom:2rem;right:2rem;z-index:9999;pointer-events:none;"></div>
+
+    <div id="dual-pending-indicator" role="status" aria-live="polite">
+        <div id="dual-pending-inner"
+            class="glass-panel border border-primary/25 shadow-[0_0_20px_rgba(0,208,255,0.15)]">
+            <span id="dual-pending-icon"
+                class="material-symbols-outlined text-primary text-[1.066rem] shrink-0">progress_activity</span>
+            <div id="dual-pending-content" class="min-w-0 flex-1">
+                <div id="dual-pending-title" class="text-sm font-semibold text-slate-100 whitespace-nowrap truncate"></div>
+                <div id="dual-pending-body" class="text-[0.586rem] text-slate-400 whitespace-nowrap truncate"></div>
+            </div>
+            <button id="dual-pending-cancel" type="button"
+                class="shrink-0 px-3 py-1.5 rounded-full bg-error/10 hover:bg-error/20 text-error border border-error/20 text-[0.586rem] font-bold transition-colors">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- Player profile box (no page dim) -->
+    <div id="player-profile-overlay"
+        class="opacity-0 pointer-events-none"
+        aria-hidden="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ppc-username">
+        <div id="player-profile-box"
+            class="glass-panel bg-surface/85 !backdrop-blur-sm border border-white/10 rounded-3xl p-5 sm:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.45)] scale-95 opacity-0 relative">
+            <div class="sticky top-0 z-10 flex justify-end -mb-2 pointer-events-none">
+                <button type="button" id="ppc-close-btn"
+                    class="pointer-events-auto w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors bg-surface/40 backdrop-blur-sm"
+                    aria-label="Close profile">
+                    <span class="material-symbols-outlined text-[1.172rem]">close</span>
+                </button>
+            </div>
+            <p id="ppc-status" class="text-center text-xs text-slate-500 font-bold mb-2 min-h-[1rem]"></p>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                <div class="flex flex-col gap-3 order-2 lg:order-1">
+                    <h3 class="font-headline text-xs uppercase tracking-widest text-slate-500 mb-1">Timed Bests</h3>
+                    <div data-ppc-best="time:15" class="glass-panel p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <span class="font-headline text-slate-400 text-sm block">15 Seconds</span>
+                            <span data-ppc-wpm class="font-headline text-3xl font-bold text-primary">?</span>
+                            <span class="text-xs text-primary ml-1">WPM</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 text-xs block">Accuracy</span>
+                            <span data-ppc-acc class="font-headline text-lg text-slate-500">?</span>
+                        </div>
+                    </div>
+                    <div data-ppc-best="time:30" class="glass-panel p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <span class="font-headline text-slate-400 text-sm block">30 Seconds</span>
+                            <span data-ppc-wpm class="font-headline text-3xl font-bold text-primary">?</span>
+                            <span class="text-xs text-primary ml-1">WPM</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 text-xs block">Accuracy</span>
+                            <span data-ppc-acc class="font-headline text-lg text-slate-500">?</span>
+                        </div>
+                    </div>
+                    <div data-ppc-best="time:60" class="glass-panel p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <span class="font-headline text-slate-400 text-sm block">60 Seconds</span>
+                            <span data-ppc-wpm class="font-headline text-3xl font-bold text-primary">?</span>
+                            <span class="text-xs text-primary ml-1">WPM</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 text-xs block">Accuracy</span>
+                            <span data-ppc-acc class="font-headline text-lg text-slate-500">?</span>
+                        </div>
+                    </div>
+                    <div data-ppc-best="time:120" class="glass-panel p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <span class="font-headline text-slate-400 text-sm block">120 Seconds</span>
+                            <span data-ppc-wpm class="font-headline text-3xl font-bold text-primary">?</span>
+                            <span class="text-xs text-primary ml-1">WPM</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 text-xs block">Accuracy</span>
+                            <span data-ppc-acc class="font-headline text-lg text-slate-500">?</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col items-center order-1 lg:order-2">
+                    <div id="ppc-badges" class="ut-badge-host mb-3" hidden></div>
+                    <div id="ppc-avatar-host" class="mb-4 flex items-center justify-center relative"></div>
+                    <h2 id="ppc-username" class="font-headline text-2xl sm:text-3xl font-bold tracking-tight text-slate-100 mb-1 text-center">Player</h2>
+                    <p id="ppc-public-id" class="text-[0.7rem] font-mono tracking-wider text-slate-500 mb-1">?</p>
+                    <p id="ppc-level-title" class="text-xs font-bold uppercase tracking-widest text-primary mb-2">Novice</p>
+                    <p id="ppc-joined" class="player-followers" hidden></p>
+                    <p id="ppc-followers" class="player-followers mb-2" hidden></p>
+                    <div class="flex items-center gap-4 mb-5 text-[0.586rem] font-bold text-slate-500">
+                        <span id="ppc-xp-progress" class="tracking-wide">0 / 100 XP</span>
+                        <span class="flex items-center gap-1 text-amber-400">
+                            <span class="material-symbols-outlined text-[0.746rem]">local_fire_department</span>
+                            <span id="ppc-streak">0</span>
+                            <span class="text-slate-500">day streak</span>
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+                        <div class="glass-panel p-3 rounded-lg text-center">
+                            <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Tests</span>
+                            <span id="ppc-stat-tests" class="font-headline text-base font-semibold text-slate-100">?</span>
+                        </div>
+                        <div class="glass-panel p-3 rounded-lg text-center">
+                            <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Time</span>
+                            <span id="ppc-stat-time" class="font-headline text-base font-semibold text-slate-100">?</span>
+                        </div>
+                        <div class="glass-panel p-3 rounded-lg text-center">
+                            <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Words</span>
+                            <span id="ppc-stat-words" class="font-headline text-base font-semibold text-slate-100">?</span>
+                        </div>
+                        <div class="glass-panel p-3 rounded-lg text-center">
+                            <span class="text-[0.533rem] uppercase tracking-widest text-slate-500 block mb-1">Rank</span>
+                            <span id="ppc-stat-rank" class="font-headline text-base font-semibold text-primary">?</span>
+                        </div>
+                    </div>
+                    <div id="ppc-friend-slot" class="w-full flex justify-center"></div>
+                </div>
+
+                <div class="flex flex-col gap-3 order-3">
+                    <h3 class="font-headline text-xs uppercase tracking-widest text-slate-500 mb-1">Word Bests</h3>
+                    <div data-ppc-best="words:10" class="glass-panel p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <span class="font-headline text-slate-400 text-sm block">10 Words</span>
+                            <span data-ppc-wpm class="font-headline text-3xl font-bold text-primary">?</span>
+                            <span class="text-xs text-primary ml-1">WPM</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 text-xs block">Accuracy</span>
+                            <span data-ppc-acc class="font-headline text-lg text-slate-500">?</span>
+                        </div>
+                    </div>
+                    <div data-ppc-best="words:25" class="glass-panel p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <span class="font-headline text-slate-400 text-sm block">25 Words</span>
+                            <span data-ppc-wpm class="font-headline text-3xl font-bold text-primary">?</span>
+                            <span class="text-xs text-primary ml-1">WPM</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 text-xs block">Accuracy</span>
+                            <span data-ppc-acc class="font-headline text-lg text-slate-500">?</span>
+                        </div>
+                    </div>
+                    <div data-ppc-best="words:50" class="glass-panel p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <span class="font-headline text-slate-400 text-sm block">50 Words</span>
+                            <span data-ppc-wpm class="font-headline text-3xl font-bold text-primary">?</span>
+                            <span class="text-xs text-primary ml-1">WPM</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 text-xs block">Accuracy</span>
+                            <span data-ppc-acc class="font-headline text-lg text-slate-500">?</span>
+                        </div>
+                    </div>
+                    <div data-ppc-best="words:100" class="glass-panel p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <span class="font-headline text-slate-400 text-sm block">100 Words</span>
+                            <span data-ppc-wpm class="font-headline text-3xl font-bold text-primary">?</span>
+                            <span class="text-xs text-primary ml-1">WPM</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-slate-500 text-xs block">Accuracy</span>
+                            <span data-ppc-acc class="font-headline text-lg text-slate-500">?</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Show-all badges box (above the profile box, no page dim) -->
+    <div id="badges-overlay"
+        class="opacity-0 pointer-events-none"
+        aria-hidden="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="badges-title">
+        <div id="badges-box"
+            class="glass-panel bg-surface/85 !backdrop-blur-sm border border-white/10 rounded-3xl p-5 sm:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.45)] scale-95 relative">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <h2 id="badges-title" class="font-headline text-lg font-bold tracking-tight text-slate-100">Badges</h2>
+                <button type="button" id="badges-close-btn"
+                    class="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                    aria-label="Close badges">
+                    <span class="material-symbols-outlined text-[1.172rem]">close</span>
+                </button>
+            </div>
+            <ul id="badges-list"></ul>
+        </div>
+    </div>
+
+    <!-- New badge notice (shown once per badge after sign-in / next visit) -->
+    <div id="badge-award-overlay"
+        class="opacity-0 pointer-events-none"
+        aria-hidden="true"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="badge-award-title"
+        aria-describedby="badge-award-sub">
+        <div id="badge-award-box"
+            class="glass-panel bg-surface/85 !backdrop-blur-sm border border-white/10 rounded-3xl p-5 sm:p-8 shadow-[0_20px_60px_rgba(0,0,0,0.45)] scale-95 relative">
+            <button type="button" id="badge-award-close-btn"
+                class="absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close">
+                <span class="material-symbols-outlined text-[1.172rem]">close</span>
+            </button>
+            <div class="badge-award-head">
+                <span class="badge-award-burst material-symbols-outlined" aria-hidden="true">military_tech</span>
+                <h2 id="badge-award-title" class="font-headline text-xl font-bold tracking-tight text-slate-100">New badge unlocked!</h2>
+                <p id="badge-award-sub" class="text-sm text-slate-400 leading-relaxed"></p>
+            </div>
+            <ul id="badge-award-list"></ul>
+            <div class="flex justify-center mt-5">
+                <button type="button" id="badge-award-ok"
+                    class="px-4 py-2 rounded-xl bg-primary/15 hover:bg-primary/25 text-primary border border-primary/25 text-xs font-bold tracking-wide transition-colors">
+                    Awesome
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="languages.js?v=13"></script>
+    <script src="js/fonts.js?v=2"></script>
+    <script src="js/keymap-layouts.js?v=4"></script>
+    <script src="audio.js"></script>
+    <script src="screenshot.js?v=8"></script>
+    <script src="js/config/public.js?v=15"></script>
+    <script src="js/cookies.js?v=4"></script>
+    <script src="settings.js?v=126"></script>
+    <script src="footer-picker.js?v=11"></script>
+    <script src="settings-search.js?v=31"></script>
+    <!-- Auth + data API (before router) -->
+    <script src="js/ui/analytics.js?v=3"></script>
+    <script src="js/ui/cookie-consent.js?v=8"></script>
+    <script src="js/auth/clerk.js?v=24"></script>
+    <script src="js/api/supabase.js?v=3"></script>
+    <script src="js/api/profiles.js?v=17"></script>
+    <script src="js/api/theme-assets.js?v=8"></script>
+    <script src="js/api/look-feel.js?v=8"></script>
+    <script src="js/ui/theme-bg-editor.js?v=19"></script>
+    <script src="js/api/sessions.js?v=26"></script>
+    <script src="js/api/account.js?v=16"></script>
+    <script src="js/api/progression.js?v=16"></script>
+    <script src="js/api/wallet.js?v=5"></script>
+    <script src="js/api/site-stats.js?v=2"></script>
+    <script src="js/util/escape.js?v=1"></script>
+    <script src="js/util/mobile.js?v=5"></script>
+    <script src="js/util/mobile-typing.js?v=1"></script>
+    <script src="js/typing-cursor.js?v=4"></script>
+    <script src="js/ui/player-avatar.js?v=5"></script>
+    <script src="js/ui/coin-icon.js?v=3"></script>
+    <script src="js/ui/stake-picker.js?v=6"></script>
+    <script src="js/ui/level-up.js?v=10"></script>
+    <script src="js/ui/badges.js?v=9"></script>
+    <script src="js/api/public-profile.js?v=6"></script>
+    <script src="js/ui/player-profile-card.js?v=10"></script>
+    <script src="js/ui/system-confirm.js?v=7"></script>
+    <script src="js/ui/contact.js?v=207"></script>
+    <script src="js/auth/header.js?v=23"></script>
+    <script src="js/api/diagnostics.js?v=7"></script>
+    <script src="js/api/adapt-refine.js?v=1"></script>
+    <script src="js/api/test-activity.js?v=3"></script>
+    <script src="js/api/leaderboards.js?v=21"></script>
+    <script src="js/api/friends.js?v=8"></script>
+    <script src="js/api/presence.js?v=6"></script>
+    <script src="js/api/notifications.js?v=22"></script>
+    <script src="js/api/friend-online-notify.js?v=5"></script>
+    <script src="js/api/chat.js?v=8"></script>
+    <script src="js/api/admin.js?v=16"></script>
+    <script src="js/unlocks.js?v=12"></script>
+    <script src="js/ui/emoji-picker.js?v=1"></script>
+    <script src="js/ui/chat-box.js?v=9"></script>
+    <script src="js/ui/player-actions.js?v=1"></script>
+    <script src="js/api/dwell.js?v=3"></script>
+    <script src="js/ui/announcement.js?v=6"></script>
+    <script src="js/ui/score-axis.js?v=2"></script>
+    <script src="js/ui/home-tour.js?v=10"></script>
+    <script src="js/ui/custom-text.js?v=5"></script>
+    <!-- room-race / dual-race / performance-chart / avatar-editor load on demand via router. -->
+    <script src="js/api/multiplayer.js?v=73"></script>
+    <script src="dual.js?v=15"></script>
+    <script src="js/page-fragments.js?v=455"></script>
+    <script src="js/page-scrollbar.js?v=2"></script>
+    <script src="js/ui/room-dock.js?v=3"></script>
+    <script src="js/minigames-only.js?v=1"></script>
+    <script src="js/minigame-unlocks.js?v=1"></script>
+    <script src="js/router.js?v=195"></script>
+
+    <script>
+    window.usertypoInitExpandingBubble = function (expandingBubble, bubbleToggle) {
+        if (!expandingBubble || !bubbleToggle || expandingBubble.dataset.bubbleWired === '1') return;
+        expandingBubble.dataset.bubbleWired = '1';
+
+        let bubbleOpen = false;
+        let bubbleExpandedHeight = null;
+        const BUBBLE_W_COLLAPSED = '2.131rem';
+        const BUBBLE_H_COLLAPSED = '2.131rem';
+        const BUBBLE_W_EXPANDED = '13.854rem';
+        const BUBBLE_ANIM_MS = 400;
+        const BUBBLE_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
+        function measureBubbleExpandedHeight() {
+            expandingBubble.style.visibility = 'hidden';
+            expandingBubble.classList.add('is-open');
+            expandingBubble.style.transition = 'none';
+            expandingBubble.style.width = BUBBLE_W_EXPANDED;
+            expandingBubble.style.height = 'auto';
+            const height = expandingBubble.scrollHeight;
+            expandingBubble.classList.remove('is-open');
+            expandingBubble.style.width = BUBBLE_W_COLLAPSED;
+            expandingBubble.style.height = BUBBLE_H_COLLAPSED;
+            expandingBubble.style.visibility = '';
+            expandingBubble.style.transition = '';
+            return height;
+        }
+
+        function runBubbleAnimation(open) {
+            // Always re-measure on open: contents are rem-sized (rem tracks viewport
+            // width and zoom), so a cached px height goes stale after a resize.
+            if (open || !bubbleExpandedHeight) bubbleExpandedHeight = measureBubbleExpandedHeight();
+            const transition = 'width ' + BUBBLE_ANIM_MS + 'ms ' + BUBBLE_EASING + ', height ' + BUBBLE_ANIM_MS + 'ms ' + BUBBLE_EASING;
+            if (open) {
+                bubbleOpen = true;
+                bubbleToggle.setAttribute('aria-label', 'Close menu');
+                bubbleToggle.setAttribute('aria-expanded', 'true');
+                expandingBubble.classList.add('is-open', 'is-icon-open');
+                expandingBubble.style.transition = 'none';
+                expandingBubble.style.width = BUBBLE_W_COLLAPSED;
+                expandingBubble.style.height = BUBBLE_H_COLLAPSED;
+                void expandingBubble.offsetWidth;
+                expandingBubble.style.transition = transition;
+                expandingBubble.style.width = BUBBLE_W_EXPANDED;
+                expandingBubble.style.height = bubbleExpandedHeight + 'px';
+            } else {
+                if (!bubbleOpen) return;
+                bubbleOpen = false;
+                bubbleToggle.setAttribute('aria-label', 'Open menu');
+                bubbleToggle.setAttribute('aria-expanded', 'false');
+                expandingBubble.classList.remove('is-icon-open', 'is-open');
+                expandingBubble.style.transition = transition;
+                expandingBubble.style.width = BUBBLE_W_COLLAPSED;
+                expandingBubble.style.height = BUBBLE_H_COLLAPSED;
+                setTimeout(function() {
+                    if (!bubbleOpen) {
+                        expandingBubble.style.transition = '';
+                        expandingBubble.style.width = '';
+                        expandingBubble.style.height = '';
+                    }
+                }, BUBBLE_ANIM_MS);
+            }
+        }
+
+        bubbleToggle.addEventListener('click', function(e) {
+            e.stopPropagation();
+            runBubbleAnimation(!bubbleOpen);
+        });
+        // The header chat icon sits on top of the open menu, so moving onto it isn't leaving the menu.
+        // Only a click on it (which opens the chat) or leaving both closes the menu.
+        const headerChatBtn = expandingBubble.id === 'expanding-bubble' ? document.getElementById('header-chat-btn') : null;
+        function leftMenu(e) {
+            const to = e.relatedTarget;
+            if (to && (expandingBubble.contains(to) || (headerChatBtn && headerChatBtn.contains(to)))) return;
+            if (bubbleOpen) runBubbleAnimation(false);
+        }
+        expandingBubble.addEventListener('mouseleave', leftMenu);
+        if (headerChatBtn) headerChatBtn.addEventListener('mouseleave', leftMenu);
+
+        // Window resized / zoomed while the menu is open: snap to the new content height.
+        let bubbleResizeRaf = 0;
+        window.addEventListener('resize', function () {
+            if (!bubbleOpen || bubbleResizeRaf) return;
+            bubbleResizeRaf = requestAnimationFrame(function () {
+                bubbleResizeRaf = 0;
+                if (!bubbleOpen) return;
+                const prevTransition = expandingBubble.style.transition;
+                expandingBubble.style.transition = 'none';
+                expandingBubble.style.height = 'auto';
+                bubbleExpandedHeight = expandingBubble.scrollHeight;
+                expandingBubble.style.height = bubbleExpandedHeight + 'px';
+                void expandingBubble.offsetWidth;
+                expandingBubble.style.transition = prevTransition;
+            });
+        });
+
+        expandingBubble.usertypoBubbleRemeasure = function () {
+            bubbleExpandedHeight = measureBubbleExpandedHeight() + 6;
+        };
+        expandingBubble.usertypoBubbleClose = function () {
+            if (bubbleOpen) runBubbleAnimation(false);
+        };
+    };
+
+    window.usertypoRemeasureExpandingBubble = function () {
+        var bubble = document.getElementById('expanding-bubble');
+        if (bubble && typeof bubble.usertypoBubbleRemeasure === 'function') {
+            bubble.usertypoBubbleRemeasure();
+        }
+    };
+    window.usertypoCloseExpandingBubble = function () {
+        var bubble = document.getElementById('expanding-bubble');
+        if (bubble && typeof bubble.usertypoBubbleClose === 'function') {
+            bubble.usertypoBubbleClose();
+        }
+    };
+
+    (function initShellBubbleMenu() {
+        if (typeof window.usertypoRevealLogos === 'function') {
+            window.usertypoRevealLogos(document);
+        }
+        window.usertypoInitExpandingBubble(
+            document.getElementById('expanding-bubble'),
+            document.getElementById('bubble-toggle')
+        );
+
+        window.openNotifications = window.openNotifications || function() {
+            var modal = document.getElementById('notifications-modal');
+            var box = document.getElementById('notifications-box');
+            if (!modal || !box) return;
+            modal.classList.remove('pointer-events-none');
+            box.classList.remove('scale-95', 'opacity-0');
+            box.classList.add('scale-100', 'opacity-100');
+        };
+        window.closeNotifications = window.closeNotifications || function() {
+            var modal = document.getElementById('notifications-modal');
+            var box = document.getElementById('notifications-box');
+            if (!modal || !box) return;
+            modal.classList.add('pointer-events-none');
+            box.classList.add('scale-95', 'opacity-0');
+            box.classList.remove('scale-100', 'opacity-100');
+        };
+        window.closeCustomPrompt = window.closeCustomPrompt || function() {
+            var modal = document.getElementById('custom-prompt-modal');
+            var box = document.getElementById('custom-prompt-box');
+            var input = document.getElementById('custom-prompt-input');
+            if (!modal || !box) return;
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            modal.setAttribute('aria-hidden', 'true');
+            box.classList.remove('scale-100', 'opacity-100');
+            box.classList.add('scale-95', 'opacity-0');
+            if (input) input.blur();
+        };
+        window.applyCustomPrompt = window.applyCustomPrompt || function() {
+            if (typeof window.closeCustomPrompt === 'function') window.closeCustomPrompt();
+        };
+    })();
+    </script>
+</body>
+
 </html>
+

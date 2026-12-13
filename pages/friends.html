@@ -1,0 +1,1418 @@
+<style type="text/css">
+        .panel-surface {
+            background-color: var(--theme-menu-bg, rgba(68, 68, 68, 0.4)) !important;
+            background-image: none !important;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        #friends-list-empty-text button[data-empty-action] {
+            text-decoration: none !important;
+            background: none !important;
+            border: none !important;
+            padding: 0;
+            margin: 0;
+            cursor: pointer;
+            font: inherit;
+            box-shadow: none !important;
+            text-shadow: none !important;
+            opacity: 1 !important;
+            transition: none !important;
+        }
+        #friends-list-empty-text button[data-empty-action]:hover,
+        #friends-list-empty-text button[data-empty-action]:focus,
+        #friends-list-empty-text button[data-empty-action]:active {
+            text-decoration: none !important;
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            text-shadow: none !important;
+            opacity: 1 !important;
+            outline: none !important;
+            filter: none !important;
+        }
+
+        @keyframes dualPendingSpin {
+            to { transform: rotate(360deg); }
+        }
+        @keyframes pillGlow {
+            0%, 100% { box-shadow: 0 0 8px rgba(var(--theme-primary-rgb, 0, 208, 255), var(--gi-35, 0.35)); }
+            50% { box-shadow: 0 0 18px rgba(var(--theme-primary-rgb, 0, 208, 255), var(--gi-60, 0.6)); }
+        }
+        .friend-card {
+            background-color: var(--theme-menu-bg, rgba(68, 68, 68, 0.4));
+            background-image: none;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            /* Always a pill: radius tracks height, content can wrap/grow. */
+            border-radius: 9999px !important;
+            width: 100%;
+            min-width: 0;
+            flex-wrap: wrap;
+            row-gap: 0.5rem;
+        }
+        .friend-card-actions {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            min-height: 2.5rem;
+            min-width: 2.5rem;
+        }
+        .friend-card-actions.has-pending {
+            width: 2.5rem;
+            flex: 0 0 2.5rem;
+        }
+        .friend-card.group:hover .friend-card-actions.has-pending,
+        .friend-card.group:focus-within .friend-card-actions.has-pending {
+            width: auto;
+            flex: 0 0 auto;
+        }
+        .friend-chat-icon {
+            width: 1.2rem;
+            height: 1.2rem;
+        }
+        .friend-card-action-btns {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: opacity 180ms ease, padding-left 280ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .friend-card-actions.has-pending .friend-card-action-btns {
+            opacity: 0;
+            pointer-events: none;
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            padding-left: 0;
+            white-space: nowrap;
+        }
+        .friend-card.group:hover .friend-card-actions.has-pending .friend-card-action-btns,
+        .friend-card.group:focus-within .friend-card-actions.has-pending .friend-card-action-btns {
+            opacity: 1;
+            pointer-events: auto;
+            position: relative;
+            padding-left: 2.5rem;
+        }
+        .friend-dual-pending-slot {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+            transition: right 280ms cubic-bezier(0.16, 1, 0.3, 1), left 280ms cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+        .friend-card.group:hover .friend-dual-pending-slot,
+        .friend-card.group:focus-within .friend-dual-pending-slot {
+            right: auto;
+            left: 0;
+        }
+        .friend-dual-pending-spin {
+            display: inline-block;
+            animation: dualPendingSpin 900ms linear infinite;
+        }
+
+        .friends-tab-pill {
+            display: flex;
+            background: rgba(var(--theme-primary-rgb, 255, 255, 255), 0.06);
+            border: 1px solid rgba(var(--theme-primary-rgb, 255, 255, 255), 0.1);
+            border-radius: 9999px;
+            padding: 4px;
+            gap: 2px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .friends-tab-pill .friends-tab-btn {
+            position: relative;
+            z-index: 2;
+            padding: 0.45rem 1.25rem;
+            border-radius: 9999px;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            transition: color 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .friends-tab-pill .friends-tab-btn.active {
+            color: var(--theme-fg-strong, #fff);
+        }
+        .friends-tab-pill-indicator {
+            position: absolute;
+            top: 4px;
+            height: calc(100% - 8px);
+            border-radius: 9999px;
+            background: rgba(var(--theme-primary-rgb, 0, 208, 255), 0.18);
+            border: 1px solid rgba(var(--theme-primary-rgb, 0, 208, 255), 0.5);
+            box-shadow: 0 0 10px rgba(var(--theme-primary-rgb, 0, 208, 255), var(--gi-25, 0.25));
+            transition: left 0.35s cubic-bezier(0.16, 1, 0.3, 1), width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+            animation: pillGlow 3s ease infinite;
+        }
+
+        #add-friends-btn {
+            background: none !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0.35rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            border-radius: 9999px;
+        }
+        #add-friends-btn:hover,
+        #add-friends-btn:focus-visible {
+            background: none !important;
+            outline: none;
+        }
+        #add-friends-btn .material-symbols-outlined {
+            font-size: 1.35rem;
+            line-height: 1;
+            color: var(--theme-primary);
+            filter: drop-shadow(0 0 6px rgba(var(--theme-primary-rgb, 0, 208, 255), var(--gi-45, 0.45)));
+            transition: color 0.25s ease, filter 0.25s ease;
+        }
+        #add-friends-btn:hover .material-symbols-outlined,
+        #add-friends-btn:focus-visible .material-symbols-outlined {
+            color: var(--theme-text);
+            filter: drop-shadow(0 0 4px rgba(var(--theme-primary-rgb, 0, 208, 255), var(--gi-15, 0.15)));
+        }
+
+        #friends-search-wrap {
+            position: relative;
+            width: 28rem;
+            max-width: min(28rem, 100%);
+            flex-shrink: 0;
+        }
+        @media (max-width: 640px) {
+            #friends-search-wrap {
+                width: 100%;
+                max-width: 100%;
+                flex: 1 1 12rem;
+            }
+        }
+
+        body {
+            color: var(--theme-text, #cbd5e1);
+        }
+</style>
+
+<!-- Main Content -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-6 pt-0 pb-28 flex flex-col relative z-10 gap-6">
+        <div class="relative opacity-0 animate-fade-in-up [animation-delay:200ms] px-1 py-2">
+            <h1 class="text-3xl font-bold text-slate-100 mb-1">Friends</h1>
+            <p class="text-slate-400 text-sm">Manage your friends list and connect with other typists.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 opacity-0 animate-fade-in-up [animation-delay:250ms]">
+            <div class="friends-tab-pill" id="friends-tab-pill">
+                <div class="friends-tab-pill-indicator" id="friends-pill-indicator"></div>
+                <button id="tab-all" type="button" class="friends-tab-btn active" data-show="all">All
+                    <span id="friends-all-badge" class="bg-primary/20 text-primary text-xs px-2 py-0.5 rounded-full hidden">0</span>
+                </button>
+                <button id="tab-online" type="button" class="friends-tab-btn" data-show="online">Online
+                    <span id="friends-online-badge" class="bg-primary/20 text-primary text-xs px-2 py-0.5 rounded-full hidden">0</span>
+                </button>
+                <button id="tab-pending" type="button" class="friends-tab-btn" data-show="pending">Pending
+                    <span id="friends-pending-badge" class="bg-primary/20 text-primary text-xs px-2 py-0.5 rounded-full hidden">0</span>
+                </button>
+            </div>
+            <div id="friends-search-wrap">
+                <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">search</span>
+                <input
+                    class="w-full border border-white/10 rounded-full py-2 pl-9 pr-3 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-primary/50 focus:ring-1 focus:ring-primary/30 transition-all bg-white/[0.04]"
+                    id="friends-filter-input" placeholder="Search Friends" type="text" autocomplete="off" />
+            </div>
+            <button id="add-friends-btn" type="button" title="Add Friends" aria-label="Add Friends">
+                <span class="material-symbols-outlined">person_add</span>
+            </button>
+        </div>
+
+        <div class="flex flex-col gap-2 opacity-0 animate-fade-in-up [animation-delay:300ms]" id="friends-list-container">
+            <div id="friends-list-loading" class="p-8 text-center text-slate-500 text-sm">Loading friends...</div>
+            <div id="friends-list-empty" class="hidden p-8 text-center">
+                <span class="material-symbols-outlined text-slate-600 text-4xl mb-2">group_off</span>
+                <p id="friends-list-empty-text" class="text-slate-500 text-sm">No friends yet. Use <button type="button" class="text-primary font-semibold" data-empty-action="add-friends">Add Friends</button> to find people.</p>
+            </div>
+            <div id="friends-list-guest" class="hidden p-8 text-center">
+                <p class="text-slate-500 text-sm mb-3">Sign in to manage friends and send requests.</p>
+                <a href="/signin" data-spa-link class="text-primary hover:underline text-sm font-semibold">Sign in</a>
+            </div>
+            <div id="friends-list-items" class="flex flex-col gap-2"></div>
+            <button id="friends-load-more" type="button"
+                class="hidden self-center mt-2 px-5 py-2 rounded-full text-sm font-semibold text-slate-300 border border-white/10 hover:border-primary/40 hover:text-primary transition-colors">
+                Load more
+            </button>
+        </div>
+    </main>
+
+    <!-- Footer (matching testpage) -->
+
+
+
+
+
+    <!-- Add Friends Modal -->
+    <div id="add-friends-modal"
+        class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <!-- Backdrop -->
+        <div id="modal-backdrop" class="absolute inset-0 cursor-pointer"></div>
+
+        <!-- Modal Content -->
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10"
+            id="modal-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-white tracking-tight">Add Friends</h2>
+                <button id="close-modal-btn"
+                    class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+
+            <p class="text-slate-400 text-sm mb-4">Search by username or 8-character user ID — results update as you type.</p>
+
+            <div class="relative mb-6">
+                <span
+                    class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-primary/70 text-xl">person_search</span>
+                <input id="add-friends-search-input" type="text" placeholder="Enter username or ID..."
+                    class="w-full border border-white/10 rounded-xl py-3 pl-12 pr-11 text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/40 transition-all font-mono"
+                    autocomplete="off">
+                <button id="add-friends-search-clear" type="button" aria-label="Clear search"
+                    class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition-colors">
+                    <span class="material-symbols-outlined text-[1.066rem]">close</span>
+                </button>
+            </div>
+
+            <div id="add-friends-status" class="hidden text-xs font-mono mb-3"></div>
+
+            <div id="add-friends-results" class="flex flex-col gap-2 max-h-56 overflow-y-auto mb-4"></div>
+
+            <div id="add-friends-empty" class="border-t border-white/10 pt-4 text-center">
+                <span class="material-symbols-outlined text-slate-600 text-4xl mb-2">person_add_disabled</span>
+                <p class="text-slate-500 text-sm font-mono">Type a username or ID to search.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Remove Friend Confirm Modal -->
+    <div id="remove-friend-modal"
+        class="fixed inset-0 z-[210] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="remove-friend-backdrop" class="absolute inset-0 cursor-pointer"></div>
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-sm rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10"
+            id="remove-friend-content">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-error/10 border border-error/20 flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-error">person_remove</span>
+                </div>
+                <h2 class="text-xl font-bold text-white tracking-tight">Remove Friend</h2>
+            </div>
+            <p class="text-slate-400 text-sm mb-6 leading-relaxed">
+                Remove <span id="remove-friend-name" class="text-slate-100 font-semibold">this user</span> from your friends list?
+            </p>
+            <div class="flex gap-3">
+                <button type="button" id="remove-friend-cancel-btn"
+                    class="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 font-semibold text-sm transition-colors">
+                    Cancel
+                </button>
+                <button type="button" id="remove-friend-confirm-btn"
+                    class="flex-1 py-2.5 rounded-xl bg-error/15 hover:bg-error/25 text-error border border-error/30 font-bold text-sm transition-colors">
+                    Remove
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Configure Duel Modal -->
+    <div id="configure-dual-modal"
+        class="fixed inset-0 z-[200] flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="configure-dual-backdrop" class="absolute inset-0 cursor-pointer"></div>
+
+        <div class="glass-panel bg-surface/85 !backdrop-blur-sm w-full max-w-md rounded-2xl p-6 relative z-10 transform scale-95 transition-transform duration-300 border border-white/10"
+            id="configure-dual-content">
+            <div id="configure-dual-form">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-white tracking-tight">Configure Duel</h2>
+                    <button id="close-configure-dual-btn"
+                        class="text-slate-400 hover:text-error transition-colors p-1 rounded-lg hover:bg-white/5">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-col gap-5">
+                    <div>
+                        <label id="dual-amount-label"
+                            class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Test Timer
+                            (Seconds)</label>
+                        <div class="flex flex-wrap gap-2" id="dual-amount-container">
+                            <button type="button"
+                                class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">15</button>
+                            <button type="button"
+                                class="flex-1 bg-primary text-background-dark py-2 rounded-lg text-sm font-bold transition-all shadow-[0_0_10px_rgba(0,208,255,0.3)]">30</button>
+                            <button type="button"
+                                class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">60</button>
+                            <button type="button"
+                                class="flex-1 bg-white/10 hover:bg-white/20 text-slate-200 py-2 rounded-lg text-sm font-semibold transition-colors border border-transparent">120</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label
+                            class="block text-slate-400 text-xs font-bold mb-2 uppercase tracking-wide">Settings</label>
+                        <div class="flex items-center w-full gap-2">
+                            <div id="dual-btn-punct"
+                                class="flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white group">
+                                <span class="material-symbols-outlined text-[0.959rem]">alternate_email</span>
+                                <span
+                                    class="text-sm font-semibold text-slate-300 group-hover:text-white transition-colors">punctuation</span>
+                            </div>
+                            <div id="dual-btn-num"
+                                class="flex items-center justify-center gap-2 text-slate-400 border border-white/5 bg-black/20 h-10 px-4 rounded-xl cursor-pointer flex-1 transition-all hover:border-white/50 hover:bg-white/5 hover:text-white group">
+                                <span class="shrink-0 inline-flex text-[0.959rem] leading-none" aria-hidden="true" style="width:1em;height:1em"><svg viewBox="0 0 24 24" fill="currentColor" style="width:1em;height:1em;display:block"><path d="M5.5 15v-4.5H4V9h3v6zM9 15v-2.5q0-.425.288-.712T10 11.5h2v-1H9V9h3.5q.425 0 .713.288T13.5 10v1.5q0 .425-.288.713t-.712.287h-2v1h3V15zm6 0v-1.5h3v-1h-2v-1h2v-1h-3V9h3.5q.425 0 .713.288T19.5 10v4q0 .425-.288.713T18.5 15z"/></svg></span>
+                                <span
+                                    class="text-sm font-semibold text-slate-300 group-hover:text-white transition-colors">numbers</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="dual-stake"></div>
+
+                    <button id="submit-dual-request-btn"
+                        class="w-full bg-primary text-background-dark font-bold py-3 mt-4 rounded-xl hover:bg-primary/90 hover:shadow-[0_0_15px_rgba(var(--theme-primary-rgb,0,208,255),0.4)] transition-all flex items-center justify-center">
+                        <span>Send Match Request</span>
+                        <span
+                            class="text-xs ml-3 opacity-70 border border-current rounded px-1 hidden sm:inline">Enter</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+<script>
+// --- SPA lifecycle (auto-injected) ---
+const __pageAbort = new AbortController();
+const __pageSignal = __pageAbort.signal;
+const __pageTimers = [];
+const __origDocAEL = document.addEventListener.bind(document);
+const __origWinAEL = window.addEventListener.bind(window);
+const __origSetInterval = window.setInterval.bind(window);
+const __origSetTimeout = window.setTimeout.bind(window);
+const __origClearInterval = window.clearInterval.bind(window);
+const __origClearTimeout = window.clearTimeout.bind(window);
+function __spaMergeSignal(options) {
+    if (options && typeof options === 'object') {
+        if (options.signal) return options;
+        return Object.assign({}, options, { signal: __pageSignal });
+    }
+    if (typeof options === 'boolean') return { capture: options, signal: __pageSignal };
+    return { signal: __pageSignal };
+}
+document.addEventListener = function(type, listener, options) {
+    return __origDocAEL(type, listener, __spaMergeSignal(options));
+};
+window.addEventListener = function(type, listener, options) {
+    return __origWinAEL(type, listener, __spaMergeSignal(options));
+};
+window.setInterval = function(handler, timeout) {
+    const id = __origSetInterval(handler, timeout);
+    __pageTimers.push({ kind: 'interval', id: id });
+    return id;
+};
+window.setTimeout = function(handler, timeout) {
+    const id = __origSetTimeout(handler, timeout);
+    __pageTimers.push({ kind: 'timeout', id: id });
+    return id;
+};
+
+window.__spaPageInit = function() {
+            const FRIENDS_MODAL_IDS = [
+                'add-friends-modal',
+                'remove-friend-modal',
+                'configure-dual-modal'
+            ];
+
+            function getFriendsModals() {
+                return FRIENDS_MODAL_IDS
+                    .map(id => document.getElementById(id))
+                    .filter(Boolean);
+            }
+
+            function isModalVisible(modal) {
+                return modal && !modal.classList.contains('opacity-0') && !modal.classList.contains('pointer-events-none');
+            }
+
+            function setPageBackgroundInert(inert) {
+                const mainEl = document.querySelector('#spa-page-root > main, #spa-content > main');
+                [mainEl].forEach(el => {
+                    if (!el) return;
+                    if (inert) el.setAttribute('inert', '');
+                    else el.removeAttribute('inert');
+                });
+                getFriendsModals().forEach(modal => modal.removeAttribute('inert'));
+                document.getElementById('dual-global-widget')?.removeAttribute('inert');
+            }
+
+            function releaseInertIfNoModals() {
+                if (!getFriendsModals().some(isModalVisible)) setPageBackgroundInert(false);
+            }
+
+            function markModalClosed(modal) {
+                if (!modal) return;
+                modal.classList.add('opacity-0', 'pointer-events-none');
+                releaseInertIfNoModals();
+            }
+
+            // Reset any stale inert left from a prior visit or aborted modal close.
+            setPageBackgroundInert(false);
+
+            // --- ADD FRIENDS MODAL LOGIC ---
+            const addFriendsBtn = document.getElementById('add-friends-btn');
+            const addFriendsModal = document.getElementById('add-friends-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            const modalContent = document.getElementById('modal-content');
+
+            function openModal() {
+                resetAddFriendsSearchForm();
+                addFriendsModal.classList.remove('opacity-0', 'pointer-events-none');
+                addFriendsModal.removeAttribute('inert');
+                modalContent.classList.remove('scale-95');
+                modalContent.classList.add('scale-100');
+                setPageBackgroundInert(true);
+                if (typeof startAddFriendsLiveRefresh === 'function') startAddFriendsLiveRefresh();
+            }
+
+            function closeModal() {
+                if (typeof stopAddFriendsLiveRefresh === 'function') stopAddFriendsLiveRefresh();
+                resetAddFriendsSearchForm();
+                markModalClosed(addFriendsModal);
+                modalContent.classList.remove('scale-100');
+                modalContent.classList.add('scale-95');
+            }
+
+            if (addFriendsBtn) addFriendsBtn.addEventListener('click', openModal);
+            if (closeModalBtn) closeModalBtn.addEventListener('click', closeModal);
+            if (modalBackdrop) modalBackdrop.addEventListener('click', closeModal);
+
+            // --- REMOVE FRIEND MODAL ---
+            const removeFriendModal = document.getElementById('remove-friend-modal');
+            const removeFriendBackdrop = document.getElementById('remove-friend-backdrop');
+            const removeFriendContent = document.getElementById('remove-friend-content');
+            const removeFriendNameEl = document.getElementById('remove-friend-name');
+            const removeFriendCancelBtn = document.getElementById('remove-friend-cancel-btn');
+            const removeFriendConfirmBtn = document.getElementById('remove-friend-confirm-btn');
+            let pendingRemoveUserId = null;
+
+            function openRemoveFriendModal(userId, name) {
+                pendingRemoveUserId = userId;
+                if (removeFriendNameEl) removeFriendNameEl.textContent = name || 'this user';
+                if (!removeFriendModal || !removeFriendContent) return;
+                removeFriendModal.classList.remove('opacity-0', 'pointer-events-none');
+                removeFriendModal.removeAttribute('inert');
+                removeFriendContent.classList.remove('scale-95');
+                removeFriendContent.classList.add('scale-100');
+                setPageBackgroundInert(true);
+            }
+
+            function closeRemoveFriendModal() {
+                pendingRemoveUserId = null;
+                if (!removeFriendModal || !removeFriendContent) return;
+                markModalClosed(removeFriendModal);
+                removeFriendContent.classList.remove('scale-100');
+                removeFriendContent.classList.add('scale-95');
+            }
+
+            if (removeFriendCancelBtn) removeFriendCancelBtn.addEventListener('click', closeRemoveFriendModal);
+            if (removeFriendBackdrop) removeFriendBackdrop.addEventListener('click', closeRemoveFriendModal);
+            if (removeFriendConfirmBtn) {
+                removeFriendConfirmBtn.addEventListener('click', async function () {
+                    if (!pendingRemoveUserId || !window.usertypoFriends) return;
+                    removeFriendConfirmBtn.disabled = true;
+                    try {
+                        await window.usertypoFriends.removeFriend(pendingRemoveUserId);
+                        closeRemoveFriendModal();
+                        await refreshFriends();
+                        if (addFriendsSearchInput && addFriendsSearchInput.value.trim()) {
+                            await runAddFriendsSearch({ quiet: true });
+                        }
+                    } catch (err) {
+                        if (window.usertypoNotifications && window.usertypoNotifications.showToast) {
+                            window.usertypoNotifications.showToast(
+                                window.usertypoFriends.mapRpcError(err).message,
+                                'error'
+                            );
+                        } else {
+                            alert(window.usertypoFriends.mapRpcError(err).message);
+                        }
+                    } finally {
+                        removeFriendConfirmBtn.disabled = false;
+                    }
+                });
+            }
+
+            // --- FRIENDS DATA (search, requests, list) ---
+            const friendsListLoading = document.getElementById('friends-list-loading');
+            const friendsListEmpty = document.getElementById('friends-list-empty');
+            const friendsListGuest = document.getElementById('friends-list-guest');
+            const friendsListItems = document.getElementById('friends-list-items');
+            const friendsPendingBadge = document.getElementById('friends-pending-badge');
+            const friendsOnlineBadge = document.getElementById('friends-online-badge');
+            const friendsAllBadge = document.getElementById('friends-all-badge');
+            const friendsListEmptyText = document.getElementById('friends-list-empty-text');
+            const friendsFilterInput = document.getElementById('friends-filter-input');
+            const addFriendsSearchInput = document.getElementById('add-friends-search-input');
+            const addFriendsSearchClear = document.getElementById('add-friends-search-clear');
+            const addFriendsResults = document.getElementById('add-friends-results');
+            const addFriendsStatus = document.getElementById('add-friends-status');
+            const addFriendsEmpty = document.getElementById('add-friends-empty');
+            const tabBtns = document.querySelectorAll('.friends-tab-btn');
+            const friendsPillIndicator = document.getElementById('friends-pill-indicator');
+            const friendsLoadMoreBtn = document.getElementById('friends-load-more');
+            const FRIENDS_PAGE_SIZE = 10;
+            let friendsVisibleLimit = FRIENDS_PAGE_SIZE;
+
+            let friendsState = { friends: [], incoming: [], outgoing: [] };
+            let activeFriendsTab = 'all';
+            /** @type {Record<string, object>} optimistic outgoing rows keyed by user_id */
+            var optimisticOutgoingByUser = {};
+            let friendsFilterQuery = '';
+
+            function updateFriendsPillIndicator() {
+                if (!friendsPillIndicator || !tabBtns.length) return;
+                var activeBtn = null;
+                tabBtns.forEach(function (t) {
+                    if (t.classList.contains('active') || t.getAttribute('data-show') === activeFriendsTab) {
+                        activeBtn = t;
+                    }
+                });
+                if (!activeBtn) return;
+                var pill = activeBtn.parentElement;
+                if (!pill) return;
+                var pillRect = pill.getBoundingClientRect();
+                var btnRect = activeBtn.getBoundingClientRect();
+                friendsPillIndicator.style.left = (btnRect.left - pillRect.left) + 'px';
+                friendsPillIndicator.style.width = btnRect.width + 'px';
+            }
+
+            function escapeHtml(value) {
+                if (window.usertypoEscape && typeof window.usertypoEscape.html === 'function') {
+                    return window.usertypoEscape.html(value);
+                }
+                return String(value == null ? '' : value)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function displayName(profile) {
+                return profile.username || profile.public_id || 'Unknown';
+            }
+
+            function formatPublicId(profile) {
+                if (!profile) return '';
+                return String(profile.public_id || '').trim().toUpperCase();
+            }
+
+            function avatarStyle(profile) {
+                var raw = profile && profile.avatar_url;
+                var safe = window.usertypoEscape && typeof window.usertypoEscape.url === 'function'
+                    ? window.usertypoEscape.url(raw, '')
+                    : String(raw || '').trim();
+                if (safe) {
+                    return 'background-image: url(\'' + String(safe).replace(/'/g, '%27') + '\')';
+                }
+                return '';
+            }
+
+            function levelAvatarHtml(profile, size, extraClass) {
+                if (window.usertypoPlayerAvatar) {
+                    return window.usertypoPlayerAvatar.fromPlayer({
+                        avatar_url: profile && profile.avatar_url,
+                        user_id: profile && profile.user_id,
+                        name: displayName(profile || {}),
+                        level: profile && profile.level,
+                        percentToNext: profile && (profile.percentToNext != null ? profile.percentToNext : profile.percent_to_next),
+                    }, {
+                        size: size || 'lg',
+                        className: extraClass || '',
+                    });
+                }
+                var avatarUrl = profile && profile.avatar_url;
+                if (avatarUrl) {
+                    return '<div class="w-14 h-14 rounded-full bg-cover bg-center border border-white/10' + (extraClass ? ' ' + extraClass : '') + '" style="' + avatarStyle(profile) + '"></div>';
+                }
+                return '<div class="w-14 h-14 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center' + (extraClass ? ' ' + extraClass : '') + '"><span class="material-symbols-outlined text-slate-400 text-3xl">person</span></div>';
+            }
+
+            function relativeTime(iso) {
+                if (!iso) return '';
+                var then = new Date(iso).getTime();
+                if (!isFinite(then)) return '';
+                var diff = Math.max(0, Date.now() - then);
+                var mins = Math.floor(diff / 60000);
+                if (mins < 1) return 'just now';
+                if (mins < 60) return mins + ' min ago';
+                var hours = Math.floor(mins / 60);
+                if (hours < 24) return hours + 'h ago';
+                var days = Math.floor(hours / 24);
+                return days + 'd ago';
+            }
+
+            /** 'online' | 'away' | 'offline': live from the chat hub when connected, else the server's is_online. */
+            function friendPresence(friend) {
+                if (!friend) return 'offline';
+                if (window.usertypoChat && typeof window.usertypoChat.presenceOf === 'function') {
+                    return window.usertypoChat.presenceOf(friend.user_id, !!friend.is_online);
+                }
+                return friend.is_online ? 'online' : 'offline';
+            }
+
+            function lastOnlineText(friend) {
+                if (friendPresence(friend) !== 'offline') return 'Last Online now';
+                var rel = relativeTime(friend && friend.last_seen_at);
+                return rel ? ('Last Online ' + rel) : 'Last Online —';
+            }
+
+            function setFriendsStatus(el, message, tone) {
+                if (!el) return;
+                if (!message) {
+                    el.classList.add('hidden');
+                    el.textContent = '';
+                    return;
+                }
+                el.textContent = message;
+                el.classList.remove('hidden', 'text-error', 'text-primary', 'text-slate-400');
+                if (tone === 'error') el.classList.add('text-error');
+                else if (tone === 'success') el.classList.add('text-primary');
+                else el.classList.add('text-slate-400');
+            }
+
+            function updatePendingBadge() {
+                var onlineCount = friendsState.friends.filter(function (f) { return friendPresence(f) !== 'offline'; }).length;
+                var allCount = friendsState.friends.length;
+                var pendingCount = friendsState.incoming.length + friendsState.outgoing.length;
+
+                if (friendsOnlineBadge) {
+                    friendsOnlineBadge.textContent = String(onlineCount);
+                    friendsOnlineBadge.classList.toggle('hidden', onlineCount === 0);
+                }
+                if (friendsAllBadge) {
+                    friendsAllBadge.textContent = String(allCount);
+                    friendsAllBadge.classList.toggle('hidden', allCount === 0);
+                }
+                if (friendsPendingBadge) {
+                    friendsPendingBadge.textContent = String(pendingCount);
+                    friendsPendingBadge.classList.toggle('hidden', pendingCount === 0);
+                }
+                // Recalculate indicator width after badge visibility changes button size
+                updateFriendsPillIndicator();
+            }
+
+            function setActiveFriendsTab(showType, opts) {
+                activeFriendsTab = showType || 'all';
+                if (!opts || !opts.keepLimit) friendsVisibleLimit = FRIENDS_PAGE_SIZE;
+                tabBtns.forEach(function (t) {
+                    var isActive = t.getAttribute('data-show') === activeFriendsTab;
+                    t.classList.toggle('active', isActive);
+                    t.classList.toggle('is-active', isActive);
+                });
+                updateFriendsPillIndicator();
+                applyFriendsTabFilter();
+            }
+
+            function matchesFilter(name, query) {
+                if (!query) return true;
+                return String(name || '').toLowerCase().includes(query);
+            }
+
+            function renderFriendCard(friend) {
+                var name = displayName(friend);
+                var presence = friendPresence(friend);
+                // Away friends are still on the site (another tab), so they count as online for actions and the Online tab.
+                var isOnline = presence !== 'offline';
+                var isAway = presence === 'away';
+                var avatarUrl = friend.avatar_url || '';
+                var card = document.createElement('div');
+                card.className = 'friend-card flex flex-row items-center gap-2 sm:gap-4 px-3 sm:px-5 py-2.5 sm:py-3 rounded-full hover:border-primary/25 transition-colors group';
+                card.dataset.status = isOnline ? 'online' : 'offline';
+                card.dataset.cardType = 'friend';
+                card.dataset.friendName = name;
+                card.dataset.friendUserId = friend.user_id;
+                card.dataset.searchName = (name + ' ' + formatPublicId(friend)).toLowerCase().trim();
+
+                var avatarOpacity = isOnline ? '' : ' is-dimmed';
+                var avatarBlock = levelAvatarHtml(friend, 'lg', avatarOpacity.trim());
+
+                var statusDot = isAway ? 'presence-away-dot' : (isOnline ? 'bg-green-500' : 'bg-slate-500');
+                var statusBadge = isAway
+                    ? '<span class="text-xs presence-away-badge px-2 py-0.5 rounded-full border shrink-0" title="On another tab">Away</span>'
+                    : isOnline
+                    ? '<span class="text-xs text-green-400 bg-green-400/10 px-2 py-0.5 rounded-full border border-green-400/20 shrink-0">Online</span>'
+                    : '<span class="text-xs text-slate-400 bg-slate-400/10 px-2 py-0.5 rounded-full border border-slate-400/20 shrink-0">Offline</span>';
+
+                var actions = '';
+                if (window.usertypoChat && window.usertypoChat.isConfigured()) {
+                    actions +=
+                        '<button type="button" class="friend-chat-btn w-10 h-10 flex items-center justify-center rounded-full bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 transition-all" title="Chat" aria-label="Chat with ' + escapeHtml(name) + '">' +
+                        window.usertypoChat.icons.chat('friend-chat-icon') + '</button>';
+                }
+                var pendingChallengeUserId = window.DualMatch && typeof window.DualMatch.getPendingChallengeUserId === 'function'
+                    ? window.DualMatch.getPendingChallengeUserId()
+                    : '';
+                var isChallengePending = !!(isOnline && pendingChallengeUserId && pendingChallengeUserId === friend.user_id);
+                if (isOnline && !isChallengePending) {
+                    actions +=
+                        '<button type="button" class="dual-challenge-btn w-10 h-10 flex items-center justify-center rounded-full bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 transition-all" title="Challenge">' +
+                        '<span class="material-symbols-outlined text-xl">swords</span></button>';
+                }
+                actions +=
+                    '<button type="button" class="remove-friend-btn w-10 h-10 flex items-center justify-center rounded-full bg-error/10 hover:bg-error/20 text-error border border-error/20 transition-all" title="Remove Friend" data-user-id="' + escapeHtml(friend.user_id) + '">' +
+                    '<span class="material-symbols-outlined text-xl">person_remove</span></button>';
+
+                var actionsWrapClass = 'friend-card-actions shrink-0 ml-auto' +
+                    (isChallengePending ? ' has-pending' : ' opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity');
+                var pendingSlot = isChallengePending
+                    ? '<span class="friend-dual-pending-slot" title="Waiting for response" aria-label="Duel request pending">' +
+                      '<span class="material-symbols-outlined text-primary text-[1.066rem] friend-dual-pending-spin">progress_activity</span></span>'
+                    : '';
+
+                card.innerHTML =
+                    '<div class="relative shrink-0">' + avatarBlock +
+                    '<div class="absolute top-0 right-0 w-3.5 h-3.5 ' + statusDot + ' border-2 border-background-dark rounded-full z-[3]"' +
+                    (isAway ? ' title="Away" aria-label="Away"' : '') + '></div></div>' +
+                    '<div class="flex-1 min-w-0' + (isOnline ? '' : ' opacity-90') + '">' +
+                    '<div class="flex items-center gap-2 mb-0.5 min-w-0"><h3 class="font-bold text-slate-100 truncate">' + escapeHtml(name) + '</h3>' +
+                    statusBadge + '</div>' +
+                    '<div class="text-xs text-slate-500 font-mono truncate">' + escapeHtml(lastOnlineText(friend)) + '</div></div>' +
+                    '<div class="' + actionsWrapClass + '">' +
+                    pendingSlot +
+                    '<div class="friend-card-action-btns">' +
+                    actions + '</div></div>';
+
+                var chatBtn = card.querySelector('.friend-chat-btn');
+                if (chatBtn) {
+                    chatBtn.addEventListener('click', function () {
+                        window.usertypoChat.open({ peerId: friend.user_id });
+                    });
+                }
+                var challengeBtn = card.querySelector('.dual-challenge-btn');
+                if (challengeBtn) {
+                    challengeBtn.addEventListener('click', function () {
+                        if (typeof openConfigureDualModal === 'function') {
+                            openConfigureDualModal(friend.user_id, name, avatarUrl);
+                        }
+                    });
+                }
+                card.querySelector('.remove-friend-btn').addEventListener('click', function () {
+                    openRemoveFriendModal(friend.user_id, name);
+                });
+
+                return card;
+            }
+
+            function renderPendingCard(request, direction) {
+                var name = displayName(request);
+                var card = document.createElement('div');
+                card.className = 'friend-card flex flex-row items-center gap-2 sm:gap-4 px-3 sm:px-5 py-2.5 sm:py-3 rounded-full hover:border-primary/25 transition-colors group';
+                card.dataset.status = 'pending';
+                card.dataset.cardType = direction;
+                card.dataset.requestId = request.request_id;
+                card.dataset.searchName = (name + ' ' + formatPublicId(request)).toLowerCase().trim();
+
+                var avatarBlock = levelAvatarHtml(request, 'lg');
+
+                var badge = direction === 'incoming'
+                    ? '<span class="text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 shrink-0">Incoming</span>'
+                    : '<span class="text-xs text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20 shrink-0">Sent Request</span>';
+
+                var actions = direction === 'incoming'
+                    ? '<button type="button" class="accept-request-btn shrink-0 px-3 py-2 rounded-full bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 text-xs font-bold">Accept</button>' +
+                      '<button type="button" class="decline-request-btn shrink-0 px-3 py-2 rounded-full bg-error/10 hover:bg-error/20 text-error border border-error/20 text-xs font-bold">Decline</button>'
+                    : '<button type="button" class="cancel-request-btn shrink-0 px-3 py-2 rounded-full bg-error/10 hover:bg-error/20 text-error border border-error/20 text-xs font-bold">Cancel</button>';
+
+                card.innerHTML =
+                    '<div class="relative shrink-0">' + avatarBlock +
+                    '<div class="absolute top-0 right-0 w-3.5 h-3.5 bg-primary border-2 border-background-dark rounded-full z-[3]"></div></div>' +
+                    '<div class="flex-1 min-w-0"><div class="flex items-center gap-2 mb-0.5 min-w-0"><h3 class="font-bold text-slate-100 truncate">' + escapeHtml(name) + '</h3>' + badge + '</div>' +
+                    '<div class="text-xs text-slate-400 truncate">Requested ' + relativeTime(request.created_at) + '</div></div>' +
+                    '<div class="flex items-center gap-2 shrink-0 ml-auto">' + actions + '</div>';
+
+                if (direction === 'incoming') {
+                    card.querySelector('.accept-request-btn').addEventListener('click', async function () {
+                        try {
+                            await window.usertypoFriends.acceptRequest(request.request_id);
+                            await refreshFriends();
+                        } catch (err) {
+                            alert(window.usertypoFriends.mapRpcError(err).message);
+                        }
+                    });
+                    card.querySelector('.decline-request-btn').addEventListener('click', async function () {
+                        try {
+                            await window.usertypoFriends.declineRequest(request.request_id);
+                            await refreshFriends();
+                        } catch (err) {
+                            alert(window.usertypoFriends.mapRpcError(err).message);
+                        }
+                    });
+                } else {
+                    card.querySelector('.cancel-request-btn').addEventListener('click', async function () {
+                        try {
+                            if (request.user_id) delete optimisticOutgoingByUser[request.user_id];
+                            await window.usertypoFriends.cancelRequest(request.request_id);
+                            await refreshFriends();
+                        } catch (err) {
+                            alert(window.usertypoFriends.mapRpcError(err).message);
+                        }
+                    });
+                }
+
+                return card;
+            }
+
+            function cardMatchesActiveTab(card) {
+                var status = card.getAttribute('data-status');
+                var searchName = card.getAttribute('data-search-name') || '';
+                if (!matchesFilter(searchName, friendsFilterQuery)) return false;
+                if (activeFriendsTab === 'all') return status !== 'pending';
+                if (activeFriendsTab === 'online') return status === 'online';
+                if (activeFriendsTab === 'pending') return status === 'pending';
+                return true;
+            }
+
+            function applyFriendsTabFilter() {
+                var cards = friendsListItems ? friendsListItems.querySelectorAll('.friend-card') : [];
+                var matching = [];
+                cards.forEach(function (card) {
+                    if (cardMatchesActiveTab(card)) matching.push(card);
+                    else card.style.display = 'none';
+                });
+
+                matching.forEach(function (card, index) {
+                    card.style.display = index < friendsVisibleLimit ? 'flex' : 'none';
+                });
+
+                var hasMore = matching.length > friendsVisibleLimit;
+
+                if (friendsLoadMoreBtn) {
+                    friendsLoadMoreBtn.classList.toggle('hidden', !hasMore);
+                }
+
+                if (friendsListEmpty) {
+                    var showEmpty = matching.length === 0;
+                    friendsListEmpty.classList.toggle('hidden', !showEmpty);
+                    if (showEmpty && friendsListEmptyText) {
+                        if (activeFriendsTab === 'pending') {
+                            friendsListEmptyText.textContent = 'No pending friend requests.';
+                        } else if (activeFriendsTab === 'online') {
+                            friendsListEmptyText.innerHTML = 'No friends online right now. Check the <button type="button" class="text-primary font-semibold" data-empty-action="goto-all">All</button> tab.';
+                        } else {
+                            friendsListEmptyText.innerHTML = 'No friends yet. Use <button type="button" class="text-primary font-semibold" data-empty-action="add-friends">Add Friends</button> to find people.';
+                        }
+                    }
+                }
+            }
+
+            function renderFriendsList() {
+                if (!friendsListItems) return;
+                friendsListItems.innerHTML = '';
+
+                friendsState.friends.forEach(function (friend) {
+                    friendsListItems.appendChild(renderFriendCard(friend));
+                });
+                friendsState.incoming.forEach(function (req) {
+                    friendsListItems.appendChild(renderPendingCard(req, 'incoming'));
+                });
+                friendsState.outgoing.forEach(function (req) {
+                    friendsListItems.appendChild(renderPendingCard(req, 'outgoing'));
+                });
+
+                updatePendingBadge();
+
+                if (friendsListLoading) friendsListLoading.classList.add('hidden');
+                if (friendsListEmpty) {
+                    friendsListEmpty.classList.toggle('hidden', friendsState.friends.length > 0 || activeFriendsTab === 'pending');
+                }
+
+                applyFriendsTabFilter();
+            }
+
+            async function refreshFriends() {
+                if (!window.usertypoFriends) return;
+                try {
+                    var data = await window.usertypoFriends.loadDashboard();
+                    var serverOutgoing = data.outgoing || [];
+                    var serverIds = {};
+                    serverOutgoing.forEach(function (r) {
+                        if (r && r.user_id) {
+                            serverIds[r.user_id] = true;
+                            delete optimisticOutgoingByUser[r.user_id];
+                        }
+                    });
+                    Object.keys(optimisticOutgoingByUser).forEach(function (uid) {
+                        if (!serverIds[uid]) {
+                            serverOutgoing = [optimisticOutgoingByUser[uid]].concat(serverOutgoing);
+                        }
+                    });
+                    friendsState = {
+                        friends: data.friends || [],
+                        incoming: data.incoming || [],
+                        outgoing: serverOutgoing,
+                    };
+                    if (window.usertypoProgression && typeof window.usertypoProgression.attachToList === 'function') {
+                        var allRows = []
+                            .concat(friendsState.friends || [])
+                            .concat(friendsState.incoming || [])
+                            .concat(friendsState.outgoing || []);
+                        await window.usertypoProgression.attachToList(allRows, 'user_id');
+                    }
+                    renderFriendsList();
+                } catch (err) {
+                    console.error('[friends] load failed', err);
+                    if (friendsListLoading) {
+                        friendsListLoading.textContent = 'Could not load friends.';
+                    }
+                }
+            }
+
+            async function initFriendsPage() {
+                if (!window.usertypoAuth || !window.usertypoFriends) {
+                    if (friendsListLoading) friendsListLoading.classList.add('hidden');
+                    if (friendsListGuest) friendsListGuest.classList.remove('hidden');
+                    return;
+                }
+
+                await window.usertypoAuth.ready();
+                var authState = window.usertypoAuth.getState();
+                if (!authState.isSignedIn) {
+                    if (friendsListLoading) friendsListLoading.classList.add('hidden');
+                    if (friendsListGuest) friendsListGuest.classList.remove('hidden');
+                    return;
+                }
+
+                if (window.usertypoProfiles && typeof window.usertypoProfiles.ensureMyProfile === 'function') {
+                    await window.usertypoProfiles.ensureMyProfile(authState.user);
+                }
+
+                await refreshFriends();
+                var chat = window.usertypoChat;
+                var liveUpdates = function () {
+                    return !!(chat && typeof chat.isPresenceLive === 'function' && chat.isPresenceLive());
+                };
+                if (chat && typeof chat.on === 'function') {
+                    // Presence changes arrive over the hub: just redraw, no refetch.
+                    var redrawTimer = null;
+                    var offPresence = chat.on('presence', function () {
+                        if (redrawTimer) return;
+                        redrawTimer = setTimeout(function () {
+                            redrawTimer = null;
+                            renderFriendsList();
+                        }, 100);
+                    });
+                    // Leaving this SPA page aborts __pageSignal; drop the listener with it.
+                    if (typeof __pageSignal !== 'undefined' && __pageSignal) {
+                        __pageSignal.addEventListener('abort', offPresence);
+                    }
+                }
+                // Friend requests and list changes are pushed (usertypo:friends-changed), so this
+                // fallback poll only runs while the hub isn't connected.
+                setInterval(function () {
+                    if (liveUpdates()) return;
+                    refreshFriends().catch(function () { /* ignore */ });
+                }, 15000);
+            }
+
+            tabBtns.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    setActiveFriendsTab(btn.getAttribute('data-show') || 'all');
+                });
+            });
+
+            if (friendsListEmpty) {
+                friendsListEmpty.addEventListener('click', function (e) {
+                    var actionBtn = e.target.closest('[data-empty-action]');
+                    if (!actionBtn) return;
+                    var action = actionBtn.getAttribute('data-empty-action');
+                    if (action === 'goto-all') setActiveFriendsTab('all');
+                    else if (action === 'add-friends') openModal();
+                });
+            }
+
+            if (friendsFilterInput) {
+                friendsFilterInput.addEventListener('input', function () {
+                    friendsFilterQuery = friendsFilterInput.value.trim().toLowerCase();
+                    friendsVisibleLimit = FRIENDS_PAGE_SIZE;
+                    applyFriendsTabFilter();
+                });
+            }
+
+            if (friendsLoadMoreBtn) {
+                friendsLoadMoreBtn.addEventListener('click', function () {
+                    friendsVisibleLimit += FRIENDS_PAGE_SIZE;
+                    applyFriendsTabFilter();
+                });
+            }
+
+            setTimeout(updateFriendsPillIndicator, 50);
+            window.addEventListener('resize', updateFriendsPillIndicator);
+
+            function relationshipLabel(relationship) {
+                if (relationship === 'friends') return 'Already friends';
+                if (relationship === 'pending_sent') return 'Request sent';
+                if (relationship === 'pending_received') return 'Accept in Pending tab';
+                return null;
+            }
+
+            function renderSearchResults(results) {
+                if (!addFriendsResults) return;
+                addFriendsResults.innerHTML = '';
+                if (!results || !results.length) {
+                    if (addFriendsEmpty) addFriendsEmpty.classList.remove('hidden');
+                    return;
+                }
+                if (addFriendsEmpty) addFriendsEmpty.classList.add('hidden');
+
+                results.forEach(function (user) {
+                    var name = displayName(user);
+                    var row = document.createElement('div');
+                    row.className = 'flex items-center gap-3 p-3 rounded-xl bg-black/20 border border-white/10';
+
+                    var avatar = levelAvatarHtml(user, 'md');
+
+                    var rel = relationshipLabel(user.relationship);
+                    var actionHtml = rel
+                        ? '<span class="text-xs text-slate-500 font-mono">' + rel + '</span>'
+                        : '<button type="button" class="send-request-btn bg-primary/20 text-primary hover:bg-primary hover:text-background-dark px-3 py-1.5 rounded-lg text-xs font-bold transition-all border border-primary/30">Add</button>';
+
+                    var publicId = formatPublicId(user) || '—';
+                    row.innerHTML = avatar +
+                        '<div class="flex-1 min-w-0"><div class="font-bold text-slate-100 truncate">' + escapeHtml(name) + '</div>' +
+                        '<div class="text-[0.533rem] text-slate-500 font-mono tracking-wider truncate">' + escapeHtml(publicId) + '</div></div>' +
+                        '<div class="shrink-0">' + actionHtml + '</div>';
+
+                    if (!rel) {
+                        row.querySelector('.send-request-btn').addEventListener('click', async function () {
+                            setFriendsStatus(addFriendsStatus, 'Sending request...', 'info');
+                            try {
+                                var sent = await window.usertypoFriends.sendRequest(user.user_id);
+                                setFriendsStatus(addFriendsStatus, 'Friend request sent to ' + name + '.', 'success');
+                                var optimisticRow = {
+                                    request_id: sent && sent.requestId,
+                                    created_at: new Date().toISOString(),
+                                    user_id: user.user_id,
+                                    username: user.username,
+                                    avatar_url: user.avatar_url,
+                                    level: user.level,
+                                    percent_to_next: user.percent_to_next != null ? user.percent_to_next : user.percentToNext,
+                                };
+                                optimisticOutgoingByUser[user.user_id] = optimisticRow;
+                                friendsState.outgoing = (friendsState.outgoing || []).filter(function (r) {
+                                    return r.user_id !== user.user_id;
+                                });
+                                friendsState.outgoing.unshift(optimisticRow);
+                                renderFriendsList();
+                                setActiveFriendsTab('pending');
+                                closeModal();
+                                await refreshFriends();
+                            } catch (err) {
+                                setFriendsStatus(addFriendsStatus, window.usertypoFriends.mapRpcError(err).message, 'error');
+                            }
+                        });
+                    }
+
+                    addFriendsResults.appendChild(row);
+                });
+            }
+
+            let addFriendsSearchTimer = null;
+            let addFriendsSearchSeq = 0;
+            let addFriendsPollTimer = null;
+
+            function updateAddFriendsClearVisibility() {
+                if (!addFriendsSearchClear) return;
+                var hasText = !!(addFriendsSearchInput && addFriendsSearchInput.value.trim());
+                addFriendsSearchClear.classList.toggle('hidden', !hasText);
+            }
+
+            function resetAddFriendsSearchForm() {
+                if (addFriendsSearchTimer) clearTimeout(addFriendsSearchTimer);
+                addFriendsSearchSeq += 1;
+                if (addFriendsSearchInput) addFriendsSearchInput.value = '';
+                if (addFriendsResults) addFriendsResults.innerHTML = '';
+                setFriendsStatus(addFriendsStatus, '', null);
+                if (addFriendsEmpty) {
+                    addFriendsEmpty.classList.remove('hidden');
+                    var emptyText = addFriendsEmpty.querySelector('p');
+                    if (emptyText) emptyText.textContent = 'Type a username or ID to search.';
+                }
+                updateAddFriendsClearVisibility();
+            }
+
+            async function runAddFriendsSearch(options) {
+                options = options || {};
+                if (!addFriendsSearchInput) return;
+                if (!window.usertypoFriends) {
+                    setFriendsStatus(addFriendsStatus, 'Friends API not loaded. Hard refresh the page.', 'error');
+                    return;
+                }
+                var query = addFriendsSearchInput.value.trim();
+                updateAddFriendsClearVisibility();
+                if (!query) {
+                    resetAddFriendsSearchForm();
+                    return;
+                }
+                var seq = ++addFriendsSearchSeq;
+                if (!options.quiet) setFriendsStatus(addFriendsStatus, 'Searching...', 'info');
+                try {
+                    var results = await window.usertypoFriends.searchUsers(query);
+                    if (seq !== addFriendsSearchSeq) return;
+                    if (window.usertypoProgression && typeof window.usertypoProgression.attachToList === 'function') {
+                        await window.usertypoProgression.attachToList(results, 'user_id');
+                    }
+                    if (seq !== addFriendsSearchSeq) return;
+                    if (!options.quiet) setFriendsStatus(addFriendsStatus, '', null);
+                    renderSearchResults(results);
+                    if (!results.length) {
+                        if (!options.quiet) {
+                            setFriendsStatus(addFriendsStatus, 'No users found matching "' + query + '".', 'error');
+                        }
+                        if (addFriendsEmpty) {
+                            addFriendsEmpty.classList.remove('hidden');
+                            var emptyText = addFriendsEmpty.querySelector('p');
+                            if (emptyText) emptyText.textContent = 'No users found matching "' + query + '".';
+                        }
+                    }
+                } catch (err) {
+                    if (seq !== addFriendsSearchSeq) return;
+                    renderSearchResults([]);
+                    setFriendsStatus(addFriendsStatus, window.usertypoFriends.mapRpcError(err).message, 'error');
+                }
+            }
+
+            function startAddFriendsLiveRefresh() {
+                stopAddFriendsLiveRefresh();
+                addFriendsPollTimer = setInterval(function () {
+                    if (!addFriendsModal || addFriendsModal.classList.contains('opacity-0')) return;
+                    if (!addFriendsSearchInput || !addFriendsSearchInput.value.trim()) return;
+                    runAddFriendsSearch({ quiet: true });
+                }, 3000);
+            }
+
+            function stopAddFriendsLiveRefresh() {
+                if (addFriendsPollTimer) {
+                    clearInterval(addFriendsPollTimer);
+                    addFriendsPollTimer = null;
+                }
+            }
+
+            window.addEventListener('usertypo:friends-changed', function () {
+                refreshFriends().catch(function () { /* ignore */ });
+                if (addFriendsModal && !addFriendsModal.classList.contains('opacity-0') &&
+                    addFriendsSearchInput && addFriendsSearchInput.value.trim()) {
+                    runAddFriendsSearch({ quiet: true });
+                }
+            });
+
+            if (addFriendsSearchClear) {
+                addFriendsSearchClear.addEventListener('click', function () {
+                    resetAddFriendsSearchForm();
+                    if (addFriendsSearchInput) addFriendsSearchInput.focus();
+                });
+            }
+            if (addFriendsSearchInput) {
+                addFriendsSearchInput.addEventListener('input', function () {
+                    updateAddFriendsClearVisibility();
+                    clearTimeout(addFriendsSearchTimer);
+                    addFriendsSearchTimer = setTimeout(function () {
+                        runAddFriendsSearch();
+                    }, 200);
+                });
+                addFriendsSearchInput.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        clearTimeout(addFriendsSearchTimer);
+                        runAddFriendsSearch();
+                    } else if (e.key === 'Escape' && addFriendsSearchInput.value) {
+                        e.preventDefault();
+                        resetAddFriendsSearchForm();
+                    }
+                });
+            }
+
+            initFriendsPage();
+
+            // --- CONFIGURE DUAL MODAL LOGIC ---
+            const configureDualModal = document.getElementById('configure-dual-modal');
+            const configureDualBackdrop = document.getElementById('configure-dual-backdrop');
+            const configureDualContent = document.getElementById('configure-dual-content');
+            const closeConfigureDualBtn = document.getElementById('close-configure-dual-btn');
+            const submitDualRequestBtn = document.getElementById('submit-dual-request-btn');
+            const dualAmountContainer = document.getElementById('dual-amount-container');
+            const dualBtnPunct = document.getElementById('dual-btn-punct');
+            const dualBtnNum = document.getElementById('dual-btn-num');
+            const dualStakeEl = document.getElementById('dual-stake');
+            let dualTargetFriend = null;
+            let dualTargetAvatar = '';
+
+            function resetConfigureDualForm() {
+                dualAmountContainer.querySelectorAll('button').forEach(btn => {
+                    btn.classList.remove('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                    btn.classList.add('bg-white/10', 'text-slate-200', 'border-transparent');
+                });
+
+                const defaultBtn = Array.from(dualAmountContainer.querySelectorAll('button'))
+                    .find(b => b.textContent.trim() === '30');
+                if (defaultBtn) {
+                    defaultBtn.classList.remove('bg-white/10', 'text-slate-200', 'border-transparent');
+                    defaultBtn.classList.add('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                }
+
+                [dualBtnPunct, dualBtnNum].forEach(btn => {
+                    if (btn && btn.classList.contains('text-primary')) {
+                        toggleModalSetting(btn);
+                    }
+                });
+            }
+
+            function openConfigureDualModal(friendUserId, friendName, avatar) {
+                if (window.usertypoMobile && window.usertypoMobile.blockMultiplayerIfMobile()) return;
+                dualTargetFriend = { userId: friendUserId, name: friendName };
+                dualTargetAvatar = avatar || '';
+                resetConfigureDualForm();
+
+                configureDualModal.classList.remove('opacity-0', 'pointer-events-none');
+                configureDualModal.removeAttribute('inert');
+                if (dualStakeEl && window.usertypoStake) {
+                    window.usertypoStake.mount(dualStakeEl, { kind: 'duel', value: 0 });
+                }
+                configureDualContent.classList.remove('scale-95');
+                configureDualContent.classList.add('scale-100');
+                setPageBackgroundInert(true);
+            }
+
+            function closeConfigureDualModal() {
+                markModalClosed(configureDualModal);
+                configureDualContent.classList.remove('scale-100');
+                configureDualContent.classList.add('scale-95');
+                dualTargetFriend = null;
+            }
+
+            function collectDualConfig() {
+                let selectedAmount = 30;
+
+                dualAmountContainer.querySelectorAll('button').forEach(btn => {
+                    if (btn.classList.contains('bg-primary')) {
+                        const val = parseInt(btn.textContent, 10);
+                        if (!isNaN(val)) selectedAmount = val;
+                    }
+                });
+
+                const usePunct = dualBtnPunct && dualBtnPunct.classList.contains('text-primary') ? '1' : '0';
+                const useNums = dualBtnNum && dualBtnNum.classList.contains('text-primary') ? '1' : '0';
+
+                return {
+                    mode: 'time',
+                    amount: selectedAmount,
+                    lang: 'english',
+                    punct: usePunct,
+                    nums: useNums,
+                    stake: dualStakeEl && dualStakeEl.__utStake ? dualStakeEl.__utStake.get() : 0,
+                    avatar: dualTargetAvatar || ''
+                };
+            }
+
+            // Challenge buttons are bound when friend cards are rendered.
+
+            if (dualAmountContainer) {
+                dualAmountContainer.querySelectorAll('button').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        dualAmountContainer.querySelectorAll('button').forEach(b => {
+                            b.classList.remove('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                            b.classList.add('bg-white/10', 'text-slate-200', 'border-transparent');
+                        });
+
+                        btn.classList.remove('bg-white/10', 'text-slate-200', 'border-transparent');
+                        btn.classList.add('bg-primary', 'text-background-dark', 'font-bold', 'shadow-[0_0_10px_rgba(0,208,255,0.3)]');
+                    });
+                });
+            }
+
+            if (dualBtnPunct) dualBtnPunct.addEventListener('click', () => toggleModalSetting(dualBtnPunct));
+            if (dualBtnNum) dualBtnNum.addEventListener('click', () => toggleModalSetting(dualBtnNum));
+
+            if (closeConfigureDualBtn) closeConfigureDualBtn.addEventListener('click', closeConfigureDualModal);
+            if (configureDualBackdrop) configureDualBackdrop.addEventListener('click', closeConfigureDualModal);
+
+            if (configureDualContent) {
+                configureDualContent.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter' || !isModalVisible(configureDualModal)) return;
+                    if (e.target.closest('#close-configure-dual-btn')) return;
+                    e.preventDefault();
+                    submitDualRequestBtn?.click();
+                });
+            }
+
+            if (submitDualRequestBtn) {
+                submitDualRequestBtn.addEventListener('click', async () => {
+                    if (!dualTargetFriend || !window.DualMatch) return;
+                    const target = dualTargetFriend;
+                    submitDualRequestBtn.disabled = true;
+                    try {
+                        await window.DualMatch.sendRequest(target, collectDualConfig());
+                        renderFriendsList();
+                    } catch (error) {
+                        window.usertypoNotifications?.showToast(error.message || 'Could not send duel request', 'error');
+                    } finally {
+                        submitDualRequestBtn.disabled = false;
+                    }
+                    closeConfigureDualModal();
+                });
+            }
+
+            window.addEventListener('usertypo:dual:challenge-pending', function () {
+                if (typeof renderFriendsList === 'function') renderFriendsList();
+            });
+};
+
+
+var __prevSpaCleanup = window.__spaPageCleanup;
+window.__spaPageCleanup = function() {
+    __pageAbort.abort();
+    __pageTimers.forEach(function(t) {
+        if (t.kind === 'interval') __origClearInterval(t.id);
+        else __origClearTimeout(t.id);
+    });
+    document.querySelectorAll('#spa-page-root > main, #spa-content > main').forEach(function(el) {
+        el.removeAttribute('inert');
+    });
+    document.addEventListener = __origDocAEL;
+    window.addEventListener = __origWinAEL;
+    window.setInterval = __origSetInterval;
+    window.setTimeout = __origSetTimeout;
+    if (typeof __prevSpaCleanup === 'function') {
+        try { __prevSpaCleanup(); } catch (e) {}
+    }
+};
+
+</script>
