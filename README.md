@@ -47,6 +47,10 @@ Unlock progress is stored in **this browser's localStorage**. It survives a norm
 
 ## **01 · Tile Type**
 
+![Tile Type gameplay on the live website, using Invincible mode](docs/screenshots/tile-type.jpg)
+
+*Tile Type gameplay on the live website, using Invincible mode.*
+
 **A musical typing challenge: every correct tile plays the next note.**
 
 Choose a song, then type the letters on its moving tiles before they reach the word tape. This branch currently uses a **right-to-left layout**. The original top-to-bottom layout is still an option in the source.
@@ -78,6 +82,10 @@ View Tile Type source: `minigames/src/tile-type/game.js`
 <a id="type-bomb"></a>
 
 ## **02 · Type Bomb**
+
+![Type Bomb gameplay against a bot on the live website](docs/screenshots/type-bomb.jpg)
+
+*Type Bomb gameplay against a bot on the live website.*
 
 **A typing version of hot potato: finish the word and throw the danger away.**
 
@@ -111,6 +119,10 @@ View Type Bomb source: `minigames/src/type-bomb/game.js`
 
 ## **03 · Tug of Type**
 
+![Tug of Type gameplay against a bot on the live website](docs/screenshots/tug-of-type.jpg)
+
+*Tug of Type gameplay against a bot on the live website.*
+
 **A word-by-word race that becomes a tug of war.**
 
 Both players stand on a platform holding a rope. They see **the same word simultaneously**. The faster completion wins that word and pulls the rope one space toward its winner.
@@ -140,6 +152,10 @@ View Tug of Type source: `minigames/src/tug-of-type/game.js`
 <a id="type-shooter"></a>
 
 ## **04 · Type Shooter**
+
+![Type Shooter solo gameplay on the live website](docs/screenshots/type-shooter.jpg)
+
+*Type Shooter solo gameplay on the live website.*
 
 **A moving cannon, glass targets, and words that become ammunition.**
 

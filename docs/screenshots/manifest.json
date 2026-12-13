@@ -1,0 +1,34 @@
+{
+  "capturedOn": "2026-12-13",
+  "sourceSite": "https://dev.usertypo.pages.dev/minigames",
+  "screenshots": [
+    {
+      "game": "Tile Type",
+      "file": "tile-type.jpg",
+      "url": "https://dev.usertypo.pages.dev/minigames/tile-type",
+      "mode": "solo / Invincible",
+      "sha256": "49192e46d4d9a1241bf9211dad8051586a9a8d7d88572607ca507b3ea3415339"
+    },
+    {
+      "game": "Type Bomb",
+      "file": "type-bomb.jpg",
+      "url": "https://dev.usertypo.pages.dev/minigames/type-bomb",
+      "mode": "bot",
+      "sha256": "c3b2db982b4b1c8f7c2ee6c0d0d4bf5c5f91d40f9bb0d2d30055e679ddf62b96"
+    },
+    {
+      "game": "Tug of Type",
+      "file": "tug-of-type.jpg",
+      "url": "https://dev.usertypo.pages.dev/minigames/tug-of-type",
+      "mode": "bot",
+      "sha256": "b6d708a912bc1d002cbf4a30e05801a9694ffeace8d6ec9498ff15dd42d2931b"
+    },
+    {
+      "game": "Type Shooter",
+      "file": "type-shooter.jpg",
+      "url": "https://dev.usertypo.pages.dev/minigames/type-shooter",
+      "mode": "solo",
+      "sha256": "676a8bd2dc51d9c4f62a582b376e5148de4078d85b7fb9023ea25a1a36a4eacb"
+    }
+  ]
+}
